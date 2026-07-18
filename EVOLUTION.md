@@ -18,3 +18,31 @@ becomes a rule applied in-session, not just a fix.
    into the fork (and `convert-scale-energy-pdf.mjs` vanished vs. source).
    **Rule: after any filtered copy, diff the actual file list against the
    exclude list (`ls -a` audit) instead of trusting the flags.**
+
+## 2026-07-18 — Phases 1–4 + verify + ship gate (build completed)
+
+3. **Big-bang schema rename would have risked a broken app by morning.** For an
+   unattended overnight build, chose a **semantic overlay** instead: keep the
+   `applications` table + all Status enum KEYS, remap only labels/vocab/colors/
+   seed/analytics. Result: the inherited engine + full test suite kept working.
+   **Rule: overnight/autonomous reskins → overlay first (ship + tests green),
+   internal purity later.** (The "silent revert" of Phase-0 files did NOT recur
+   this session — committing the fork early, per rule #1, protected the work.)
+
+4. **12 tests failed after the overlay — all encoded the OLD job taxonomy**
+   (buckets engineer/ops/marketing, "Language unknown", golden "Ops lane"
+   why-lines). Not engine bugs — fixture vocabulary drift.
+   **Rule: a domain-vocabulary change is a test-fixture change. Re-mirror golden
+   tests; preserve numeric goldens by choosing new fixtures with the same
+   token-frequency/bucket-weight shape rather than weakening assertions.**
+
+5. **Magic-string coupling:** posting-expired activity title is written in
+   `posting-check.ts` and parsed in `timeline.tsx`. **Rule: when relabeling a
+   string that is both produced and consumed, grep all producers+consumers and
+   change together.** (code-reviewer confirmed the two now match byte-for-byte.)
+
+**Ship gate:** code-reviewer → 0 blockers (schema/enum consistency, seed validity,
+magic-string match, scoring math untouched, "In budget" filter live). `next build`
+clean · `npm run test` 102/102 · all 6 routes HTTP 200 on seeded DB.
+No-failure note: constants/action-queue/reco/analytics overlay edits passed tsc on
+first checkpoint each phase.
