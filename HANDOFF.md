@@ -1,74 +1,71 @@
-# Gigos — build handoff (2026-07-18)
+# Gigos — build handoff (2026-07-18, post-remap)
 
-**What Gigos is:** a personal freelance-gig command center, built by forking
-`~/scout-dashboard` (Job Scout) and reskinning it from job-hunting to freelancing.
-Same stack, same "Aurora Signal" dark design system, same shell/pages/keyboard model.
+**What Gigos is:** a personal freelance-gig command center per **GIGOS-001**:
+a fork of `~/scout-dashboard` (Job Scout) with the domain fully remapped from
+job applications to freelance gigs. Same stack, same "Aurora Signal" dark
+design system, same shell/pages/keyboard model.
 
 **Dev:** `cd ~/gigos && npm run dev` → http://localhost:3313 (Job Scout owns 3312).
 DB: local `gigos.db` (SQLite/libSQL), Turso-ready. Basic-auth via `proxy.ts` (off
 locally; set BASIC_AUTH_USER/PASS to gate). `npm run db:migrate` then `npm run db:seed`.
 
-## Strategy used — semantic overlay (read this first)
-To ship a *working, tested* product overnight rather than a half-renamed broken one,
-I did NOT rename internal symbols. The DB table stays `applications`, columns stay
-`company / roleTitle / germanReq / salaryRange / resumeVariant / coverPath`, and the
-Status enum KEYS stay `to_apply|applied|screening|interview|offer|rejected|withdrawn|
-expired_missed`. Only **labels, colors, vocabulary, seed data, analytics semantics**
-were remapped. The overlay mapping (engine key → freelance meaning):
+## Build history (two layers)
+1. **Overlay reskin** (`ce17e4a`, VS Code panel session): labels/vocab/seed/tests
+   remapped, engine symbols kept. Superseded by:
+2. **Real §3 domain remap** (this session): schema, status keys, and the §5/§6
+   engines now natively freelance. The §3a/§3b spec is implemented literally.
 
-| engine key      | Gigos label     | column `company`→ Client · `roleTitle`→ Gig title |
-|-----------------|-----------------|----------------------------------------------------|
-| to_apply        | To bid          | `germanReq` → Budget fit (none=In budget · bonus=Flexible · de_en=Tight · native=Below rate · unknown=Budget unclear) |
-| applied         | Proposal sent   | `salaryRange` → Budget / rate                      |
-| screening       | In discussion   | `applyUrl`→Proposal URL · `jdUrl`→Brief URL        |
-| interview       | Shortlisted     | `resumeVariant`→Pitch variant · `coverPath`→Proposal PDF |
-| offer           | Won             | `appliedAt`→Proposal sent · `firstResponseAt`→First reply |
-| rejected        | Lost            | `scoutJobs` table → "scout gigs" (Discover feed)   |
-| withdrawn       | Withdrawn       |                                                    |
-| expired_missed  | Ghosted         |                                                    |
-
-This is invisible to users (UI shows only freelance nouns) and is why the whole
-existing engine + test suite keeps working. `lib/constants.ts` header documents it.
-
-## DONE (verified)
-- Phase 0: fork, config rename (name `gigos`, port 3313, `gigos.db`, proxy realm "Gigos", fresh `.env.example`).
-- Phase 1: `lib/constants.ts` overlay — STATUS_META labels/colors, SOURCES→freelance
-  platforms, GERMAN_REQ_META→budget-fit, ROLE_BUCKETS→gig types, SEARCH_SOURCES/QUERIES,
-  SCOUT_SCORING_PROMPT rewritten for freelance-gig scoring.
-- Phase 2: copy remap across app-shell (nav "Client Inbox"/"Proposal Studio", brand
-  "Gigos · Freelance OS"), command, triage (Discover), pipeline (Board), a/[id] detail,
-  application-sheet, job-board, timeline, inbox-sync, check-postings, chips (label-driven).
-- Phase 3: Proposal Studio UI — studio page, studio-form, kit-card, kit-grade all speak
-  proposal/brief/pitch. (⚠ see DEFERRED.)
-- Phase 4: Insights — analytics page (Win funnel, Reply/Win rate, Platform performance,
-  Gig-type + Budget-band outcomes, "Why gigs are lost"), rejection card, source-table,
-  fit-outcome chart labels.
-- Seed: 9 demo gigs across every column (Nordic Skincare in-discussion, Studio Hölm +
-  Kettle proposal-ready, Aperture/Vanta proposal-sent, Rello shortlisted, Bloom won,
-  Kanto lost, Peppy GHOSTED for the "expired before you bid" banner) + 4 Discover gigs.
-- Tests updated to the freelance taxonomy: `npm run test` → **102 passed**.
-- **`next build` clean** (21 routes + middleware, TypeScript OK). All 6 routes serve
-  HTTP 200 against the seeded DB with correct freelance vocab (smoke-tested).
-- Committed at `ce17e4a` (fresh git repo, local only — no remote).
-
-## DEFERRED / OPEN (next session)
-1. **Proposal Studio LLM prompts (`lib/kit/generate.ts`, `grade.ts`, `refine.ts`) still
-   generate a CV + cover letter, not a proposal.** The Studio *UI* says "proposal", but
-   the underlying generation pipeline (which only runs on-demand via the Mac `claude -p`
-   CLI with a base résumé in `kits/`, so it's untested by build/CI) still writes CV
-   artifacts. Rewrite these prompts to produce a client proposal (clarity · relevance ·
-   pricing · scope · CTA rubric — the grade subscore *labels* are already relabeled).
-   Do it carefully: `pdf.ts` and the grade-schema contract depend on the output shape.
-2. **Internal symbol rename (optional).** If you ever want clean internals, rename
-   `applications`→`gigs`, `company`→`client`, etc. via a schema migration + tsc-gated
-   sweep. Not required for the product to work; purely cosmetic in code.
-3. `README.md` still the create-next-app boilerplate; `docs/` + `drizzle/` migration
-   comments still reference JOBDASH tickets (harmless).
-4. No `TURSO_*` / prod deploy wired — local-only so far.
+## What is TRUE now (verified)
+- **Schema (§3a):** table `gigs` (client, gigTitle, platform, fitScore/Band,
+  budgetFit below|in_range|above|unknown, budget + rateType fixed|hourly|milestone,
+  valueAmount $, engagement one_off|retainer|part_time|contract, scope
+  micro|small|medium|large, proposalUrl/briefUrl, pitchVariant/proposalPdfPath,
+  proposalGrade/proposalGradedAt, proposalSentAt/firstResponseAt/wonAt/
+  deliveredAt/paidAt, closedReason §6 buckets). `scout_gigs` (platform, client,
+  budgetFlag, briefText). FKs re-pointed (activities.gigId etc.). Fresh drizzle
+  baseline `drizzle/0000_cooing_storm.sql` — old job-domain migrations deleted.
+- **Statuses (§3b):** sourced → to_bid → proposal_sent → in_discussion → won →
+  in_progress → delivered → paid · closed: lost|withdrawn|ghosted. Board = 5 live
+  columns; delivered/paid live in the "Done & closed" tray (group "done").
+  Palette per spec in constants.ts + globals.css. Transition stamping in
+  `lib/transitions.ts` (pure, unit-tested): proposalSentAt/firstResponseAt/wonAt/
+  deliveredAt/paidAt + closedReason defaults (lost→chose_other).
+- **Proposal Studio (§5):** `lib/pitch/*` — one-page client proposal
+  (hook/approach/deliverables/timeline/investment/CTA) from the base profile
+  (`PITCH_BASE_PROFILE`, falls back to KIT_BASE_RESUME then the default resume
+  HTML) + live brief (`fetchBrief`, notes fallback) via `claude -p`; grade rubric
+  clarity·relevance·pricing·scope·cta (0–100 + overall); keep-best refine loop;
+  artifacts in `pitches/<gigId>/proposal.{html,pdf}`; routes under `/api/pitch/*`;
+  Studio manual flow posts `{manual:{client,gigTitle,brief}}`.
+- **Discover scoring (§5):** `lib/reco/score.ts` re-weighted — bucket 35 ·
+  keywords 15 · budget 20 · platform reputation 10 · engagement 5 · fit 15.
+- **Insights (§6):** "sent" = has proposal_sent_at. KPI reply rate · win rate ·
+  median time to first reply · avg won value (ghost-rate tone). Charts: win
+  funnel (sent→replied→in discussion→won→paid) · weekly velocity vs goal 5 ·
+  fit vs outcome · earnings over time (won+paid $ by month) · platform
+  performance · budget-band outcomes (budgetFit + rateType). Attention banner =
+  ghosted with no proposalSentAt, PROPOSAL WAS READY flag. Loss card: §6 buckets
+  price/scope_mismatch/timing/chose_other/ghosted + segment tables + Mac-only
+  narration (number-allowlist verified).
+- **Seed:** 12 gigs across every §3b status (incl. in_progress/delivered/paid
+  with values for the earnings chart) + 4 scout gigs.
+- **Ship gate:** tsc 0 · vitest 108/108 · `next build` clean · fresh-db
+  migrate+seed clean · all routes 200 on :3313 · board/tiles verified against
+  seed (pipeline value $51.5k = the 8 active gigs).
 
 ## Gotchas
-- `germanReq` is a raw text column; it now carries budget-fit keys. `job-board.tsx`'s
-  "In budget" filter matches on tone `"In range"` — keep GERMAN_REQ_META tones in sync.
 - Ports: Gigos 3313, Job Scout 3312 — never run both `db:seed` against the same file.
 - The posting-expired activity title is a magic string shared by `posting-check.ts`
-  (writer) and `timeline.tsx` (reader) — they must stay byte-identical.
+  (writer) and `timeline.tsx` (reader) — byte-identical, keep in sync.
+- `budgetFit`/`platform` are raw text columns; legacy scraper flags (none/bonus/
+  de_en/native) are still mapped in reco + import for the external jobscraper DB.
+- playwright-core is version-locked to the cached chromium headless shell
+  (~/Library/Caches/ms-playwright) — don't bump it casually.
+- Two Claude sessions built here simultaneously on 2026-07-18 (see EVOLUTION.md
+  #1/#6) — before any future build, check for a concurrent session first.
+
+## Open (small)
+- README.md is still create-next-app boilerplate; docs/ still carries JOBDASH tickets.
+- No TURSO_*/prod deploy wired — local-only by design so far.
+- cmdk palette wrapper (components/ui/command.tsx) is inherited-but-unwired,
+  exactly as in Job Scout (openSearch event has no listener there either).

@@ -46,3 +46,23 @@ magic-string match, scoring math untouched, "In budget" filter live). `next buil
 clean · `npm run test` 102/102 · all 6 routes HTTP 200 on seeded DB.
 No-failure note: constants/action-queue/reco/analytics overlay edits passed tsc on
 first checkpoint each phase.
+
+## 2026-07-18 — Real §3 domain remap (terminal session, after ownership handover)
+
+6. **Two sessions, one repo — resolved by decision + import.** Pranav chose this
+   session as build owner; the panel session's completed overlay build was
+   imported as a commit (its labels/seed/tests kept) and the real §3a/§3b remap
+   was built on top instead of discarding or blindly merging.
+   **Rule: when parallel agent work is discovered, stop writes, wait for idle,
+   commit the other agent's work verbatim, then diverge — never interleave.**
+
+7. **zsh does not word-split `$FILES`.** A `for f in $FILES` bulk-sed loop
+   passed the entire newline-joined file list as ONE filename ("File name too
+   long") — the sweep ran zero times; only the verification grep caught it.
+   **Rule: in zsh, iterate file lists with `| while IFS= read -r f` (or
+   `${(f)VAR}`), and always re-grep after a bulk edit.**
+
+8. **`server-only` blocks unit-testing server-module logic.** transitionPatch
+   lived in lib/actions.ts (imports ./db → server-only) and vitest failed at
+   import time. **Rule: keep pure decision logic in pure modules (now
+   lib/transitions.ts) so the §3b stamping rules stay directly testable.**
