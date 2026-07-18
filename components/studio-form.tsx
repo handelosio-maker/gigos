@@ -17,7 +17,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { fetchJson } from "@/lib/fetch-json";
-import { gradeTone, type KitGrade } from "@/lib/kit/grade-schema";
+import { gradeTone, type ProposalGrade } from "@/lib/pitch/grade-schema";
 import { FitChip } from "@/components/chips";
 import type { ScoutGig } from "@/lib/db/schema";
 import type { JobMeta } from "@/lib/scrape/job-meta";
@@ -32,7 +32,7 @@ interface StudioResponse {
   rounds?: Array<{ overall: number | null; verdict: string | null }>;
   keptRound?: number;
   reachedTarget?: boolean;
-  grade?: KitGrade | null;
+  grade?: ProposalGrade | null;
 }
 
 const TARGETS = [75, 80, 85];
@@ -43,7 +43,7 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
   const [scoutGigId, setScoutJobId] = useState<string | null>(jobs[0]?.id ?? null);
   const [client, setCompany] = useState("");
   const [gigTitle, setRoleTitle] = useState("");
-  const [jd, setJd] = useState("");
+  const [brief, setBrief] = useState("");
   const [proposalUrl, setApplyUrl] = useState("");
   const [target, setTarget] = useState(80);
   const [scraping, setScraping] = useState(false);
@@ -76,7 +76,7 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
       const payload =
         mode === "scout"
           ? { scoutGigId, target }
-          : { manual: { client, gigTitle, jd, proposalUrl }, target };
+          : { manual: { client, gigTitle, brief, proposalUrl }, target };
       const body = await fetchJson<StudioResponse>("/api/studio", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -116,7 +116,7 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
       const m = body.meta;
       if (m.client) setCompany(m.client);
       if (m.title) setRoleTitle(m.title);
-      if (m.description) setJd(m.description);
+      if (m.description) setBrief(m.description);
       setScraped({ location: m.location, salary: m.salary, remote: m.remote });
       const filled = [
         m.client && "client",
@@ -139,7 +139,7 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
   const canRun =
     mode === "scout"
       ? !!scoutGigId
-      : client.trim().length > 0 && gigTitle.trim().length > 0 && jd.trim().length > 50;
+      : client.trim().length > 0 && gigTitle.trim().length > 0 && brief.trim().length > 50;
 
   return (
     <div className="space-y-4">
@@ -265,8 +265,8 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
                 Job description (paste the full text)
               </span>
               <textarea
-                value={jd}
-                onChange={(e) => setJd(e.target.value)}
+                value={brief}
+                onChange={(e) => setBrief(e.target.value)}
                 rows={7}
                 placeholder="Paste the brief here — goals, deliverables, budget, timeline…"
                 className="w-full rounded-xl border border-hairline bg-white/[0.02] px-3 py-2.5 text-[13px] leading-relaxed text-foreground placeholder:text-ink-3 focus:border-white/20 focus:outline-none"
@@ -324,7 +324,7 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
         </div>
         <p className="w-full text-[11px] leading-snug text-ink-3">
           Runs on the Mac (~4–9 min): humanized CV + cover letter from your real experience only →
-          graded vs the JD → auto-refined once if below target. Never invents facts.
+          graded vs the brief → auto-refined once if below target. Never invents facts.
         </p>
       </section>
 
@@ -352,8 +352,8 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
             </div>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <ResultLink href={`/api/kit/${result.gigId}/resume.pdf`}>CV (PDF)</ResultLink>
-            <ResultLink href={`/api/kit/${result.gigId}/cover-letter.pdf`}>
+            <ResultLink href={`/api/pitch/${result.gigId}/proposal.pdf`}>Proposal (PDF)</ResultLink>
+            <ResultLink href={`/api/pitch/${result.gigId}/proposal.html`}>
               Cover letter (PDF)
             </ResultLink>
             <Link

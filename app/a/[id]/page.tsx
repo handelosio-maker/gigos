@@ -10,9 +10,9 @@ import { InlineField } from "@/components/detail/inline-field";
 import { Timeline } from "@/components/detail/timeline";
 import { NextActionCard } from "@/components/detail/next-action-card";
 import { EditButton } from "@/components/detail/edit-button";
-import { KitGenerator } from "@/components/detail/kit-card";
-import { KitGradeCard } from "@/components/detail/kit-grade";
-import type { KitGrade } from "@/lib/kit/grade-schema";
+import { ProposalGenerator } from "@/components/detail/proposal-card";
+import { ProposalGradeCard } from "@/components/detail/proposal-grade";
+import type { ProposalGrade } from "@/lib/pitch/grade-schema";
 import {
   BUDGET_FIT_META,
   SCOPES,
@@ -33,11 +33,11 @@ export default async function ApplicationDetailPage({
   const activities = await getActivitiesForApplication(id);
 
   // Generated-kit presence (Mac-local files; false on serverless, try-wrapped)
-  let hasKit = false;
+  let hasProposal = false;
   try {
-    hasKit = existsSync(path.join(process.cwd(), "kits", id, "resume.pdf"));
+    hasProposal = existsSync(path.join(process.cwd(), "pitches", id, "proposal.pdf"));
   } catch {
-    hasKit = false;
+    hasProposal = false;
   }
 
   return (
@@ -233,14 +233,14 @@ export default async function ApplicationDetailPage({
                 placeholder="proposals/…"
               />
             </div>
-            <KitGenerator appId={app.id} hasKit={hasKit} />
+            <ProposalGenerator appId={app.id} hasProposal={hasProposal} />
           </section>
 
           {/* CV grade vs the live posting (JOBDASH-005 v1.1) */}
-          <KitGradeCard
+          <ProposalGradeCard
             appId={app.id}
-            grade={(app.proposalGrade as KitGrade | null) ?? null}
-            hasKit={hasKit}
+            grade={(app.proposalGrade as ProposalGrade | null) ?? null}
+            hasProposal={hasProposal}
           />
 
           {/* Next action */}

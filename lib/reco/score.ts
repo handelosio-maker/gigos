@@ -2,10 +2,13 @@ import { gigBucket } from "@/lib/constants";
 import { titleTokens, type AffinityProfile } from "./profile";
 
 /**
- * JOBDASH-006 §5 — similarity of one scout job to the active pipeline,
- * 0..100. Pure and per-row (§6: ONE reusable fn looped over all rows).
- * Role buckets §4 flags as high-reject come in via `excludeBuckets` and mark
- * the recommendation excluded — the feedback loop closes here.
+ * Similarity of one scout gig to the active pipeline, 0..100. Pure and
+ * per-row (ONE reusable fn looped over all rows). Gig-type buckets flagged as
+ * high-loss come in via `excludeBuckets` and mark the recommendation
+ * excluded — the feedback loop closes here.
+ *
+ * GIGOS-001 §5 weighting: skill match (lane + keywords) · budget fit ·
+ * engagement type · platform reputation · scraper fit score.
  */
 
 export interface ScoutJobLike {
@@ -23,16 +26,50 @@ export interface Recommendation {
   excluded: boolean;
 }
 
-export const RECO_WEIGHTS = { bucket: 40, keywords: 25, language: 20, fit: 15 } as const;
+export const RECO_WEIGHTS = {
+  bucket: 35,
+  keywords: 15,
+  budget: 20,
+  platform: 10,
+  engagement: 5,
+  fit: 15,
+} as const;
 
-/** English-first gate as points — German-mandatory roles earn nothing here. */
-const LANGUAGE_POINTS: Record<string, number> = {
+/** Budget-fit gate as points — below-rate briefs earn almost nothing here. */
+const BUDGET_POINTS: Record<string, number> = {
+  in_range: 20,
+  above: 20,
+  unknown: 10,
+  below: 3,
+  // legacy scraper flags (pre-Gigos vocabulary) — mapped, not dropped
   none: 20,
   bonus: 18,
-  unknown: 10,
   de_en: 6,
   native: 0,
 };
+
+/** Channel reputation — referrals and vetted marketplaces rank ahead of churn. */
+const PLATFORM_POINTS: Record<string, number> = {
+  referral: 10,
+  "repeat-client": 10,
+  toptal: 9,
+  contra: 8,
+  upwork: 7,
+  "yc-contract": 7,
+  linkedin: 6,
+  "wellfound-contract": 6,
+  "berlin-direct": 6,
+  "cold-outreach": 5,
+  scraper: 5,
+  freelancer: 4,
+  peopleperhour: 4,
+  solidgigs: 4,
+  "twitter-hire": 4,
+  fiverr: 3,
+};
+
+/** Ongoing/retainer engagements beat one-shot churn when the title says so. */
+const ENGAGEMENT_RE = /retainer|ongoing|long[- ]term|monthly|part[- ]time|embedded/i;
 
 export function scoreScoutJob(
   job: ScoutJobLike,
@@ -49,13 +86,17 @@ export function scoreScoutJob(
   const matched = profile.keywords.filter((k) => tokens.has(k));
   const keywordPts = RECO_WEIGHTS.keywords * (Math.min(matched.length, 3) / 3);
 
-  const languagePts = LANGUAGE_POINTS[job.budgetFlag ?? "unknown"] ?? LANGUAGE_POINTS.unknown;
+  const budgetPts = BUDGET_POINTS[job.budgetFlag ?? "unknown"] ?? BUDGET_POINTS.unknown;
+  const platformPts = job.platform ? (PLATFORM_POINTS[job.platform] ?? 5) : 0;
+  const engagementPts = ENGAGEMENT_RE.test(job.title ?? "") ? RECO_WEIGHTS.engagement : 0;
 
   const fitBase = job.score ?? profile.medianFit ?? 50;
   const clampedFit = Math.max(0, Math.min(100, fitBase));
   const fitPts = RECO_WEIGHTS.fit * (clampedFit / 100);
 
-  const score = Math.round(bucketPts + keywordPts + languagePts + fitPts);
+  const score = Math.round(
+    bucketPts + keywordPts + budgetPts + platformPts + engagementPts + fitPts,
+  );
 
   if (excludeBuckets.includes(bucket.key)) {
     return {
@@ -69,7 +110,9 @@ export function scoreScoutJob(
   if (bucketPts >= RECO_WEIGHTS.bucket / 2) parts.push(`your ${bucket.label} lane`);
   if (matched.length > 0)
     parts.push(`shares ${matched.slice(0, 2).map((k) => `“${k}”`).join(", ")}`);
-  if (languagePts >= LANGUAGE_POINTS.bonus) parts.push("English-first");
+  if (budgetPts >= RECO_WEIGHTS.budget) parts.push("in budget");
+  if (platformPts >= 8) parts.push("strong channel");
+  if (engagementPts > 0) parts.push("ongoing work");
   // Display the clamped value — a scraper glitch (score 150) must not render.
   if (job.score != null && clampedFit >= 75) parts.push(`fit ${clampedFit}`);
 

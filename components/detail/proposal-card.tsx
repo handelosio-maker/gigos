@@ -8,11 +8,11 @@ import { cn } from "@/lib/utils";
 import { fetchJson } from "@/lib/fetch-json";
 
 /**
- * Generate/Regenerate a tailored CV + cover letter (JOBDASH-005) and link the
- * PDFs once they exist. Generation is Mac-only; the API explains that when
+ * Generate/Regenerate a tailored client proposal (GIGOS-001 §5) and link the
+ * PDF once it exists. Generation is Mac-only; the API explains that when
  * pressed on the Vercel deployment.
  */
-export function KitGenerator({ appId, hasKit }: { appId: string; hasKit: boolean }) {
+export function ProposalGenerator({ appId, hasProposal }: { appId: string; hasProposal: boolean }) {
   const router = useRouter();
   const [running, setRunning] = useState(false);
 
@@ -24,17 +24,17 @@ export function KitGenerator({ appId, hasKit }: { appId: string; hasKit: boolean
         error?: string;
         target?: number;
         reachedTarget?: boolean;
-        resumePages?: number;
+        proposalPages?: number;
         warnings?: string[];
         grade?: { overall: number; verdict: string } | null;
-      }>(`/api/kit/${appId}`, { method: "POST" });
+      }>(`/api/pitch/${appId}`, { method: "POST" });
       if (!body.ok) throw new Error(body.error ?? "proposal generation failed");
-      // THE BAR (v1.2.1): a graded-but-below-target kit stays readable but is
-      // NOT marked ready — say so instead of a false "Kit ready". A kit whose
-      // grading failed (grade null) is not demoted, so it takes the ready path.
+      // THE BAR: a graded-but-below-target proposal stays readable but is NOT
+      // marked ready — say so instead of a false "Proposal ready". A proposal
+      // whose grading failed (grade null) is not demoted, so it takes the ready path.
       if (body.grade && body.reachedTarget === false) {
         toast.warning(
-          `Graded ${body.grade.overall}/100 — below your ${body.target ?? 80} bar, kit not marked ready`,
+          `Graded ${body.grade.overall}/100 — below your ${body.target ?? 80} bar, proposal not marked ready`,
           { description: body.grade.verdict ?? "Regenerate or edit the proposal, then re-grade." },
         );
       } else {
@@ -74,24 +74,24 @@ export function KitGenerator({ appId, hasKit }: { appId: string; hasKit: boolean
           </>
         ) : (
           <>
-            <Sparkles className="size-3.5" /> {hasKit ? "Regenerate proposal" : "Generate proposal"}
+            <Sparkles className="size-3.5" /> {hasProposal ? "Regenerate proposal" : "Generate proposal"}
           </>
         )}
       </button>
-      {hasKit && !running && (
+      {hasProposal && !running && (
         <>
-          <KitLink href={`/api/kit/${appId}/resume.pdf`}>Proposal (PDF)</KitLink>
-          <KitLink href={`/api/kit/${appId}/cover-letter.pdf`}>Cover note (PDF)</KitLink>
+          <PitchLink href={`/api/pitch/${appId}/proposal.pdf`}>Proposal (PDF)</PitchLink>
+          <PitchLink href={`/api/pitch/${appId}/proposal.html`}>Proposal (HTML)</PitchLink>
         </>
       )}
       <span className="text-[11px] text-ink-3">
-        {hasKit ? "Tailored from the live brief" : "Drafts a proposal from this brief · runs on the Mac"}
+        {hasProposal ? "Tailored from the live brief" : "Drafts a proposal from this brief · runs on the Mac"}
       </span>
     </div>
   );
 }
 
-function KitLink({ href, children }: { href: string; children: React.ReactNode }) {
+function PitchLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <a
       href={href}

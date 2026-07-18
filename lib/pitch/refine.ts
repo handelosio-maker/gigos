@@ -5,22 +5,21 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { activities, gigs } from "../db/schema";
-import { generateKit, kitDir, type KitResult } from "./generate";
+import { generateProposal, pitchDir, type ProposalResult } from "./generate";
 import { persistGrade } from "./grade";
 
 /**
- * Kit Studio loop (JOBDASH-005 v1.2): generate → grade → if the relatability
- * score misses the target, regenerate. Each regeneration automatically
- * consumes the previous grade's improvements (the feedback loop in
- * generate.ts).
+ * Proposal Studio loop (GIGOS-001 §5): generate → grade → if the win score
+ * misses the target, regenerate. Each regeneration automatically consumes the
+ * previous grade's improvements (the feedback loop in generate.ts).
  *
- * KEEP-BEST (v1.2.1): every round is snapshotted to kits/<id>/rounds/round-N/;
- * when the loop ends, the best-scoring round's files and grade are restored as
- * THE kit — the card only ever shows the optimized CV + cover letter, never a
- * worse later round (grader noise is real: a live run scored 42 → 40).
+ * KEEP-BEST: every round is snapshotted to pitches/<id>/rounds/round-N/; when
+ * the loop ends, the best-scoring round's files and grade are restored as THE
+ * proposal — the card only ever shows the optimized proposal, never a worse
+ * later round (grader noise is real).
  */
 
-const KIT_FILES = ["resume.html", "resume.pdf", "cover-letter.html", "cover-letter.pdf"];
+const PITCH_FILES = ["proposal.html", "proposal.pdf"];
 
 export interface RefineRound {
   overall: number | null;
@@ -32,24 +31,24 @@ export interface RefineResult {
   rounds: RefineRound[];
   /** 1-based index of the round whose files/grade are live on the card */
   keptRound: number;
-  final: KitResult;
+  final: ProposalResult;
   reachedTarget: boolean;
 }
 
 async function snapshotRound(appId: string, round: number): Promise<void> {
-  const src = kitDir(appId);
+  const src = pitchDir(appId);
   const dst = path.join(src, "rounds", `round-${round}`);
   await mkdir(dst, { recursive: true });
-  for (const f of KIT_FILES) await cp(path.join(src, f), path.join(dst, f));
+  for (const f of PITCH_FILES) await cp(path.join(src, f), path.join(dst, f));
 }
 
 async function restoreRound(appId: string, round: number): Promise<void> {
-  const dir = kitDir(appId);
+  const dir = pitchDir(appId);
   const src = path.join(dir, "rounds", `round-${round}`);
-  for (const f of KIT_FILES) await cp(path.join(src, f), path.join(dir, f));
+  for (const f of PITCH_FILES) await cp(path.join(src, f), path.join(dir, f));
 }
 
-export async function generateKitToTarget(
+export async function generateProposalToTarget(
   appId: string,
   opts: { target?: number; maxRounds?: number } = {},
 ): Promise<RefineResult> {
@@ -57,9 +56,9 @@ export async function generateKitToTarget(
   const maxRounds = Math.max(1, Math.min(3, opts.maxRounds ?? 2));
 
   const rounds: RefineRound[] = [];
-  const results: KitResult[] = [];
+  const results: ProposalResult[] = [];
   for (let round = 1; ; round++) {
-    const result = await generateKit(appId);
+    const result = await generateProposal(appId);
     results.push(result);
     rounds.push({
       overall: result.grade?.overall ?? null,
@@ -98,11 +97,11 @@ export async function generateKitToTarget(
   const keptOverall = kept.grade?.overall ?? null;
   const reachedTarget = (keptOverall ?? 0) >= target;
 
-  // THE BAR (v1.2.1): a kit that grades below target is never presented as
-  // ready-to-send — files stay on the card for reading, but kit_ready stays
-  // off so the Command Center won't push a below-bar application. A kit whose
-  // grading failed entirely (keptOverall null) is NOT demoted — no grade is
-  // not the same as a bad grade.
+  // THE BAR: a proposal that grades below target is never presented as
+  // ready-to-send — files stay on the card for reading, but proposal_ready
+  // stays off so the Command Center won't push a below-bar proposal. A
+  // proposal whose grading failed entirely (keptOverall null) is NOT demoted —
+  // no grade is not the same as a bad grade.
   if (!reachedTarget && keptOverall != null) {
     const now = new Date();
     await db
@@ -116,7 +115,7 @@ export async function generateKitToTarget(
         id: randomUUID(),
         gigId: appId,
         type: "note",
-        title: `Kit below the ${target} bar (${keptOverall}/100) — not marked ready`,
+        title: `Proposal below the ${target} bar (${keptOverall}/100) — not marked ready`,
         body: kept.grade?.verdict ?? null,
         occurredAt: now,
         source: "system",

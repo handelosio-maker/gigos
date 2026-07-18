@@ -5,7 +5,7 @@ gigos.db*
 .gmail-staging/
 .vercel
 
-# generated application kits (local documents)
-kits/
+# generated proposals (local documents)
+pitches/
 tsconfig.tsbuildinfo
 scoutdash.db*

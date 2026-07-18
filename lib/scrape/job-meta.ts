@@ -1,4 +1,4 @@
-import { clampText, htmlToText } from "../kit/text";
+import { clampText, htmlToText } from "../pitch/text";
 
 /**
  * Free job-posting meta scraper (no paid link-preview API, no LLM).

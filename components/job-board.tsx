@@ -152,7 +152,7 @@ function JobRow({
 
 /* ---- Job description (JOBDASH-006 §2) ----------------------------------
    Cached JD text renders in a pre-wrap panel with its own scroll; otherwise a
-   Load button POSTs /api/scout-jd/[id] (fetch → cache → return). */
+   Load button POSTs /api/scout-brief/[id] (fetch → cache → return). */
 function JdPanel({ job }: { job: ScoutGig }) {
   const router = useRouter();
   const [text, setText] = useState<string | null>(job.briefText ?? null);
@@ -167,7 +167,7 @@ function JdPanel({ job }: { job: ScoutGig }) {
     startLoad(async () => {
       try {
         const res = await fetchJson<{ ok: boolean; text?: string; error?: string }>(
-          `/api/scout-jd/${job.id}`,
+          `/api/scout-brief/${job.id}`,
           { method: "POST" },
         );
         if (!res.ok || !res.text) throw new Error(res.error || "Couldn't load the description.");

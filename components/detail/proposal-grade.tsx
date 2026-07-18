@@ -5,31 +5,32 @@ import { useState } from "react";
 import { CircleGauge, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { gradeTone, type KitGrade } from "@/lib/kit/grade-schema";
+import { gradeTone, type ProposalGrade } from "@/lib/pitch/grade-schema";
 import { fmtRelative } from "@/lib/format";
 import { fetchJson } from "@/lib/fetch-json";
 
 /**
- * CV Grade card (JOBDASH-005 v1.1) — relatability score vs the live posting,
- * subscore bars, keyword coverage, and the improvements that will steer the
- * next generation.
+ * Proposal Grade card (GIGOS-001 §5) — win score vs the live brief, the five
+ * rubric bars, brief-coverage keywords, and the improvements that will steer
+ * the next generation.
  */
 
-const SUBSCORE_LABELS: Array<{ key: keyof KitGrade["subscores"]; label: string }> = [
-  { key: "keywords", label: "Brief coverage" },
-  { key: "experience", label: "Relevant work shown" },
-  { key: "scope", label: "Scope & pricing fit" },
-  { key: "evidence", label: "Proof / results" },
+const SUBSCORE_LABELS: Array<{ key: keyof ProposalGrade["subscores"]; label: string }> = [
+  { key: "clarity", label: "Clarity" },
+  { key: "relevance", label: "Relevance to brief" },
+  { key: "pricing", label: "Pricing justification" },
+  { key: "scope", label: "Scope & deliverables" },
+  { key: "cta", label: "CTA strength" },
 ];
 
-export function KitGradeCard({
+export function ProposalGradeCard({
   appId,
   grade,
-  hasKit,
+  hasProposal,
 }: {
   appId: string;
-  grade: KitGrade | null;
-  hasKit: boolean;
+  grade: ProposalGrade | null;
+  hasProposal: boolean;
 }) {
   const router = useRouter();
   const [running, setRunning] = useState(false);
@@ -37,8 +38,8 @@ export function KitGradeCard({
   async function regrade() {
     setRunning(true);
     try {
-      const body = await fetchJson<{ ok: boolean; error?: string; grade?: KitGrade }>(
-        `/api/kit/${appId}/grade`,
+      const body = await fetchJson<{ ok: boolean; error?: string; grade?: ProposalGrade }>(
+        `/api/pitch/${appId}/grade`,
         { method: "POST" },
       );
       if (!body.ok) throw new Error(body.error ?? "grading failed");
@@ -53,7 +54,7 @@ export function KitGradeCard({
     }
   }
 
-  if (!hasKit && !grade) return null;
+  if (!hasProposal && !grade) return null;
 
   return (
     <section className="rounded-2xl border border-hairline bg-card px-4 py-3">

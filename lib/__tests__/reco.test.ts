@@ -11,7 +11,7 @@ function app(over: Partial<Gig>): Gig {
     gigTitle: "Operations Associate",
     platform: "scraper",
     fitScore: 80,
-    budgetFit: "none",
+    budgetFit: "in_range",
     status: "proposal_sent",
     ...over,
   } as Gig;
@@ -21,7 +21,7 @@ function app(over: Partial<Gig>): Gig {
 const PIPELINE = [
   app({ gigTitle: "Shopify website store", fitScore: 85, platform: "upwork" }),
   app({ gigTitle: "Webflow website store", fitScore: 78 }),
-  app({ gigTitle: "Next.js website build", fitScore: 72, budgetFit: "bonus" }),
+  app({ gigTitle: "Next.js website build", fitScore: 72, budgetFit: "above" }),
   app({ gigTitle: "Brand identity design", fitScore: 90, status: "in_discussion" }),
   app({ gigTitle: "Marketing one-pager", status: "lost" }), // not ACTIVE → excluded
 ];
@@ -67,23 +67,24 @@ describe("buildAffinityProfile (golden)", () => {
 describe("scoreScoutJob (golden)", () => {
   const p = buildAffinityProfile(PIPELINE);
 
-  it("top-lane English job with shared keywords scores high with a full why-line", () => {
+  it("top-lane in-budget gig with shared keywords scores high with a full why-line", () => {
     const rec = scoreScoutJob(
-      { title: "Shopify website store redesign", budgetFlag: "none", platform: "upwork", score: 82 },
+      { title: "Shopify website store redesign", budgetFlag: "in_range", platform: "upwork", score: 82 },
       p,
     );
-    // bucket web = max weight → 40 · keywords 2/3 of 25 ≈ 16.67 · language 20 · fit 12.3
-    expect(rec.score).toBe(89);
+    // bucket web = max weight → 35 · keywords 2/3 of 15 = 10 · budget 20 · platform 7 · fit 12.3
+    expect(rec.score).toBe(84);
     expect(rec.excluded).toBe(false);
     expect(rec.why).toBe(
-      "Matches your Web / app build lane · shares “website”, “store” · English-first · fit 82",
+      "Matches your Web / app build lane · shares “website”, “store” · in budget · fit 82",
     );
   });
 
-  it("German-mandatory kills the language points", () => {
-    const en = scoreScoutJob({ title: "Website revamp", budgetFlag: "none", platform: null, score: 80 }, p);
-    const de = scoreScoutJob({ title: "Website revamp", budgetFlag: "native", platform: null, score: 80 }, p);
-    expect(en.score - de.score).toBe(RECO_WEIGHTS.language);
+  it("below-rate budget kills the budget points", () => {
+    const ok = scoreScoutJob({ title: "Website revamp", budgetFlag: "in_range", platform: null, score: 80 }, p);
+    const low = scoreScoutJob({ title: "Website revamp", budgetFlag: "below", platform: null, score: 80 }, p);
+    // in_range 20 → below 3
+    expect(ok.score - low.score).toBe(RECO_WEIGHTS.budget - 3);
   });
 
   it("unseen bucket scores low and says so", () => {
@@ -91,14 +92,14 @@ describe("scoreScoutJob (golden)", () => {
       { title: "SEO blog content", budgetFlag: "unknown", platform: null, score: null },
       p,
     );
-    // bucket 0 · keywords 0 · language 10 · fit from medianFit 82 → 12.3 → 22
+    // bucket 0 · keywords 0 · budget unknown 10 · platform null 0 · fit medianFit 82 → 12.3 → 22
     expect(rec.score).toBe(22);
     expect(rec.why).toBe("Low overlap with your current pipeline.");
   });
 
   it("§4 high-reject buckets come back excluded, ranked-last wording", () => {
     const rec = scoreScoutJob(
-      { title: "Shopify website store redesign", budgetFlag: "none", platform: null, score: 82 },
+      { title: "Shopify website store redesign", budgetFlag: "in_range", platform: null, score: 82 },
       p,
       ["web"],
     );
@@ -109,13 +110,13 @@ describe("scoreScoutJob (golden)", () => {
   it("empty profile (no buckets, no median) never divides by zero and falls back fit to 50", () => {
     const empty = buildAffinityProfile([]);
     const rec = scoreScoutJob(
-      { title: "Shopify website store", budgetFlag: "none", platform: null, score: null },
+      { title: "Shopify website store", budgetFlag: "in_range", platform: null, score: null },
       empty,
     );
-    // bucket 0 (no buckets to match) · keywords 0 (none recurring) · language 20 · fit 50→7.5
+    // bucket 0 (no buckets to match) · keywords 0 (none recurring) · budget 20 · fit 50→7.5
     expect(rec.score).toBe(28);
     expect(rec.excluded).toBe(false);
-    expect(rec.why).toBe("Matches English-first");
+    expect(rec.why).toBe("Matches in budget");
   });
 
   it("profile with buckets but zero scored apps (medianFit null) also falls fit back to 50", () => {
@@ -125,13 +126,13 @@ describe("scoreScoutJob (golden)", () => {
     ]);
     expect(noFit.medianFit).toBeNull();
     const rec = scoreScoutJob(
-      { title: "Shopify store redesign", budgetFlag: "none", platform: null, score: null },
+      { title: "Shopify store redesign", budgetFlag: "in_range", platform: null, score: null },
       noFit,
     );
-    // bucket web = max weight → 40 · keywords 1/3 of 25 ≈ 8.3 · language 20 · fit 50→7.5 = 75.8→76
-    expect(rec.score).toBe(76);
+    // bucket web = max weight → 35 · keywords 1/3 of 15 = 5 · budget 20 · fit 50→7.5 = 67.5→68
+    expect(rec.score).toBe(68);
     expect(rec.why).toBe(
-      "Matches your Web / app build lane · shares “store” · English-first",
+      "Matches your Web / app build lane · shares “store” · in budget",
     );
   });
 
@@ -140,16 +141,16 @@ describe("scoreScoutJob (golden)", () => {
       { title: "SEO blog content", budgetFlag: "unknown", platform: null, score: 150 },
       p,
     );
-    // bucket 0 · keywords 0 · language 10 · fit clamped to 100 → 15 = 25
+    // bucket 0 · keywords 0 · budget unknown 10 · fit clamped to 100 → 15 = 25
     expect(over.score).toBe(25);
     expect(over.why).toBe("Matches fit 100"); // clamped for display too — no "fit 150"
 
     const under = scoreScoutJob(
-      { title: "SEO blog content", budgetFlag: "none", platform: null, score: -50 },
+      { title: "SEO blog content", budgetFlag: "in_range", platform: null, score: -50 },
       p,
     );
-    // bucket 0 · keywords 0 · language 20 · fit clamped to 0 → 0 = 20; raw -50 < 75 so no fit clause
+    // bucket 0 · keywords 0 · budget 20 · fit clamped to 0 → 0 = 20; raw -50 < 75 so no fit clause
     expect(under.score).toBe(20);
-    expect(under.why).toBe("Matches English-first");
+    expect(under.why).toBe("Matches in budget");
   });
 });

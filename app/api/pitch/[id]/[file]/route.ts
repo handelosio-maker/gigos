@@ -1,15 +1,13 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { kitDir } from "@/lib/kit/generate";
+import { pitchDir } from "@/lib/pitch/generate";
 
-/** GET /api/kit/[id]/[file] — serve a generated kit document (Mac-local files). */
+/** GET /api/pitch/[id]/[file] — serve a generated proposal document (Mac-local files). */
 
 const ALLOWED: Record<string, string> = {
-  "resume.pdf": "application/pdf",
-  "resume.html": "text/html; charset=utf-8",
-  "cover-letter.pdf": "application/pdf",
-  "cover-letter.html": "text/html; charset=utf-8",
+  "proposal.pdf": "application/pdf",
+  "proposal.html": "text/html; charset=utf-8",
 };
 
 export async function GET(
@@ -20,10 +18,10 @@ export async function GET(
   const contentType = ALLOWED[file];
   // allowlist + id shape check ⇒ no path traversal
   if (!contentType || !/^[a-zA-Z0-9-]+$/.test(id)) {
-    return NextResponse.json({ ok: false, error: "Unknown kit file." }, { status: 404 });
+    return NextResponse.json({ ok: false, error: "Unknown proposal file." }, { status: 404 });
   }
   try {
-    const buf = await readFile(path.join(kitDir(id), file));
+    const buf = await readFile(path.join(pitchDir(id), file));
     return new NextResponse(new Uint8Array(buf), {
       headers: {
         "content-type": contentType,
@@ -33,7 +31,7 @@ export async function GET(
     });
   } catch {
     return NextResponse.json(
-      { ok: false, error: "Kit file not found — generate the kit first (from the Mac)." },
+      { ok: false, error: "Proposal file not found — generate the proposal first (from the Mac)." },
       { status: 404 },
     );
   }

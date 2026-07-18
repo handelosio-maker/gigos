@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { scoutGigs } from "@/lib/db/schema";
-import { fetchJobDescription } from "@/lib/kit/jd";
+import { fetchBrief } from "@/lib/pitch/brief";
 
 /**
- * POST /api/scout-jd/[id] — fetch the scout job's posting, reduce it to plain
- * text (lib/kit/jd), and cache it on the row (jd_text / jd_fetched_at).
+ * POST /api/scout-brief/[id] — fetch the scout job's posting, reduce it to plain
+ * text (lib/pitch/brief), and cache it on the row (brief_text / brief_fetched_at).
  * Pure fetch + regex — runs everywhere, including Vercel (NOT behind
  * SYNC_DISABLED). Returns the cached text without refetching when present.
  */
@@ -32,7 +32,7 @@ export async function POST(
     );
   }
   try {
-    const text = await fetchJobDescription(job.url);
+    const text = await fetchBrief(job.url);
     await db
       .update(scoutGigs)
       .set({ briefText: text, briefFetchedAt: new Date() })

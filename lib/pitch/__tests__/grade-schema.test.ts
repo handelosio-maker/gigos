@@ -1,44 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { extractJsonObject, gradeTone, validateKitGrade } from "../grade-schema";
+import { extractJsonObject, gradeTone, validateProposalGrade } from "../grade-schema";
 
 const VALID = {
   overall: 72,
-  subscores: { keywords: 60, experience: 80, scope: 75, evidence: 70 },
-  matched_keywords: ["SAP MM", "KPI dashboards"],
-  missing_keywords: ["Salesforce"],
+  subscores: { clarity: 60, relevance: 80, pricing: 75, scope: 72, cta: 70 },
+  matched_keywords: ["Shopify Plus", "conversion"],
+  missing_keywords: ["Klaviyo"],
   red_flags: [],
-  improvements: ["Surface the Salesforce-adjacent CRM work in the summary"],
-  verdict: "Solid ops match, light on the named stack.",
+  improvements: ["Lead with the Shopify Plus rebuild result in the hook"],
+  verdict: "Credible build proposal, pricing needs a firmer anchor.",
 };
 
-describe("validateKitGrade", () => {
+describe("validateProposalGrade", () => {
   it("accepts a valid grade and passes fields through", () => {
-    const g = validateKitGrade(VALID);
+    const g = validateProposalGrade(VALID);
     expect(g.overall).toBe(72);
-    expect(g.subscores.experience).toBe(80);
+    expect(g.subscores.relevance).toBe(80);
     expect(g.improvements).toHaveLength(1);
   });
 
   it("clamps out-of-range scores to 0–100", () => {
-    const g = validateKitGrade({
+    const g = validateProposalGrade({
       ...VALID,
       overall: 140,
-      subscores: { ...VALID.subscores, keywords: -10 },
+      subscores: { ...VALID.subscores, clarity: -10 },
     });
     expect(g.overall).toBe(100);
-    expect(g.subscores.keywords).toBe(0);
+    expect(g.subscores.clarity).toBe(0);
   });
 
   it("rejects a grade with no verdict or no improvements", () => {
-    expect(() => validateKitGrade({ ...VALID, verdict: "" })).toThrow();
-    expect(() => validateKitGrade({ ...VALID, improvements: [] })).toThrow();
+    expect(() => validateProposalGrade({ ...VALID, verdict: "" })).toThrow();
+    expect(() => validateProposalGrade({ ...VALID, improvements: [] })).toThrow();
   });
 
   it("rejects non-numeric subscores and caps list lengths", () => {
     expect(() =>
-      validateKitGrade({ ...VALID, subscores: { ...VALID.subscores, evidence: "high" } }),
+      validateProposalGrade({ ...VALID, subscores: { ...VALID.subscores, cta: "high" } }),
     ).toThrow();
-    const g = validateKitGrade({
+    const g = validateProposalGrade({
       ...VALID,
       missing_keywords: Array.from({ length: 40 }, (_, i) => `kw${i}`),
     });

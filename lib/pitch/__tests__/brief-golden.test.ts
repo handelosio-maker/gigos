@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fetchJobDescription } from "../jd";
+import { fetchBrief } from "../brief";
 import { clampText, htmlToText } from "../text";
 
 /**
@@ -76,7 +76,7 @@ describe("JD golden fixtures (htmlToText)", () => {
   });
 
   it("refuses non-http(s) URLs before any network I/O", async () => {
-    await expect(fetchJobDescription("ftp://evil/jd")).rejects.toThrow("JD fetch refused");
-    await expect(fetchJobDescription("file:///etc/passwd")).rejects.toThrow("JD fetch refused");
+    await expect(fetchBrief("ftp://evil/jd")).rejects.toThrow("Brief fetch refused");
+    await expect(fetchBrief("file:///etc/passwd")).rejects.toThrow("Brief fetch refused");
   });
 });

@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { generateKitToTarget } from "@/lib/kit/refine";
+import { generateProposalToTarget } from "@/lib/pitch/refine";
 
 /**
- * POST /api/kit/[id] — generate a tailored CV + cover letter (JOBDASH-005),
- * running the generate→grade→refine loop to the target relatability score
- * (default 80) and keeping the best round. Below-target kits are graded but
- * NOT marked ready (THE BAR, v1.2.1). Mac-only: needs the Claude CLI, the base
- * resume file, and local kits/ storage — same condition SYNC_DISABLED encodes.
+ * POST /api/pitch/[id] — generate a tailored client proposal (GIGOS-001 §5),
+ * running the generate→grade→refine loop to the target win score (default 80)
+ * and keeping the best round. Below-target proposals are graded but NOT
+ * marked ready (THE BAR). Mac-only: needs the Claude CLI, the base profile
+ * file, and local pitches/ storage — same condition SYNC_DISABLED encodes.
  */
-interface KitBody {
+interface PitchBody {
   target?: number;
   maxRounds?: number;
 }
@@ -19,22 +19,22 @@ export async function POST(
 ) {
   if (process.env.SYNC_DISABLED === "1") {
     return NextResponse.json(
-      { ok: false, error: "Generate kits from the Mac — this deployment has no Claude CLI or local files." },
+      { ok: false, error: "Generate proposals from the Mac — this deployment has no Claude CLI or local files." },
       { status: 501 },
     );
   }
   const { id } = await params;
   // Tolerant body parse — the detail-card Regenerate button POSTs no body.
-  let body: KitBody = {};
+  let body: PitchBody = {};
   try {
-    body = ((await req.json()) as KitBody | null) ?? {};
+    body = ((await req.json()) as PitchBody | null) ?? {};
   } catch {
     body = {};
   }
   const target = body.target ?? 80;
   const maxRounds = body.maxRounds ?? 2;
   try {
-    const result = await generateKitToTarget(id, { target, maxRounds });
+    const result = await generateProposalToTarget(id, { target, maxRounds });
     return NextResponse.json({
       ok: true,
       target,
@@ -43,15 +43,15 @@ export async function POST(
       reachedTarget: result.reachedTarget,
       grade: result.final.grade,
       pitchVariant: result.final.pitchVariant,
-      resumePages: result.final.resumePages,
+      proposalPages: result.final.proposalPages,
       warnings: result.final.warnings,
       files: result.final.files,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "kit generation failed";
+    const message = err instanceof Error ? err.message : "proposal generation failed";
     const status = message.includes("not found")
       ? 404
-      : message.startsWith("No job description")
+      : message.startsWith("No brief")
         ? 422
         : 500;
     return NextResponse.json({ ok: false, error: message }, { status });

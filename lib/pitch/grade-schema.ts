@@ -1,32 +1,34 @@
-/** Pure grade shape + validation for the CV grader (JOBDASH-005 v1.1) — unit-tested. */
+/** Pure grade shape + validation for the proposal grader (GIGOS-001 §5) — unit-tested. */
 
-export interface KitGradeSubscores {
-  /** keyword/skills coverage vs the JD */
-  keywords: number;
-  /** relevance of experience to the role's actual work */
-  experience: number;
-  /** scope/level fit */
+export interface ProposalGradeSubscores {
+  /** is the proposal instantly understandable — structure, plain language */
+  clarity: number;
+  /** relevance to the brief's actual problem and vocabulary */
+  relevance: number;
+  /** pricing justification vs the stated budget / rate type */
+  pricing: number;
+  /** scope & deliverables — concrete, bounded, no vagueness */
   scope: number;
-  /** quantified evidence & specificity */
-  evidence: number;
+  /** CTA strength — one specific, low-friction next step */
+  cta: number;
 }
 
-export interface KitGrade {
-  /** relatability 0–100 vs the live posting */
+export interface ProposalGrade {
+  /** win-likelihood screen 0–100 vs the live brief */
   overall: number;
-  subscores: KitGradeSubscores;
+  subscores: ProposalGradeSubscores;
   matched_keywords: string[];
   missing_keywords: string[];
   red_flags: string[];
   /** actionable, truth-preserving fixes — fed back into the next generation */
   improvements: string[];
-  /** one-sentence recruiter verdict */
+  /** one-sentence client verdict */
   verdict: string;
   graded_at: string;
   model: string;
 }
 
-const SUBSCORE_KEYS = ["keywords", "experience", "scope", "evidence"] as const;
+const SUBSCORE_KEYS = ["clarity", "relevance", "pricing", "scope", "cta"] as const;
 
 function clamp100(n: unknown, label: string): number {
   if (typeof n !== "number" || Number.isNaN(n)) throw new Error(`${label} is not a number`);
@@ -41,12 +43,14 @@ function strings(value: unknown, max: number): string[] {
     .slice(0, max);
 }
 
-/** Validate + normalize a model reply into a KitGrade (graded_at/model stamped by caller). */
-export function validateKitGrade(value: unknown): Omit<KitGrade, "graded_at" | "model"> {
+/** Validate + normalize a model reply into a ProposalGrade (graded_at/model stamped by caller). */
+export function validateProposalGrade(
+  value: unknown,
+): Omit<ProposalGrade, "graded_at" | "model"> {
   if (typeof value !== "object" || value === null) throw new Error("grade is not an object");
   const v = value as Record<string, unknown>;
   const rawSub = (v.subscores ?? {}) as Record<string, unknown>;
-  const subscores = {} as KitGradeSubscores;
+  const subscores = {} as ProposalGradeSubscores;
   for (const key of SUBSCORE_KEYS) subscores[key] = clamp100(rawSub[key], `subscores.${key}`);
   const verdict = typeof v.verdict === "string" ? v.verdict.trim() : "";
   if (!verdict) throw new Error("missing verdict");

@@ -3,14 +3,14 @@ import { and, eq, notInArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { gigs, scoutGigs } from "@/lib/db/schema";
 import { createApplication } from "@/lib/actions";
-import { resolveJd } from "@/lib/kit/generate";
-import { generateKitToTarget } from "@/lib/kit/refine";
+import { resolveBrief } from "@/lib/pitch/generate";
+import { generateProposalToTarget } from "@/lib/pitch/refine";
 
 /**
- * POST /api/studio — Kit Studio (JOBDASH-005 v1.2).
- * Input: a Scout Inbox job OR a pasted JD. Creates (or reuses) the
- * application card, then runs the generate→grade→refine loop to the target
- * relatability score. Mac-only (Claude CLI + local files).
+ * POST /api/studio — Proposal Studio (GIGOS-001 §5).
+ * Input: a Discover gig OR a pasted client brief. Creates (or reuses) the gig
+ * card, then runs the generate→grade→refine loop to the target win score.
+ * Mac-only (Claude CLI + local files).
  */
 
 interface StudioBody {
@@ -18,7 +18,7 @@ interface StudioBody {
   manual?: {
     client?: string;
     gigTitle?: string;
-    jd?: string;
+    brief?: string;
     proposalUrl?: string;
   };
   target?: number;
@@ -28,7 +28,7 @@ interface StudioBody {
 export async function POST(req: Request) {
   if (process.env.SYNC_DISABLED === "1") {
     return NextResponse.json(
-      { ok: false, error: "Kit Studio runs on the Mac — this deployment has no Claude CLI." },
+      { ok: false, error: "Proposal Studio runs on the Mac — this deployment has no Claude CLI." },
       { status: 501 },
     );
   }
@@ -44,35 +44,35 @@ export async function POST(req: Request) {
     let gigId: string;
 
     if (body.scoutGigId) {
-      const job = await db
+      const gig = await db
         .select()
         .from(scoutGigs)
         .where(eq(scoutGigs.id, body.scoutGigId))
         .get();
-      if (!job) return NextResponse.json({ ok: false, error: "Scout job not found." }, { status: 404 });
-      if (job.status === "promoted" && job.promotedGigId) {
-        gigId = job.promotedGigId; // already on the board — reuse the card
+      if (!gig) return NextResponse.json({ ok: false, error: "Scout gig not found." }, { status: 404 });
+      if (gig.status === "promoted" && gig.promotedGigId) {
+        gigId = gig.promotedGigId; // already on the board — reuse the card
       } else {
-        // fail BEFORE creating a card if the posting URL yields no JD text
-        await resolveJd({ briefUrl: null, proposalUrl: job.url, notes: null });
+        // fail BEFORE creating a card if the posting URL yields no brief text
+        await resolveBrief({ briefUrl: null, proposalUrl: gig.url, notes: null });
         const created = await createApplication({
-          client: job.client ?? "Unknown",
-          gigTitle: job.title ?? "Unknown role",
-          platform: "scraper",
-          fitScore: job.score ?? null,
-          budgetFit: "unknown",
+          client: gig.client ?? "Unknown",
+          gigTitle: gig.title ?? "Untitled gig",
+          platform: gig.platform ?? "scraper",
+          fitScore: gig.score ?? null,
+          budgetFit: gig.budgetFlag ?? "unknown",
           isProposalReady: false,
-          proposalUrl: job.url ?? "",
+          proposalUrl: gig.url ?? "",
           status: "to_bid",
-          scoutGigId: job.id,
+          scoutGigId: gig.id,
         });
         gigId = created.id;
       }
     } else if (body.manual) {
-      const { client, gigTitle, jd, proposalUrl } = body.manual;
-      if (!client?.trim() || !gigTitle?.trim() || !jd?.trim()) {
+      const { client, gigTitle, brief, proposalUrl } = body.manual;
+      if (!client?.trim() || !gigTitle?.trim() || !brief?.trim()) {
         return NextResponse.json(
-          { ok: false, error: "Company, role, and JD text are required for a pasted job." },
+          { ok: false, error: "Client, gig title, and brief text are required for a pasted brief." },
           { status: 422 },
         );
       }
@@ -92,28 +92,28 @@ export async function POST(req: Request) {
       if (existing) {
         gigId = existing.id;
       } else {
-        // Pasted JD goes into notes — resolveJd() falls back to notes when no URL resolves.
+        // Pasted brief goes into notes — resolveBrief() falls back to notes when no URL resolves.
         const created = await createApplication({
           client,
           gigTitle,
-          platform: "cold-email",
+          platform: "cold-outreach",
           fitScore: null,
           budgetFit: "unknown",
           isProposalReady: false,
           proposalUrl: proposalUrl || "",
           status: "to_bid",
-          notes: jd,
+          notes: brief,
         });
         gigId = created.id;
       }
     } else {
       return NextResponse.json(
-        { ok: false, error: "Pick a scout job or paste a JD." },
+        { ok: false, error: "Pick a scouted gig or paste a brief." },
         { status: 422 },
       );
     }
 
-    const result = await generateKitToTarget(gigId, {
+    const result = await generateProposalToTarget(gigId, {
       target: body.target,
       maxRounds: body.maxRounds,
     });
@@ -130,7 +130,7 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "studio run failed";
-    const status = message.startsWith("No job description") ? 422 : 500;
+    const status = message.startsWith("No brief") ? 422 : 500;
     return NextResponse.json({ ok: false, error: message }, { status });
   }
 }
