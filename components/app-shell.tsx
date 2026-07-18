@@ -46,8 +46,8 @@ const NAV: NavItem[] = [
   { href: "/command", label: "Command", icon: LayoutDashboard, badgeKey: "actions", chord: "G C" },
   { href: "/pipeline", label: "Board", icon: Columns3, badgeKey: "active", chord: "G P" },
   { href: "/analytics", label: "Insights", icon: BarChart3, chord: "G A" },
-  { href: "/inbox-sync", label: "Email Sync", icon: MailCheck, badgeKey: "proposals", chord: "G E" },
-  { href: "/studio", label: "Kit Studio", icon: Wand2, chord: "G S" },
+  { href: "/inbox-sync", label: "Client Inbox", icon: MailCheck, badgeKey: "proposals", chord: "G E" },
+  { href: "/studio", label: "Proposal Studio", icon: Wand2, chord: "G S" },
 ];
 
 export type NavCounts = {
@@ -130,9 +130,9 @@ function BrandMark() {
       </span>
       <div className="leading-tight">
         <div className="text-[15px] font-semibold tracking-tight text-foreground">
-          Scout Control
+          Gigos
         </div>
-        <div className="text-[11px] font-medium text-ink-3">Job-search OS</div>
+        <div className="text-[11px] font-medium text-ink-3">Freelance OS</div>
       </div>
     </div>
   );
@@ -149,7 +149,7 @@ function SearchTrigger({ className }: { className?: string }) {
       )}
     >
       <Search className="size-4" />
-      <span className="hidden md:inline">Search applications…</span>
+      <span className="hidden md:inline">Search gigs, clients…</span>
       <kbd className="ml-auto hidden rounded border border-hairline bg-white/[0.03] px-1.5 py-0.5 font-mono text-[11px] text-ink-3 md:inline">
         /
       </kbd>

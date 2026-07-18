@@ -25,7 +25,7 @@ const TYPE_META: Record<
   string,
   { icon: ComponentType<LucideProps>; label: string; color: string }
 > = {
-  add_application: { icon: FilePlus2, label: "New application", color: "#9b8cff" },
+  add_application: { icon: FilePlus2, label: "New gig", color: "#9b8cff" },
   set_status: { icon: ArrowRightLeft, label: "Status change", color: "#fbb03b" },
   log_activity: { icon: MessageSquareText, label: "Log activity", color: "#5b8def" },
   set_first_response: { icon: MailCheck, label: "First response", color: "#17c08a" },
@@ -35,7 +35,7 @@ const FLAG_META: Record<string, { label: string; color: string }> = {
   lowConfidence: { label: "Low confidence — review", color: "#fbb03b" },
   downgrade: { label: "Moves status backwards", color: "#fb5473" },
   reopens: { label: "Reopens closed app", color: "#fb5473" },
-  unmatched: { label: "No matching application", color: "#8a8fa3" },
+  unmatched: { label: "No matching gig", color: "#8a8fa3" },
 };
 
 function tint(hex: string, alpha: number) {

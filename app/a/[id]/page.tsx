@@ -59,7 +59,7 @@ export default async function ApplicationDetailPage({
             <FitChip score={app.fitScore} band={app.fitBand} showLabel />
             {app.isKitReady && (
               <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-accent-hi">
-                KIT READY
+                PROPOSAL READY
               </span>
             )}
           </div>
@@ -79,7 +79,7 @@ export default async function ApplicationDetailPage({
               rel="noreferrer"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground"
             >
-              <ExternalLink className="size-3.5" /> Apply
+              <ExternalLink className="size-3.5" /> Open gig
             </a>
           )}
           {app.jdUrl && (
@@ -89,7 +89,7 @@ export default async function ApplicationDetailPage({
               rel="noreferrer"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground"
             >
-              <FileText className="size-3.5" /> JD
+              <FileText className="size-3.5" /> Brief
             </a>
           )}
           <EditButton appId={app.id} />
@@ -122,7 +122,7 @@ export default async function ApplicationDetailPage({
               <InlineField
                 appId={app.id}
                 field="germanReq"
-                label="German requirement"
+                label="Budget fit"
                 value={app.germanReq}
                 options={(Object.keys(GERMAN_REQ_META) as GermanReq[]).map((k) => ({
                   value: k,
@@ -165,12 +165,12 @@ export default async function ApplicationDetailPage({
               <InlineField
                 appId={app.id}
                 field="salaryRange"
-                label="Salary range"
+                label="Budget / rate"
                 value={app.salaryRange ?? ""}
               />
               <div className="flex min-h-9 flex-col gap-0.5 py-1">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">
-                  Applied
+                  Proposal sent
                 </span>
                 <span className="tnum text-sm text-foreground">
                   {fmtDateLong(app.appliedAt)}
@@ -178,7 +178,7 @@ export default async function ApplicationDetailPage({
               </div>
               <div className="flex min-h-9 flex-col gap-0.5 py-1">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">
-                  First response
+                  First reply
                 </span>
                 <span className="tnum text-sm text-foreground">
                   {fmtDateLong(app.firstResponseAt)}
@@ -200,13 +200,13 @@ export default async function ApplicationDetailPage({
               <InlineField
                 appId={app.id}
                 field="applyUrl"
-                label="Apply URL"
+                label="Proposal URL"
                 value={app.applyUrl ?? ""}
               />
               <InlineField
                 appId={app.id}
                 field="jdUrl"
-                label="JD URL"
+                label="Brief URL"
                 value={app.jdUrl ?? ""}
               />
             </div>
@@ -221,16 +221,16 @@ export default async function ApplicationDetailPage({
               <InlineField
                 appId={app.id}
                 field="resumeVariant"
-                label="Resume variant"
+                label="Pitch variant"
                 value={app.resumeVariant ?? ""}
-                placeholder="e.g. AI-forward"
+                placeholder="e.g. build-focused"
               />
               <InlineField
                 appId={app.id}
                 field="coverPath"
-                label="Cover used"
+                label="Proposal PDF"
                 value={app.coverPath ?? ""}
-                placeholder="covers/…"
+                placeholder="proposals/…"
               />
             </div>
             <KitGenerator appId={app.id} hasKit={hasKit} />

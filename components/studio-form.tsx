@@ -112,7 +112,7 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
           body: JSON.stringify({ url }),
         },
       );
-      if (!body.ok || !body.meta) throw new Error(body.error ?? "Couldn't read that posting.");
+      if (!body.ok || !body.meta) throw new Error(body.error ?? "Couldn't read that brief.");
       const m = body.meta;
       if (m.company) setCompany(m.company);
       if (m.title) setRoleTitle(m.title);
@@ -120,15 +120,15 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
       setScraped({ location: m.location, salary: m.salary, remote: m.remote });
       const filled = [
         m.company && "company",
-        m.title && "role",
+        m.title && "gig",
         m.description && "description",
       ].filter(Boolean);
       if (filled.length)
-        toast.success(`Filled ${filled.join(", ")} from the posting`, {
+        toast.success(`Filled ${filled.join(", ")} from the brief`, {
           description: [m.location, m.salary].filter(Boolean).join(" · ") || undefined,
         });
       else
-        toast.warning("Fetched, but found little structured data — paste the JD text below.");
+        toast.warning("Fetched, but found little structured data — paste the brief text below.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Scrape failed.");
     } finally {
@@ -150,20 +150,20 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
             active={mode === "scout"}
             onClick={() => setMode("scout")}
             icon={<Inbox className="size-3.5" />}
-            label={`Scout Inbox (${jobs.length})`}
+            label={`Scouted gigs (${jobs.length})`}
           />
           <ModeTab
             active={mode === "paste"}
             onClick={() => setMode("paste")}
             icon={<ClipboardPaste className="size-3.5" />}
-            label="Paste a JD"
+            label="Paste a brief"
           />
         </div>
 
         {mode === "scout" ? (
           jobs.length === 0 ? (
             <p className="text-[12px] text-ink-3">
-              No new scouted jobs — switch to “Paste a JD” or check the Scout Inbox later.
+              No new scouted gigs — switch to “Paste a brief” or check Discover later.
             </p>
           ) : (
             <div className="space-y-1.5" role="radiogroup" aria-label="Scouted job">
@@ -209,8 +209,8 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
           )
         ) : (
           <div className="grid gap-2.5 sm:grid-cols-2">
-            <StudioInput label="Company" value={company} onChange={setCompany} placeholder="e.g. Tacto" />
-            <StudioInput label="Role title" value={roleTitle} onChange={setRoleTitle} placeholder="e.g. Chief of Staff" />
+            <StudioInput label="Client" value={company} onChange={setCompany} placeholder="e.g. Nordic Skincare" />
+            <StudioInput label="Gig title" value={roleTitle} onChange={setRoleTitle} placeholder="e.g. Shopify Plus rebuild" />
             <div className="sm:col-span-2">
               <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-3">
                 Posting URL (optional)
@@ -225,7 +225,7 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
                       void scrapeMeta();
                     }
                   }}
-                  placeholder="https://… paste a job link and hit Fetch"
+                  placeholder="https://… paste a brief link and hit Fetch"
                   className="h-9 min-w-0 flex-1 rounded-xl border border-hairline bg-white/[0.02] px-3 text-[13px] text-foreground placeholder:text-ink-3 focus:border-white/20 focus:outline-none"
                 />
                 <button
@@ -233,7 +233,7 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
                   onClick={() => void scrapeMeta()}
                   disabled={!applyUrl.trim() || scraping}
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-hairline px-3 text-[12px] font-semibold text-ink-2 transition-colors hover:border-white/15 hover:text-foreground disabled:opacity-50"
-                  title="Auto-fill company, role and JD from the posting"
+                  title="Auto-fill client, gig and brief from the link"
                 >
                   {scraping ? (
                     <>
@@ -268,7 +268,7 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
                 value={jd}
                 onChange={(e) => setJd(e.target.value)}
                 rows={7}
-                placeholder="Paste the JD here — responsibilities, requirements, stack…"
+                placeholder="Paste the brief here — goals, deliverables, budget, timeline…"
                 className="w-full rounded-xl border border-hairline bg-white/[0.02] px-3 py-2.5 text-[13px] leading-relaxed text-foreground placeholder:text-ink-3 focus:border-white/20 focus:outline-none"
               />
             </label>

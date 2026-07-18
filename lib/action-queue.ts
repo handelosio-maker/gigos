@@ -54,8 +54,8 @@ export function buildActionQueue(apps: Application[], now = new Date()): ActionI
     items.push({
       kind: "kit_ready",
       app,
-      title: "Kit ready — not sent",
-      detail: `${app.resumeVariant ?? "Kit"} prepared ${waited <= 0 ? "today" : `${waited}d ago`} · fit ${app.fitScore ?? "—"}${typeof cvGrade === "number" ? ` · CV ${cvGrade}/100` : ""}`,
+      title: "Proposal ready — not sent",
+      detail: `${app.resumeVariant ?? "Proposal"} drafted ${waited <= 0 ? "today" : `${waited}d ago`} · fit ${app.fitScore ?? "—"}${typeof cvGrade === "number" ? ` · pitch ${cvGrade}/100` : ""}`,
       rank: 100 - (app.fitScore ?? 0),
     });
     claimed.add(app.id);
@@ -72,7 +72,7 @@ export function buildActionQueue(apps: Application[], now = new Date()): ActionI
       kind: "overdue",
       app,
       title: "Follow-up overdue",
-      detail: `Silent for ${silent}d in ${app.status === "screening" ? "screening" : "applied"}${app.nextAction ? ` · ${app.nextAction}` : ""}`,
+      detail: `Client silent ${silent}d in ${app.status === "screening" ? "discussion" : "proposal"}${app.nextAction ? ` · ${app.nextAction}` : ""}`,
       rank: 200 - silent,
     });
     claimed.add(app.id);
@@ -88,8 +88,8 @@ export function buildActionQueue(apps: Application[], now = new Date()): ActionI
     items.push({
       kind: "closing",
       app,
-      title: "Posting may be closing",
-      detail: `Sitting unapplied for ${age}d · fit ${app.fitScore ?? "—"}`,
+      title: "Gig may be closing",
+      detail: `No bid sent for ${age}d · fit ${app.fitScore ?? "—"}`,
       rank: 300 - age,
     });
     claimed.add(app.id);
@@ -106,7 +106,7 @@ export function buildActionQueue(apps: Application[], now = new Date()): ActionI
     items.push({
       kind: "next_send",
       app,
-      title: "Next application to send",
+      title: "Next proposal to send",
       detail: `Best open fit (${app.fitScore ?? "—"})${app.location ? ` · ${app.location}` : ""}`,
       rank: 400,
     });

@@ -21,10 +21,10 @@ import { sourceLabel } from "@/lib/constants";
 import { FitChip } from "@/components/chips";
 
 const OUTCOME_LABEL: Record<string, string> = {
-  rejected: "Rejected",
-  no_response: "No response",
-  responded: "Responded",
-  interview: "Interview+",
+  rejected: "Lost",
+  no_response: "No reply",
+  responded: "Replied",
+  interview: "Shortlisted+",
 };
 
 export default async function AnalyticsPage() {
@@ -39,7 +39,7 @@ export default async function AnalyticsPage() {
           Insights
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-          What actually converts
+          What actually wins work
         </h1>
       </header>
 
@@ -53,9 +53,9 @@ export default async function AnalyticsPage() {
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-semibold text-foreground">
                 <span className="tnum" style={{ color: "#ff5a52" }}>
-                  {a.missed.count} {a.missed.count === 1 ? "role" : "roles"}
+                  {a.missed.count} {a.missed.count === 1 ? "gig" : "gigs"}
                 </span>{" "}
-                closed before you applied
+                expired before you bid
               </p>
               <p className="text-[12px] text-ink-2">
                 Never again — that&apos;s what the Action Queue is for.
@@ -78,7 +78,7 @@ export default async function AnalyticsPage() {
                 <span className="ml-auto flex shrink-0 items-center gap-2">
                   {m.kitWasReady && (
                     <span className="rounded-md bg-[#ff5a5220] px-1.5 py-0.5 text-[10px] font-bold text-[#ff5a52]">
-                      KIT WAS READY
+                      PROPOSAL WAS READY
                     </span>
                   )}
                   <FitChip score={m.fit} />
@@ -92,28 +92,28 @@ export default async function AnalyticsPage() {
       {/* KPI row — §7 headline rates, labeled plainly */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
-          label="Response rate"
+          label="Reply rate"
           value={a.kpi.responseRate == null ? "—" : `${a.kpi.responseRate}%`}
-          sub={`${a.kpi.responded} of ${a.kpi.applied} applied got a human reply`}
+          sub={`${a.kpi.responded} of ${a.kpi.applied} proposals got a client reply`}
           icon={MessageSquareReply}
           accent
         />
         <StatTile
-          label="Interview rate"
+          label="Win-through rate"
           value={a.kpi.interviewRate == null ? "—" : `${a.kpi.interviewRate}%`}
-          sub={`${a.kpi.interviews} reached interview`}
+          sub={`${a.kpi.interviews} shortlisted or won`}
           icon={Target}
         />
         <StatTile
-          label="Median time to response"
+          label="Median time to first reply"
           value={days(a.kpi.medianTimeToResponse)}
-          sub="Applied → first human reply"
+          sub="Proposal → first client reply"
           icon={Send}
         />
         <StatTile
-          label="Median time to rejection"
+          label="Median time to loss"
           value={days(a.kpi.medianTimeToRejection)}
-          sub={`Across ${a.kpi.rejections} rejections`}
+          sub={`Across ${a.kpi.rejections} losses`}
           icon={Hourglass}
           tone={
             a.kpi.medianTimeToRejection != null && a.kpi.medianTimeToRejection <= 2
@@ -126,10 +126,10 @@ export default async function AnalyticsPage() {
       {/* Charts */}
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <ChartCard
-          title="Funnel conversion"
-          meaning="How far applications get: applied → screening → interview → offer."
+          title="Win funnel"
+          meaning="How far proposals get: sent → in discussion → shortlisted → won."
           table={{
-            headers: ["Stage", "Reached", "% of applied"],
+            headers: ["Stage", "Reached", "% of sent"],
             rows: a.funnel.map((f) => [f.stage, f.count, `${f.pctOfApplied}%`]),
           }}
         >
@@ -138,7 +138,7 @@ export default async function AnalyticsPage() {
 
         <ChartCard
           title="Weekly velocity"
-          meaning={`Applications sent per ISO week vs your goal of ${a.weeklyGoal}.`}
+          meaning={`Proposals sent per ISO week vs your goal of ${a.weeklyGoal}.`}
           table={{
             headers: ["Week", "Sent"],
             rows: a.velocity.map((v) => [v.week + (v.isCurrent ? " (current)" : ""), v.count]),
@@ -149,9 +149,9 @@ export default async function AnalyticsPage() {
 
         <ChartCard
           title="Fit score vs outcome"
-          meaning="Does higher fit actually convert for you? Each dot is one application."
+          meaning="Does higher fit actually win for you? Each dot is one gig."
           table={{
-            headers: ["Company", "Fit", "Outcome"],
+            headers: ["Client", "Fit", "Outcome"],
             rows: a.fitOutcome.map((p) => [p.company, p.fit, OUTCOME_LABEL[p.outcome]]),
           }}
         >
@@ -159,10 +159,10 @@ export default async function AnalyticsPage() {
         </ChartCard>
 
         <ChartCard
-          title="Role-type outcomes"
-          meaning="Response rate by role bucket — where the fast rejections cluster."
+          title="Gig-type outcomes"
+          meaning="Reply rate by gig type — where you actually win work."
           table={{
-            headers: ["Role type", "Sent", "Response rate", "Rejections"],
+            headers: ["Gig type", "Sent", "Reply rate", "Losses"],
             rows: a.roles.map((r) => [r.bucket, r.sent, `${r.responseRate}%`, r.rejections]),
           }}
         >
@@ -173,10 +173,10 @@ export default async function AnalyticsPage() {
 
         <ChartCard
           title="Source performance"
-          meaning="Which channels actually reply — sent, response rate, interview rate."
+          meaning="Which platforms actually win work — sent, reply rate, win rate."
           className="lg:col-span-2"
           table={{
-            headers: ["Source", "Sent", "Response rate", "Interview rate"],
+            headers: ["Platform", "Sent", "Reply rate", "Win rate"],
             rows: a.sources.map((s) => [
               sourceLabel(s.source),
               s.sent,
@@ -189,11 +189,11 @@ export default async function AnalyticsPage() {
         </ChartCard>
 
         <ChartCard
-          title="Language outcomes"
-          meaning="English-first vs German-required roles: volume sent and who replies."
+          title="Budget-band outcomes"
+          meaning="In-budget vs below-rate gigs: volume sent and who replies."
           className="lg:col-span-2"
           table={{
-            headers: ["Group", "Sent", "Response rate"],
+            headers: ["Budget band", "Sent", "Reply rate"],
             rows: a.language.map((l) => [
               l.group,
               l.sent,

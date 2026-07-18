@@ -16,10 +16,10 @@ import { fetchJson } from "@/lib/fetch-json";
  */
 
 const SUBSCORE_LABELS: Array<{ key: keyof KitGrade["subscores"]; label: string }> = [
-  { key: "keywords", label: "Keyword coverage" },
-  { key: "experience", label: "Experience match" },
-  { key: "seniority", label: "Seniority fit" },
-  { key: "evidence", label: "Quantified evidence" },
+  { key: "keywords", label: "Brief coverage" },
+  { key: "experience", label: "Relevant work shown" },
+  { key: "seniority", label: "Scope & pricing fit" },
+  { key: "evidence", label: "Proof / results" },
 ];
 
 export function KitGradeCard({
@@ -42,7 +42,7 @@ export function KitGradeCard({
         { method: "POST" },
       );
       if (!body.ok) throw new Error(body.error ?? "grading failed");
-      toast.success(`CV graded ${body.grade?.overall}/100`, {
+      toast.success(`Proposal graded ${body.grade?.overall}/100`, {
         description: body.grade?.verdict,
       });
       router.refresh();

@@ -61,7 +61,7 @@ export function scoreScoutJob(
     return {
       score,
       excluded: true,
-      why: `Paused — your ${bucket.label} applications keep ending in rejection, so this lane is ranked last.`,
+      why: `Paused — your ${bucket.label} gigs keep ending in a loss, so this lane is ranked last.`,
     };
   }
 

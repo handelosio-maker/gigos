@@ -28,30 +28,30 @@ export function KitGenerator({ appId, hasKit }: { appId: string; hasKit: boolean
         warnings?: string[];
         grade?: { overall: number; verdict: string } | null;
       }>(`/api/kit/${appId}`, { method: "POST" });
-      if (!body.ok) throw new Error(body.error ?? "kit generation failed");
+      if (!body.ok) throw new Error(body.error ?? "proposal generation failed");
       // THE BAR (v1.2.1): a graded-but-below-target kit stays readable but is
       // NOT marked ready — say so instead of a false "Kit ready". A kit whose
       // grading failed (grade null) is not demoted, so it takes the ready path.
       if (body.grade && body.reachedTarget === false) {
         toast.warning(
           `Graded ${body.grade.overall}/100 — below your ${body.target ?? 80} bar, kit not marked ready`,
-          { description: body.grade.verdict ?? "Regenerate or edit the CV, then re-grade." },
+          { description: body.grade.verdict ?? "Regenerate or edit the proposal, then re-grade." },
         );
       } else {
         toast.success(
           body.grade
-            ? `Kit ready — CV graded ${body.grade.overall}/100`
-            : "Kit ready — CV + cover letter generated",
+            ? `Proposal ready — graded ${body.grade.overall}/100`
+            : "Proposal ready — draft generated",
           {
             description: body.warnings?.length
               ? body.warnings.join(" · ")
-              : (body.grade?.verdict ?? "One-page CV tailored to the posting. Kit ready is now ON."),
+              : (body.grade?.verdict ?? "Proposal tailored to the brief. Proposal ready is now ON."),
           },
         );
       }
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Kit generation failed.");
+      toast.error(err instanceof Error ? err.message : "Proposal generation failed.");
     } finally {
       setRunning(false);
     }
@@ -74,18 +74,18 @@ export function KitGenerator({ appId, hasKit }: { appId: string; hasKit: boolean
           </>
         ) : (
           <>
-            <Sparkles className="size-3.5" /> {hasKit ? "Regenerate kit" : "Generate kit"}
+            <Sparkles className="size-3.5" /> {hasKit ? "Regenerate proposal" : "Generate proposal"}
           </>
         )}
       </button>
       {hasKit && !running && (
         <>
-          <KitLink href={`/api/kit/${appId}/resume.pdf`}>CV (PDF)</KitLink>
-          <KitLink href={`/api/kit/${appId}/cover-letter.pdf`}>Cover letter (PDF)</KitLink>
+          <KitLink href={`/api/kit/${appId}/resume.pdf`}>Proposal (PDF)</KitLink>
+          <KitLink href={`/api/kit/${appId}/cover-letter.pdf`}>Cover note (PDF)</KitLink>
         </>
       )}
       <span className="text-[11px] text-ink-3">
-        {hasKit ? "Tailored from the live posting" : "Tailors your base CV to this posting · runs on the Mac"}
+        {hasKit ? "Tailored from the live brief" : "Drafts a proposal from this brief · runs on the Mac"}
       </span>
     </div>
   );

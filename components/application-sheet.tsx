@@ -106,7 +106,7 @@ export function ApplicationSheet() {
       setOpen(true);
       const app = await loadApplication(id);
       if (app) setForm(appToInput(app));
-      else toast.error("Application not found.");
+      else toast.error("Gig not found.");
       setLoading(false);
     }
     window.addEventListener(SCOUT_EVENTS.newApplication, onNew);
@@ -123,7 +123,7 @@ export function ApplicationSheet() {
 
   function submit() {
     if (!form.company.trim() || !form.roleTitle.trim()) {
-      toast.error("Company and role are required.");
+      toast.error("Client and gig title are required.");
       return;
     }
     startTransition(async () => {
@@ -160,12 +160,12 @@ export function ApplicationSheet() {
       >
         <SheetHeader className="border-b border-hairline px-5 py-4">
           <SheetTitle className="text-base">
-            {mode === "edit" ? "Edit application" : "New application"}
+            {mode === "edit" ? "Edit gig" : "New gig"}
           </SheetTitle>
           <SheetDescription className="text-xs text-ink-3">
             {mode === "edit"
               ? "Update the details and log the change."
-              : "Company and role are all you need — the rest is optional."}
+              : "Client and gig title are all you need — the rest is optional."}
           </SheetDescription>
         </SheetHeader>
 
@@ -175,24 +175,24 @@ export function ApplicationSheet() {
           </div>
         ) : (
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
-            <Field label="Company" required>
+            <Field label="Client" required>
               <Input
                 value={form.company}
                 onChange={(e) => set("company", e.target.value)}
-                placeholder="e.g. WeFlow"
+                placeholder="e.g. Nordic Skincare"
                 autoFocus
               />
             </Field>
-            <Field label="Role title" required>
+            <Field label="Gig title" required>
               <Input
                 value={form.roleTitle}
                 onChange={(e) => set("roleTitle", e.target.value)}
-                placeholder="e.g. Founder's Associate"
+                placeholder="e.g. Shopify Plus rebuild"
               />
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Source">
+              <Field label="Budget / rate">
                 <NativeSelect value={form.source} onChange={(v) => set("source", v)}>
                   {SOURCES.map((s) => (
                     <option key={s.key} value={s.key}>
@@ -280,19 +280,19 @@ export function ApplicationSheet() {
                 <Input
                   value={form.salaryRange ?? ""}
                   onChange={(e) => set("salaryRange", e.target.value)}
-                  placeholder="€55–70k"
+                  placeholder="$3–5k / $70·hr"
                 />
               </Field>
             </div>
 
-            <Field label="Apply URL">
+            <Field label="Proposal URL">
               <Input
                 value={form.applyUrl ?? ""}
                 onChange={(e) => set("applyUrl", e.target.value)}
                 placeholder="https://…"
               />
             </Field>
-            <Field label="Job description URL">
+            <Field label="Brief URL">
               <Input
                 value={form.jdUrl ?? ""}
                 onChange={(e) => set("jdUrl", e.target.value)}
@@ -303,8 +303,8 @@ export function ApplicationSheet() {
             <div className="rounded-xl border border-hairline bg-white/[0.02] p-3.5">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[13px] font-medium text-foreground">Kit ready</div>
-                  <div className="text-[11px] text-ink-3">Cover + resume prepared, not yet sent</div>
+                  <div className="text-[13px] font-medium text-foreground">Proposal ready</div>
+                  <div className="text-[11px] text-ink-3">Proposal drafted, not yet sent</div>
                 </div>
                 <Switch
                   checked={form.isKitReady}
@@ -312,23 +312,23 @@ export function ApplicationSheet() {
                 />
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <Field label="Resume variant">
+                <Field label="Pitch variant">
                   <Input
                     list="resume-variants"
                     value={form.resumeVariant ?? ""}
                     onChange={(e) => set("resumeVariant", e.target.value)}
-                    placeholder="AI-forward"
+                    placeholder="build-focused"
                   />
                   <datalist id="resume-variants">
-                    <option value="AI-forward" />
-                    <option value="EU-generalist" />
+                    <option value="build-focused" />
+                    <option value="design-led" />
                   </datalist>
                 </Field>
-                <Field label="Cover used">
+                <Field label="Proposal PDF">
                   <Input
                     value={form.coverPath ?? ""}
                     onChange={(e) => set("coverPath", e.target.value)}
-                    placeholder="covers/weflow.md"
+                    placeholder="proposals/nordic.pdf"
                   />
                 </Field>
               </div>
@@ -339,7 +339,7 @@ export function ApplicationSheet() {
                 <Input
                   value={form.nextAction ?? ""}
                   onChange={(e) => set("nextAction", e.target.value)}
-                  placeholder="Submit application"
+                  placeholder="Send proposal"
                 />
               </Field>
               <Field label="Due">
@@ -372,7 +372,7 @@ export function ApplicationSheet() {
             className="gap-1.5 border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35)] hover:brightness-110"
           >
             {pending && <Loader2 className="size-4 animate-spin" />}
-            {mode === "edit" ? "Save changes" : "Add application"}
+            {mode === "edit" ? "Save changes" : "Add gig"}
           </Button>
         </div>
       </SheetContent>

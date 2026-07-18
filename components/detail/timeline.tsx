@@ -19,7 +19,7 @@ function statusFromTitle(title: string | null): string | null {
   if (!title) return null;
   const sync = title.match(/^\S+ → (\S+) \(email sync\)$/);
   if (sync) return sync[1] in STATUS_META ? sync[1] : null;
-  if (title === "Posting expired — auto-moved to Missed") return "expired_missed";
+  if (title === "Gig expired — auto-moved to Ghosted") return "expired_missed";
   for (const meta of Object.values(STATUS_META)) {
     if (title === `Moved to ${meta.label}` || title === `Added to pipeline — ${meta.label}`)
       return meta.key;
@@ -31,7 +31,7 @@ const NOTE_TYPES = [
   { value: "note", label: "Note" },
   { value: "email_out", label: "Email sent" },
   { value: "email_in", label: "Email received" },
-  { value: "interview", label: "Interview" },
+  { value: "interview", label: "Client call" },
   { value: "follow_up", label: "Follow-up" },
 ];
 

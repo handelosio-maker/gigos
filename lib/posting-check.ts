@@ -79,7 +79,7 @@ async function moveToMissed(app: Application, evidence: string): Promise<void> {
       id: randomUUID(),
       applicationId: app.id,
       type: "status_change",
-      title: "Posting expired — auto-moved to Missed",
+      title: "Gig expired — auto-moved to Ghosted",
       body: `Verified ${now.toISOString().slice(0, 10)}: ${evidence}`,
       occurredAt: now,
       source: "system",

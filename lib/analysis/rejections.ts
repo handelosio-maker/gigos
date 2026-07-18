@@ -50,15 +50,15 @@ type DimensionSpec = {
 };
 
 const DIMENSIONS: DimensionSpec[] = [
-  { key: "role", label: "Role type", of: (a) => roleBucket(a.roleTitle) },
+  { key: "role", label: "Gig type", of: (a) => roleBucket(a.roleTitle) },
   {
     key: "source",
-    label: "Source",
+    label: "Platform",
     of: (a) => ({ key: a.source, label: sourceLabel(a.source) }),
   },
   {
     key: "german",
-    label: "Language",
+    label: "Budget band",
     of: (a) => {
       const key = (a.germanReq ?? "unknown") as GermanReq;
       return { key, label: (GERMAN_REQ_META[key] ?? GERMAN_REQ_META.unknown).label };
@@ -107,7 +107,7 @@ export function analyzeRejections(apps: Application[]): RejectionAnalysis {
   const summary: string[] = [];
   if (population.length > 0) {
     summary.push(
-      `${rejected} of ${population.length} tracked applications ended rejected (${pct(
+      `${rejected} of ${population.length} tracked gigs ended lost (${pct(
         rejected / population.length,
       )}).`,
     );

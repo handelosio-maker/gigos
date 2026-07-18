@@ -34,7 +34,7 @@ export function RejectionCard({ analysis }: { analysis: RejectionAnalysis }) {
     <div className="rounded-2xl border border-hairline bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-4 py-3">
         <div>
-          <h2 className="text-[13px] font-semibold text-foreground">Why roles close</h2>
+          <h2 className="text-[13px] font-semibold text-foreground">Why gigs are lost</h2>
           <p className="text-[11.5px] text-ink-3">
             Rejection rate by segment — every number is a live count, nothing estimated.
           </p>
@@ -53,7 +53,7 @@ export function RejectionCard({ analysis }: { analysis: RejectionAnalysis }) {
 
       {analysis.rejected === 0 ? (
         <p className="px-4 py-6 text-[12.5px] text-ink-3">
-          No rejections tracked yet — when Gmail sync closes applications, the pattern shows up here.
+          No losses tracked yet — when client replies close gigs, the pattern shows up here.
         </p>
       ) : (
         <>

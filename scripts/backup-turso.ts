@@ -4,7 +4,7 @@
  * remote migration (delta 18 rule).
  *
  * Run: npx tsx --env-file=.env.local scripts/backup-turso.ts
- * Output: scoutdash.db.turso-dump-<YYYYMMDD-HHmm>.sql (gitignored via scoutdash.db*)
+ * Output: gigos.db.turso-dump-<YYYYMMDD-HHmm>.sql (gitignored via gigos.db*)
  * Restore: sqlite3 restored.db < <dump>.sql   (or replay to Turso)
  */
 import { writeFileSync } from "node:fs";
@@ -14,7 +14,7 @@ import { createClient, type Client } from "@libsql/client";
 const url =
   process.env.TURSO_DATABASE_URL ??
   process.env.DATABASE_URL ??
-  `file:${path.join(process.cwd(), "scoutdash.db")}`;
+  `file:${path.join(process.cwd(), "gigos.db")}`;
 const authToken =
   process.env.TURSO_AUTH_TOKEN ?? process.env.DATABASE_AUTH_TOKEN ?? undefined;
 
@@ -61,7 +61,7 @@ async function main(): Promise<void> {
       .replace(/[-:]/g, "")
       .replace("T", "-")
       .slice(0, 13);
-    const file = path.join(process.cwd(), `scoutdash.db.turso-dump-${stamp}.sql`);
+    const file = path.join(process.cwd(), `gigos.db.turso-dump-${stamp}.sql`);
     writeFileSync(file, sql);
     console.log(`Backed up ${url.replace(/\/\/.*@/, "//<redacted>@")} → ${file}`);
   } finally {

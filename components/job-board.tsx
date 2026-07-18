@@ -39,8 +39,8 @@ type ScoutJob = ScoutJobWithOutcome;
 type Tab = "new" | "dismissed" | "promoted";
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: "new", label: "Open roles" },
-  { key: "promoted", label: "Applied" },
+  { key: "new", label: "Open gigs" },
+  { key: "promoted", label: "Bid sent" },
   { key: "dismissed", label: "Passed" },
 ];
 
@@ -183,7 +183,7 @@ function JdPanel({ job }: { job: ScoutJob }) {
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("JD copied");
+      toast.success("Brief copied");
     } catch {
       toast.error("Clipboard unavailable — select the text and copy manually.");
     }
@@ -194,7 +194,7 @@ function JdPanel({ job }: { job: ScoutJob }) {
       <div className="flex items-center justify-between">
         <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3">
           <FileText className="size-3.5" />
-          Job description
+          Brief
           {text && job.jdFetchedAt && (
             <span className="font-normal normal-case tracking-normal">
               · fetched {fmtRelative(job.jdFetchedAt)}
@@ -310,7 +310,7 @@ function JobDetail({
           </div>
         ) : (
           <p className="text-[13px] text-ink-3">
-            No match rationale on this role yet — open the posting to review it.
+            No match rationale on this gig yet — open the brief to review it.
           </p>
         )}
 
@@ -347,12 +347,12 @@ function JobDetail({
           <div className="mt-4 flex flex-wrap items-center gap-2.5 rounded-xl border border-hairline bg-elevated/60 px-4 py-3 text-[12.5px] text-ink-2">
             {job.appStatus && <StatusBadge status={job.appStatus} size="sm" />}
             <span>
-              This role is on your board.{" "}
+              This gig is on your board.{" "}
               <Link
                 href={`/a/${job.promotedApplicationId}`}
                 className="font-medium text-accent-hi hover:underline"
               >
-                Open the application →
+                Open the gig →
               </Link>
             </span>
           </div>
@@ -371,7 +371,7 @@ function JobDetail({
                 className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] px-4 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35),0_10px_28px_-12px_rgba(124,107,245,0.75)] transition-[filter] hover:brightness-110 disabled:opacity-60"
               >
                 {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUpRight className="size-4" strokeWidth={2.5} />}
-                Apply — opens posting
+                Bid — opens brief
               </button>
               <button
                 type="button"
@@ -382,10 +382,10 @@ function JobDetail({
               >
                 <Ban className="size-4" /> Pass
               </button>
-              {job.url && <ViewPostingLink url={job.url} label="Open posting" />}
+              {job.url && <ViewPostingLink url={job.url} label="Open brief" />}
             </div>
             <p className="mt-2.5 text-center text-[11px] text-ink-3">
-              Applying opens the posting in a new tab and adds it to your board as{" "}
+              Bidding opens the brief in a new tab and adds it to your board as{" "}
               <span className="text-ink-2">To apply</span>.
             </p>
           </>
@@ -400,7 +400,7 @@ function JobDetail({
               className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-hairline text-sm font-medium text-foreground transition-colors hover:border-white/15 disabled:opacity-50"
             >
               {pending ? <Loader2 className="size-4 animate-spin" /> : <Undo2 className="size-4" />}
-              Restore to open roles
+              Restore to open gigs
             </button>
             {job.url && <ViewPostingLink url={job.url} />}
           </div>
@@ -435,7 +435,7 @@ function Cell({ label, value, tone }: { label: string; value: string; tone?: str
   );
 }
 
-function ViewPostingLink({ url, label = "Posting" }: { url: string; label?: string }) {
+function ViewPostingLink({ url, label = "Brief" }: { url: string; label?: string }) {
   return (
     <a
       href={url}
@@ -475,7 +475,7 @@ export function JobBoard({
     const min = FIT_FILTERS.find((f) => f.key === fit)?.min ?? 0;
     return jobs.filter((j) => {
       if (min > 0 && (j.score ?? -1) < min) return false;
-      if (englishOnly && lang(j.languageFlag).tone !== "English-first") return false;
+      if (englishOnly && lang(j.languageFlag).tone !== "In range") return false;
       if (q) {
         const hay = `${j.company ?? ""} ${j.title ?? ""} ${j.reason ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -525,8 +525,8 @@ export function JobBoard({
         const res = await applyToScoutJob(job.id);
         toast.success(
           res.reused
-            ? `${job.company ?? "Role"} is already on your board — posting reopened`
-            : `Applied — ${job.company ?? "role"} added to your board`,
+            ? `${job.company ?? "Gig"} is already on your board — brief reopened`
+            : `Bid sent — ${job.company ?? "gig"} added to your board`,
           { action: { label: "View", onClick: () => router.push(`/a/${res.id}`) } },
         );
         setMobileOpen(false);
@@ -545,7 +545,7 @@ export function JobBoard({
         setMobileOpen(false);
         router.refresh();
       } catch {
-        toast.error("Couldn't pass on that role.");
+        toast.error("Couldn't pass on that gig.");
       }
     });
   }
@@ -642,7 +642,7 @@ export function JobBoard({
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Filter roles…"
+                  placeholder="Filter gigs…"
                   className="w-full bg-transparent text-ink-2 placeholder:text-ink-3 focus:outline-none"
                 />
                 {query && (
@@ -680,7 +680,7 @@ export function JobBoard({
                     : "border-hairline text-ink-3 hover:text-ink-2",
                 )}
               >
-                <span className="size-1.5 rounded-full bg-current" /> English-first
+                <span className="size-1.5 rounded-full bg-current" /> In budget
               </button>
             </div>
 
@@ -688,7 +688,7 @@ export function JobBoard({
               {reco && (
                 <div className="flex items-center gap-2 border-b border-hairline px-4 py-2 text-[11px] text-ink-3">
                   <Telescope className="size-3.5 text-accent-hi" />
-                  More like your pipeline — ranked by similarity to your active applications
+                  More like your pipeline — ranked by similarity to your active gigs
                 </div>
               )}
               <div className="max-h-[64dvh] overflow-y-auto lg:max-h-[calc(100dvh-232px)]">
@@ -802,11 +802,11 @@ function NoMatch({ onClear }: { onClear: () => void }) {
 function EmptyState({ tab, onImport, pending }: { tab: Tab; onImport: () => void; pending: boolean }) {
   const copy = {
     new: {
-      title: "No open roles right now",
+      title: "No open gigs right now",
       body: "Run an import to pull the latest roles your scout found — the strongest matches surface first.",
     },
     dismissed: { title: "Nothing passed", body: "Roles you pass on land here — restorable anytime." },
-    promoted: { title: "Nothing applied yet", body: "Apply to a role and it moves onto your board as a tracked application." },
+    promoted: { title: "Nothing bid yet", body: "Bid on a gig and it moves onto your board as a tracked gig." },
   }[tab];
   return (
     <div className="flex min-h-[52dvh] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline px-6 py-14 text-center">

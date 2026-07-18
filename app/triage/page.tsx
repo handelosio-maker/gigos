@@ -56,12 +56,12 @@ export default async function DiscoverPage({
       <header className="mb-6">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">Discover</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-          Find your next role
+          Find your next gig
         </h1>
         <p className="mt-1.5 text-[13.5px] text-ink-2">
           {reco
-            ? "Open roles ranked by how closely they match your live pipeline — open one, read why, apply in a click."
-            : "Roles your scout surfaced, ranked by fit. Open one, read why it matches, and apply in a click."}
+            ? "Open gigs ranked by how closely they match your live pipeline — open one, read why, bid in a click."
+            : "Gigs your scout surfaced, ranked by fit. Open one, read why it matches, and bid in a click."}
         </p>
       </header>
 

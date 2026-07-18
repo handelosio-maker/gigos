@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { deriveFitBand, fitBandFor, roleBucket } from "../constants";
 
-describe("roleBucket", () => {
-  it("matches specialised buckets before the broad ones (Founders Associate Marketing -> Marketing)", () => {
-    expect(roleBucket("Founders Associate Marketing").key).toBe("marketing");
+describe("roleBucket (gig types)", () => {
+  it("matches an SEO blog brief to the Content / SEO bucket", () => {
+    expect(roleBucket("SEO blog content refresh + newsletter").key).toBe("content");
   });
 
-  it("matches AI Enablement Engineer -> Engineer, not Ops", () => {
-    expect(roleBucket("AI Enablement Engineer").key).toBe("engineer");
+  it("matches a Next.js build to the Web / app build bucket", () => {
+    expect(roleBucket("Next.js marketing site build").key).toBe("web");
+  });
+
+  it("matches an AI agent integration to the Automation / AI bucket", () => {
+    expect(roleBucket("Zapier → custom AI agent integration").key).toBe("automation");
   });
 
   it("falls back to other for unrecognised titles", () => {
-    expect(roleBucket("Executive Assistant").key).toBe("other");
+    expect(roleBucket("Virtual assistant, data entry").key).toBe("other");
   });
 });
 

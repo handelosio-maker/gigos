@@ -3,7 +3,7 @@
  * Run: npm run db:migrate   (or: npx tsx scripts/migrate.ts)
  *
  * Targets Turso when TURSO_DATABASE_URL is set, else DATABASE_URL, else the
- * local file:scoutdash.db — the same resolution as lib/db/index.ts.
+ * local file:gigos.db — the same resolution as lib/db/index.ts.
  * Idempotent: the drizzle migrator tracks applied files.
  */
 import path from "node:path";
@@ -14,7 +14,7 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 const url =
   process.env.TURSO_DATABASE_URL ??
   process.env.DATABASE_URL ??
-  `file:${path.join(process.cwd(), "scoutdash.db")}`;
+  `file:${path.join(process.cwd(), "gigos.db")}`;
 const authToken =
   process.env.TURSO_AUTH_TOKEN ?? process.env.DATABASE_AUTH_TOKEN ?? undefined;
 

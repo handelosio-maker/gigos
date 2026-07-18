@@ -49,37 +49,37 @@ export default async function CommandPage() {
           Command
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-          Your job search at a glance
+          Your freelance pipeline at a glance
         </h1>
       </header>
 
       {/* Stat tiles */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
-          label="Active apps"
+          label="Active gigs"
           value={active.length}
           sub="In the live pipeline"
           icon={Activity}
           accent
         />
         <StatTile
-          label="Response rate"
+          label="Reply rate"
           value={`${responseRate}%`}
-          sub={`${responded.length} of ${applied.length} applied`}
+          sub={`${responded.length} replies from ${applied.length} proposals`}
           icon={MessageSquareReply}
           tone={responseRate >= 30 ? "#17c08a" : "#a2a6b4"}
         />
         <StatTile
-          label="Interviews"
+          label="Won / shortlisted"
           value={interviews.length}
-          sub={`${interviewRate}% interview rate`}
+          sub={`${interviewRate}% win-through rate`}
           icon={Target}
           tone={interviews.length > 0 ? "#17c08a" : "#a2a6b4"}
         />
         <StatTile
           label="This week"
           value={thisWeek.length}
-          sub={`Goal ${WEEKLY_GOAL}/week`}
+          sub={`Goal ${WEEKLY_GOAL} proposals/week`}
           tone={
             thisWeek.length >= WEEKLY_GOAL
               ? "#17c08a"
@@ -117,7 +117,7 @@ export default async function CommandPage() {
             className={`size-1.5 shrink-0 rounded-full ${sync.pending > 0 ? "bg-[#fbb03b] shadow-[0_0_8px_1px_#fbb03b66]" : "bg-[#17c08a] shadow-[0_0_8px_1px_#17c08a66]"}`}
           />
           <p className="min-w-0 flex-1 truncate text-[12px] text-ink-2">
-            <span className="font-semibold text-foreground">Email sync</span>
+            <span className="font-semibold text-foreground">Client inbox</span>
             <span className="tnum">
               {" "}
               — {sync.lastRunAt ? `last run ${fmtRelative(sync.lastRunAt)}` : "never run"}

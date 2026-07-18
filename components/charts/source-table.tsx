@@ -14,10 +14,10 @@ export function SourceTable({ data }: { data: Row[] }) {
       <table className="w-full min-w-[520px] text-[12.5px]">
         <thead>
           <tr className="border-b border-hairline text-left text-[10.5px] uppercase tracking-wide text-ink-3">
-            <th className="py-2 pr-3 font-medium">Source</th>
+            <th className="py-2 pr-3 font-medium">Platform</th>
             <th className="tnum py-2 pr-3 font-medium">Sent</th>
-            <th className="py-2 pr-3 font-medium">Response rate</th>
-            <th className="py-2 font-medium">Interview rate</th>
+            <th className="py-2 pr-3 font-medium">Reply rate</th>
+            <th className="py-2 font-medium">Win rate</th>
           </tr>
         </thead>
         <tbody>

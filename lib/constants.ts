@@ -1,8 +1,14 @@
 /**
- * Scout Control domain vocabulary — JOBDASH-001 §5/§9.
- * Hex values mirror the CSS custom properties in app/globals.css (the reserved
- * status palette). Keep the two in sync; this file is the source of truth for JS
- * (charts, board dots, chips) and CSS is the source of truth for utility classes.
+ * Gigos domain vocabulary — freelance overlay on the Scout engine.
+ * Status KEYS are kept identical to the underlying pipeline engine (so the
+ * board, action-queue, email-sync and analytics logic keep working unchanged);
+ * only the labels, colors and vocabulary are freelance-facing. Hex values mirror
+ * app/globals.css (the reserved status palette) — keep the two in sync.
+ *
+ * Semantic overlay (engine key → freelance meaning):
+ *   sourced=Sourced · to_apply=To bid · applied=Proposal sent ·
+ *   screening=In discussion · interview=Shortlisted · offer=Won ·
+ *   rejected=Lost · withdrawn=Withdrawn · expired_missed=Ghosted
  */
 
 export type Status =
@@ -17,6 +23,7 @@ export type Status =
   | "expired_missed";
 
 export type FitBand = "strong" | "stretch" | "skip";
+/** Budget fit of a gig against your target rate (engine keys retained). */
 export type GermanReq = "none" | "bonus" | "de_en" | "native" | "unknown";
 export type WorkMode = "remote" | "hybrid" | "onsite";
 
@@ -30,17 +37,17 @@ export interface StatusMeta {
 
 export const STATUS_META: Record<Status, StatusMeta> = {
   sourced: { key: "sourced", label: "Sourced", color: "#8a8fa3", group: "triage" },
-  to_apply: { key: "to_apply", label: "To apply", color: "#9b8cff", group: "board" },
-  applied: { key: "applied", label: "Applied", color: "#6b7a99", group: "board" },
-  screening: { key: "screening", label: "Screening", color: "#fbb03b", group: "board" },
-  interview: { key: "interview", label: "Interview", color: "#17c08a", group: "board" },
-  offer: { key: "offer", label: "Offer", color: "#f4c430", group: "board" },
-  rejected: { key: "rejected", label: "Rejected", color: "#fb5473", group: "closed" },
+  to_apply: { key: "to_apply", label: "To bid", color: "#9b8cff", group: "board" },
+  applied: { key: "applied", label: "Proposal sent", color: "#6b7a99", group: "board" },
+  screening: { key: "screening", label: "In discussion", color: "#fbb03b", group: "board" },
+  interview: { key: "interview", label: "Shortlisted", color: "#17c08a", group: "board" },
+  offer: { key: "offer", label: "Won", color: "#f4c430", group: "board" },
+  rejected: { key: "rejected", label: "Lost", color: "#fb5473", group: "closed" },
   withdrawn: { key: "withdrawn", label: "Withdrawn", color: "#5b616b", group: "closed" },
-  expired_missed: { key: "expired_missed", label: "Missed", color: "#ff5a52", group: "closed" },
+  expired_missed: { key: "expired_missed", label: "Ghosted", color: "#ff5a52", group: "closed" },
 };
 
-/** The five live board columns, left → right (§5). */
+/** The five live board columns, left → right. */
 export const BOARD_COLUMNS: Status[] = [
   "to_apply",
   "applied",
@@ -51,7 +58,7 @@ export const BOARD_COLUMNS: Status[] = [
 
 export const CLOSED_STATUSES: Status[] = ["rejected", "withdrawn", "expired_missed"];
 
-/** Applied-and-still-moving (used for "Active apps" tile). */
+/** Live-pipeline gigs (used for the "Active gigs" tile). */
 export const ACTIVE_STATUSES: Status[] = [
   "to_apply",
   "applied",
@@ -60,7 +67,7 @@ export const ACTIVE_STATUSES: Status[] = [
   "offer",
 ];
 
-/** Statuses that represent a real submitted application (denominator for rates). */
+/** Statuses that represent a real submitted proposal (denominator for rates). */
 export const APPLIED_FUNNEL: Status[] = [
   "applied",
   "screening",
@@ -77,17 +84,18 @@ export interface SourceMeta {
   label: string;
 }
 
+/** Where a gig came from — freelance channels. */
 export const SOURCES: SourceMeta[] = [
-  { key: "indeed", label: "Indeed" },
-  { key: "join", label: "Join" },
-  { key: "cherry", label: "Cherry" },
-  { key: "smartrecruiters", label: "SmartRecruiters" },
-  { key: "ashby", label: "Ashby" },
-  { key: "greenhouse", label: "Greenhouse" },
-  { key: "wellfound", label: "Wellfound" },
-  { key: "cold-email", label: "Cold email" },
-  { key: "scraper", label: "Scout" },
+  { key: "upwork", label: "Upwork" },
+  { key: "contra", label: "Contra" },
+  { key: "fiverr", label: "Fiverr" },
+  { key: "freelancer", label: "Freelancer" },
+  { key: "toptal", label: "Toptal" },
+  { key: "linkedin", label: "LinkedIn" },
+  { key: "cold-outreach", label: "Cold outreach" },
   { key: "referral", label: "Referral" },
+  { key: "repeat-client", label: "Repeat client" },
+  { key: "scraper", label: "Gigos scout" },
 ];
 
 export function sourceLabel(key: string | null | undefined): string {
@@ -95,12 +103,17 @@ export function sourceLabel(key: string | null | undefined): string {
   return SOURCES.find((s) => s.key === key)?.label ?? key;
 }
 
+/**
+ * Budget fit against your target rate. Engine keys (none/bonus/de_en/native/
+ * unknown) are retained so the sync + analytics grouping keeps working; the
+ * labels + tones are freelance-facing (In range / Below range / Unknown).
+ */
 export const GERMAN_REQ_META: Record<GermanReq, { label: string; color: string; tone: string }> = {
-  none: { label: "English OK", color: "#17c08a", tone: "English-first" },
-  bonus: { label: "German a plus", color: "#8a8fa3", tone: "English-first" },
-  de_en: { label: "DE + EN", color: "#fbb03b", tone: "German-required" },
-  native: { label: "Native German", color: "#fb5473", tone: "German-required" },
-  unknown: { label: "Language unknown", color: "#666b7d", tone: "Unknown" },
+  none: { label: "In budget", color: "#17c08a", tone: "In range" },
+  bonus: { label: "Flexible budget", color: "#8a8fa3", tone: "In range" },
+  de_en: { label: "Tight budget", color: "#fbb03b", tone: "Below range" },
+  native: { label: "Below rate", color: "#fb5473", tone: "Below range" },
+  unknown: { label: "Budget unclear", color: "#666b7d", tone: "Unknown" },
 };
 
 /** §4: derive band from score when null — >=75 strong / >=50 stretch / <50 skip. */
@@ -129,17 +142,15 @@ export const WORK_MODES: WorkMode[] = ["remote", "hybrid", "onsite"];
 export const SENIORITY = ["intern", "early", "mid", "senior"] as const;
 
 /**
- * Role-type buckets for the "Engineer/specialised = rejected" analysis (§7).
- * Order matters: specialised buckets match BEFORE the broad FA/Ops ones, so
- * "Founders Associate Marketing" lands in Marketing (the Reonic case), and
- * "AI Enablement Engineer" in Engineer.
+ * Gig-type buckets for the "where do I actually win work" analysis. Order
+ * matters: specialised buckets match before the broad ones.
  */
 export const ROLE_BUCKETS: { key: string; label: string; match: RegExp }[] = [
-  { key: "engineer", label: "Engineer", match: /engineer|developer|swe\b/i },
-  { key: "marketing", label: "Marketing", match: /marketing|growth|content/i },
-  { key: "procurement", label: "Procurement", match: /procure|sourcing|supply/i },
-  { key: "fa", label: "FA / CoS", match: /founder'?s?\s*assoc|founding|chief of staff|\bcos\b/i },
-  { key: "ops", label: "Ops / AI-Ops", match: /\bops\b|operations|enablement/i },
+  { key: "web", label: "Web / app build", match: /website|web ?app|shopify|webflow|next\.?js|react|frontend|full[- ]?stack/i },
+  { key: "design", label: "Design / brand", match: /design|brand|logo|ui\b|ux\b|figma|identity/i },
+  { key: "content", label: "Content / SEO", match: /content|copywrit|seo\b|blog|newsletter|article/i },
+  { key: "automation", label: "Automation / AI", match: /automat|\bai\b|agent|integration|zapier|make\b|workflow|llm/i },
+  { key: "consult", label: "Consulting / audit", match: /consult|audit|strategy|advisor|coaching/i },
 ];
 
 export function roleBucket(title: string): { key: string; label: string } {
@@ -147,70 +158,69 @@ export function roleBucket(title: string): { key: string; label: string } {
   return { key: "other", label: "Other" };
 }
 
-/** Weekly-velocity goal line (§7 default). */
+/** Weekly proposal-volume goal (velocity goal line). */
 export const WEEKLY_GOAL = 5;
 
-/** Follow-up is "overdue" after this many silent days (§6A / §7). */
-export const FOLLOWUP_SILENT_DAYS = 10;
+/** A client follow-up is "overdue" after this many silent days. */
+export const FOLLOWUP_SILENT_DAYS = 7;
 
 /** Categorical chart ramp (identity) — mirrors --chart-1..5. Validator-passed (dark, both surfaces). */
 export const CHART_CATEGORICAL = ["#7c6bf5", "#0fa39a", "#c98317", "#d4557c", "#5b8def"];
 
 /* ==========================================================================
-   JOBDASH-006 §5 — the search lanes the jobscraper should trawl. Canonical
-   config from Pranav's job-search targeting (2026-07-13, widened to
-   global-remote): the scraper repo reads these; importScoutJobs() then pulls
-   whatever it wrote. Scheduled scraping is deliberately out of scope.
+   The freelance marketplaces / boards the gig-scraper should trawl. The
+   scraper repo reads these; importScoutGigs() then pulls whatever it wrote.
+   Scheduled scraping is deliberately out of scope.
    ========================================================================== */
 
 export const SEARCH_SOURCES: { key: string; label: string; url: string; lane: "global-remote" | "berlin-local" }[] = [
-  { key: "yc-waas", label: "YC Work at a Startup", url: "https://www.workatastartup.com/jobs?remote=true", lane: "global-remote" },
-  { key: "wellfound", label: "Wellfound (remote)", url: "https://wellfound.com/jobs", lane: "global-remote" },
-  { key: "himalayas", label: "Himalayas", url: "https://himalayas.app/jobs", lane: "global-remote" },
-  { key: "remoteok", label: "RemoteOK", url: "https://remoteok.com", lane: "global-remote" },
-  { key: "startup-jobs", label: "startup.jobs (remote)", url: "https://startup.jobs/remote-jobs", lane: "global-remote" },
-  { key: "builtin", label: "Built In (remote)", url: "https://builtin.com/jobs/remote", lane: "global-remote" },
-  { key: "linkedin", label: "LinkedIn (remote)", url: "https://www.linkedin.com/jobs", lane: "global-remote" },
-  { key: "topstartups", label: "topstartups.io", url: "https://topstartups.io/jobs", lane: "global-remote" },
-  { key: "englishjobs-de", label: "englishjobs.de", url: "https://englishjobs.de", lane: "berlin-local" },
-  { key: "hisignal", label: "Hisignal", url: "https://hisignal.io", lane: "berlin-local" },
-  { key: "berlin-startup-jobs", label: "Berlin Startup Jobs", url: "https://berlinstartupjobs.com", lane: "berlin-local" },
-  { key: "ashby-berlin", label: "Ashby boards (Berlin)", url: "https://jobs.ashbyhq.com", lane: "berlin-local" },
+  { key: "upwork", label: "Upwork", url: "https://www.upwork.com/nx/search/jobs", lane: "global-remote" },
+  { key: "contra", label: "Contra", url: "https://contra.com/opportunities", lane: "global-remote" },
+  { key: "fiverr", label: "Fiverr (briefs)", url: "https://www.fiverr.com/briefs", lane: "global-remote" },
+  { key: "freelancer", label: "Freelancer", url: "https://www.freelancer.com/jobs", lane: "global-remote" },
+  { key: "toptal", label: "Toptal", url: "https://www.toptal.com/freelance-jobs", lane: "global-remote" },
+  { key: "wellfound-contract", label: "Wellfound (contract)", url: "https://wellfound.com/role/r/contractor", lane: "global-remote" },
+  { key: "linkedin", label: "LinkedIn (contract)", url: "https://www.linkedin.com/jobs", lane: "global-remote" },
+  { key: "yc-contract", label: "YC startups (contract)", url: "https://www.workatastartup.com/jobs", lane: "global-remote" },
+  { key: "solidgigs", label: "SolidGigs", url: "https://solidgigs.com", lane: "global-remote" },
+  { key: "peopleperhour", label: "PeoplePerHour", url: "https://www.peopleperhour.com", lane: "global-remote" },
+  { key: "berlin-direct", label: "Berlin studios (direct)", url: "https://berlinstartupjobs.com", lane: "berlin-local" },
+  { key: "twitter-hire", label: "X / Twitter #hiring", url: "https://twitter.com/search", lane: "global-remote" },
 ];
 
-/** Target titles — the AI×Ops overlap zone plus startup-generalist lanes. */
+/** Target gig briefs — the build/design/automation lanes Pranav sells into. */
 export const SEARCH_QUERIES: string[] = [
-  "AI Operations",
-  "AI Automation Lead",
-  "AI Automation Specialist",
-  "Operations & Automation",
-  "AI Enablement",
-  "Agent Manager",
-  "AI Program Manager",
-  "Founders Associate",
-  "Chief of Staff",
-  "Founder's Office",
-  "Business Operations",
-  "Operations Associate",
+  "Next.js developer",
+  "Shopify build",
+  "Webflow to Next.js",
+  "landing page design",
+  "AI automation consultant",
+  "workflow automation",
+  "agent / LLM integration",
+  "full-stack contractor",
+  "product design freelance",
+  "MVP build",
+  "SaaS dashboard build",
+  "technical audit",
 ];
 
 /**
- * Tiered scoring prompt for the scraper's LLM pass (drafted 2026-07-13, wired
- * here per §5). Gates first, rubric second; output = one JSON object per
- * posting matching the scout_jobs shape importScoutJobs() expects.
+ * Tiered scoring prompt for the scraper's LLM pass. Gates first, rubric second;
+ * output = one JSON object per gig matching the scoutGigs shape importScoutGigs()
+ * expects (keys unchanged: source/title/company/url/score/reason/language).
  */
-export const SCOUT_SCORING_PROMPT = `You score one job posting for Pranav Patil — "AI Operations & Automation Builder": 5 yrs procurement/supply-chain/production ops (SAP MM, Lean, Six Sigma) + hands-on AI/full-stack building (agent fleets, LLM pipelines, Next.js products). Berlin-based, German permit, CET; German language level A2 only.
+export const SCOUT_SCORING_PROMPT = `You score one freelance gig / project brief for Pranav Patil — an independent full-stack + automation builder (Next.js, React, Shopify/Webflow, AI agents & LLM pipelines, ops automation). Target rate ~$60–90/hr or fixed equivalents; prefers remote, async, scoped project work; avoids spec work, contests, and race-to-the-bottom bidding.
 
 HARD GATES — evaluate in order; any failure caps score at 25 and the reason must name the failed gate:
-G1 ENGLISH-FIRST: working language must be English. German-mandatory (fluent/native/C1+) fails. "German is a plus" passes.
-G2 STARTUP/SCALEUP: roughly Seed–Series C startups or scaleups. Corporations, agencies, staffing firms, universities fail.
-G3 REACHABLE: fully-remote (global or EU-inclusive) OR on-site/hybrid with relocation + visa sponsorship OR Berlin-local.
+G1 REAL BUDGET: brief has a real budget or is clearly a paid engagement (not "build my startup for equity", not a contest / spec work). Sub-$300 quick gigs fail.
+G2 IN SKILL LANE: web/app build, design-to-code, automation/AI integration, or technical consulting. Pure graphic-only, data-entry, or unrelated trades fail.
+G3 REACHABLE: remote-friendly or async; a live client who can actually decide (not a vague "maybe later").
 
 RUBRIC (gates passed → score 40..100):
-+ core AI×Ops overlap (AI Operations / AI Automation / AI Enablement / Agent Ops / AI Program Mgmt): 85–100
-+ startup-generalist (Founders Associate, Chief of Staff, Founder's Office, BizOps): 70–90
-+ classic ops with automation surface (Operations Associate/Manager with tooling/AI mentions): 55–80
-− pure engineer/developer/SWE/ML/data-engineer titles, or functional-specialist (…Marketing/…Sales): score ≤ 30 (proven rejecters)
++ core lane, clear scope, healthy budget (Next.js/Shopify build, automation/agent integration, SaaS dashboard): 85–100
++ good-fit build/design-to-code with some scope ambiguity: 70–90
++ adjacent (small site, tweaks, audit) with fair budget: 55–80
+− vague scope, weak budget, or heavy-competition marketplace churn: score ≤ 30
 
 OUTPUT — exactly one JSON object, no prose:
-{"source":"<board key>","title":"<posting title>","company":"<company>","url":"<canonical posting url>","score":<0-100 integer>,"reason":"<one sentence: strongest match signal or the failed gate>","language":"en|bonus|de_en|de"}`;
+{"source":"<board key>","title":"<gig title>","company":"<client / poster>","url":"<canonical brief url>","score":<0-100 integer>,"reason":"<one sentence: strongest fit signal or the failed gate>","language":"none|bonus|de_en|native"}`;

@@ -35,7 +35,7 @@ describe("analyzeRejections", () => {
     const a = analyzeRejections(apps);
     expect(a.population).toBe(3);
     expect(a.rejected).toBe(1);
-    expect(a.summary[0]).toBe("1 of 3 tracked applications ended rejected (33%).");
+    expect(a.summary[0]).toBe("1 of 3 tracked gigs ended lost (33%).");
   });
 
   it("includes historical rejections that never got an applied stamp", () => {
@@ -48,27 +48,27 @@ describe("analyzeRejections", () => {
 
   it("segments every dimension and sorts by rate", () => {
     const apps = [
-      app({ roleTitle: "Software Engineer", status: "rejected", closedReason: "rejected" }),
-      app({ roleTitle: "Software Engineer", status: "rejected", closedReason: "rejected" }),
-      app({ roleTitle: "Operations Manager", status: "interview" }),
+      app({ roleTitle: "Next.js website build", status: "rejected", closedReason: "rejected" }),
+      app({ roleTitle: "Next.js website build", status: "rejected", closedReason: "rejected" }),
+      app({ roleTitle: "Brand identity design", status: "interview" }),
     ];
     const a = analyzeRejections(apps);
     const role = a.dimensions.find((d) => d.key === "role")!;
-    expect(role.rows[0]).toMatchObject({ key: "engineer", population: 2, rejected: 2, rate: 1 });
-    expect(role.rows[1]).toMatchObject({ key: "ops", rejected: 0 });
+    expect(role.rows[0]).toMatchObject({ key: "web", population: 2, rejected: 2, rate: 1 });
+    expect(role.rows[1]).toMatchObject({ key: "design", rejected: 0 });
     expect(a.dimensions.map((d) => d.key)).toEqual(["role", "source", "german", "fit"]);
   });
 
   it("keeps small segments out of the summary but in the table", () => {
     const a = analyzeRejections([
-      app({ roleTitle: "Growth Marketing", status: "rejected", closedReason: "rejected" }),
-      app({ roleTitle: "Operations Manager", status: "applied" }),
-      app({ roleTitle: "Operations Manager", status: "applied" }),
+      app({ roleTitle: "Logo + brand identity", status: "rejected", closedReason: "rejected" }),
+      app({ roleTitle: "Next.js website build", status: "applied" }),
+      app({ roleTitle: "Next.js website build", status: "applied" }),
     ]);
     const role = a.dimensions.find((d) => d.key === "role")!;
-    expect(role.rows.some((r) => r.key === "marketing")).toBe(true);
-    // marketing has population 1 (< MIN_SUMMARY_POPULATION) → no role summary line
-    expect(a.summary.some((s) => s.startsWith("Role type"))).toBe(false);
+    expect(role.rows.some((r) => r.key === "design")).toBe(true);
+    // design has population 1 (< MIN_SUMMARY_POPULATION) → no gig-type summary line
+    expect(a.summary.some((s) => s.startsWith("Gig type"))).toBe(false);
   });
 
   it("breaks rate ties by larger population first", () => {
@@ -93,7 +93,7 @@ describe("analyzeRejections", () => {
     const german = a.dimensions.find((d) => d.key === "german")!;
     expect(german.rows[0]).toMatchObject({
       key: "b1_certificate",
-      label: "Language unknown",
+      label: "Budget unclear",
     });
   });
 
@@ -108,16 +108,16 @@ describe("analyzeRejections", () => {
 
 describe("highRejectRoleBuckets (§5 feedback seam)", () => {
   it("flags buckets only past both population and rate thresholds", () => {
-    const rejectedEngineer = () =>
-      app({ roleTitle: "Backend Developer", status: "rejected", closedReason: "rejected" });
+    const rejectedWeb = () =>
+      app({ roleTitle: "Next.js app build", status: "rejected", closedReason: "rejected" });
     const a = analyzeRejections([
-      rejectedEngineer(),
-      rejectedEngineer(),
-      rejectedEngineer(),
-      app({ roleTitle: "Growth Marketing", status: "rejected", closedReason: "rejected" }),
+      rejectedWeb(),
+      rejectedWeb(),
+      rejectedWeb(),
+      app({ roleTitle: "Logo design", status: "rejected", closedReason: "rejected" }),
     ]);
-    // engineer: 3/3 rejected → flagged; marketing: population 1 → not flagged
-    expect(highRejectRoleBuckets(a)).toEqual(["engineer"]);
+    // web: 3/3 rejected → flagged; design: population 1 → not flagged
+    expect(highRejectRoleBuckets(a)).toEqual(["web"]);
   });
 });
 
