@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  Hourglass,
+  DollarSign,
   MessageSquareReply,
   Send,
   Target,
@@ -15,17 +15,23 @@ import { ChartCard } from "@/components/charts/chart-card";
 import { FunnelChart } from "@/components/charts/funnel-chart";
 import { VelocityChart } from "@/components/charts/velocity-chart";
 import { FitOutcomeChart } from "@/components/charts/fit-outcome-chart";
+import { EarningsChart } from "@/components/charts/earnings-chart";
 import { RateBars } from "@/components/charts/rate-bars";
 import { SourceTable } from "@/components/charts/source-table";
 import { platformLabel } from "@/lib/constants";
 import { FitChip } from "@/components/chips";
 
 const OUTCOME_LABEL: Record<string, string> = {
-  rejected: "Lost",
+  lost: "Lost",
   no_response: "No reply",
   responded: "Replied",
-  interview: "Shortlisted+",
+  won: "Won+",
 };
+
+function fmtMoney(v: number | null): string {
+  if (v == null) return "—";
+  return v >= 1000 ? `$${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : `$${v}`;
+}
 
 export default async function AnalyticsPage() {
   const [a, apps] = await Promise.all([computeAnalytics(), getAllApplications()]);
@@ -43,7 +49,7 @@ export default async function AnalyticsPage() {
         </h1>
       </header>
 
-      {/* MISSED — the Moss lesson, headlined as a warning (§7) */}
+      {/* Attention banner (§6) — gigs that aged out in Discover before a bid */}
       {a.missed.count > 0 && (
         <section className="mb-6 overflow-hidden rounded-2xl border border-[#ff5a5245] bg-card">
           <div className="flex items-center gap-3 px-4 py-3.5">
@@ -89,48 +95,50 @@ export default async function AnalyticsPage() {
         </section>
       )}
 
-      {/* KPI row — §7 headline rates, labeled plainly */}
+      {/* KPI row (§6) — replied ÷ sent · won ÷ sent · reply latency · won value */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
           label="Reply rate"
-          value={a.kpi.responseRate == null ? "—" : `${a.kpi.responseRate}%`}
-          sub={`${a.kpi.responded} of ${a.kpi.applied} proposals got a client reply`}
+          value={a.kpi.replyRate == null ? "—" : `${a.kpi.replyRate}%`}
+          sub={`${a.kpi.replied} of ${a.kpi.sent} proposals got a client reply`}
           icon={MessageSquareReply}
           accent
         />
         <StatTile
-          label="Win-through rate"
-          value={a.kpi.interviewRate == null ? "—" : `${a.kpi.interviewRate}%`}
-          sub={`${a.kpi.interviews} shortlisted or won`}
+          label="Win rate"
+          value={a.kpi.winRate == null ? "—" : `${a.kpi.winRate}%`}
+          sub={`${a.kpi.won} won of ${a.kpi.sent} sent`}
           icon={Target}
         />
         <StatTile
           label="Median time to first reply"
-          value={days(a.kpi.medianTimeToResponse)}
+          value={days(a.kpi.medianTimeToReply)}
           sub="Proposal → first client reply"
           icon={Send}
         />
         <StatTile
-          label="Median time to loss"
-          value={days(a.kpi.medianTimeToRejection)}
-          sub={`Across ${a.kpi.rejections} losses`}
-          icon={Hourglass}
+          label="Avg won value"
+          value={fmtMoney(a.kpi.avgWonValue)}
+          sub={
+            a.kpi.ghostRate == null
+              ? "Across won gigs with a value"
+              : `Ghost rate ${a.kpi.ghostRate}% of sent`
+          }
+          icon={DollarSign}
           tone={
-            a.kpi.medianTimeToRejection != null && a.kpi.medianTimeToRejection <= 2
-              ? "#fb5473"
-              : undefined
+            a.kpi.ghostRate != null && a.kpi.ghostRate >= 25 ? "#ff5a52" : undefined
           }
         />
       </section>
 
-      {/* Charts */}
+      {/* Charts (§6) */}
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <ChartCard
           title="Win funnel"
-          meaning="How far proposals get: sent → in discussion → shortlisted → won."
+          meaning="How far proposals get: sent → replied → in discussion → won → paid."
           table={{
             headers: ["Stage", "Reached", "% of sent"],
-            rows: a.funnel.map((f) => [f.stage, f.count, `${f.pctOfApplied}%`]),
+            rows: a.funnel.map((f) => [f.stage, f.count, `${f.pctOfSent}%`]),
           }}
         >
           <FunnelChart data={a.funnel} />
@@ -159,29 +167,27 @@ export default async function AnalyticsPage() {
         </ChartCard>
 
         <ChartCard
-          title="Gig-type outcomes"
-          meaning="Reply rate by gig type — where you actually win work."
+          title="Earnings over time"
+          meaning="Value won and value paid, by month — the gap is your unbilled tail."
           table={{
-            headers: ["Gig type", "Sent", "Reply rate", "Losses"],
-            rows: a.roles.map((r) => [r.bucket, r.sent, `${r.responseRate}%`, r.rejections]),
+            headers: ["Month", "Won", "Paid"],
+            rows: a.earnings.map((e) => [e.month, `$${e.won}`, `$${e.paid}`]),
           }}
         >
-          <RateBars
-            data={a.roles.map((r) => ({ label: r.bucket, rate: r.responseRate, sent: r.sent }))}
-          />
+          <EarningsChart data={a.earnings} />
         </ChartCard>
 
         <ChartCard
           title="Platform performance"
-          meaning="Which platforms actually win work — sent, reply rate, win rate."
+          meaning="Which channels actually win work — sent, reply rate, win rate."
           className="lg:col-span-2"
           table={{
             headers: ["Platform", "Sent", "Reply rate", "Win rate"],
             rows: a.sources.map((s) => [
               platformLabel(s.platform),
               s.sent,
-              `${s.responseRate}%`,
-              `${s.interviewRate}%`,
+              `${s.replyRate}%`,
+              `${s.winRate}%`,
             ]),
           }}
         >
@@ -190,23 +196,53 @@ export default async function AnalyticsPage() {
 
         <ChartCard
           title="Budget-band outcomes"
-          meaning="In-budget vs below-rate gigs: volume sent and who replies."
+          meaning="Win rate by budget fit (below / in range / above) and by rate type."
           className="lg:col-span-2"
           table={{
-            headers: ["Budget band", "Sent", "Reply rate"],
-            rows: a.language.map((l) => [
-              l.group,
-              l.sent,
-              l.responseRate == null ? "n/a" : `${l.responseRate}%`,
-            ]),
+            headers: ["Segment", "Sent", "Win rate"],
+            rows: [
+              ...a.budget.bands.map((b) => [
+                b.group,
+                b.sent,
+                b.winRate == null ? "n/a" : `${b.winRate}%`,
+              ]),
+              ...a.budget.rateTypes.map((r) => [
+                r.group,
+                r.sent,
+                r.winRate == null ? "n/a" : `${r.winRate}%`,
+              ]),
+            ],
           }}
         >
-          <RateBars
-            data={a.language.map((l) => ({ label: l.group, rate: l.responseRate, sent: l.sent }))}
-          />
+          <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            <div>
+              <h3 className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-ink-3">
+                By budget fit
+              </h3>
+              <RateBars
+                data={a.budget.bands.map((b) => ({
+                  label: b.group,
+                  rate: b.winRate,
+                  sent: b.sent,
+                }))}
+              />
+            </div>
+            <div>
+              <h3 className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-ink-3">
+                By rate type
+              </h3>
+              <RateBars
+                data={a.budget.rateTypes.map((r) => ({
+                  label: r.group,
+                  rate: r.winRate,
+                  sent: r.sent,
+                }))}
+              />
+            </div>
+          </div>
         </ChartCard>
 
-        {/* JOBDASH-006 §4 — deterministic rejection breakdown + Mac-only narration */}
+        {/* §6 — deterministic loss & ghost breakdown + Mac-only narration */}
         <div className="lg:col-span-2">
           <RejectionCard analysis={rejections} />
         </div>

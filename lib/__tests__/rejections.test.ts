@@ -13,11 +13,11 @@ function app(over: Partial<Gig>): Gig {
     id: Math.random().toString(36).slice(2),
     client: "Co",
     gigTitle: "Operations Associate",
-    source: "scraper",
+    platform: "scraper",
     fitScore: 80,
     fitBand: "strong",
-    budgetFit: "none",
-    status: "applied",
+    budgetFit: "in_range",
+    status: "proposal_sent",
     proposalSentAt: new Date("2026-07-01"),
     closedReason: null,
     ...over,
@@ -27,9 +27,9 @@ function app(over: Partial<Gig>): Gig {
 describe("analyzeRejections", () => {
   it("counts population and rejections deterministically", () => {
     const apps = [
-      app({ status: "rejected", closedReason: "rejected" }),
-      app({ status: "applied" }),
-      app({ status: "interview" }),
+      app({ status: "lost", closedReason: "chose_other" }),
+      app({ status: "proposal_sent" }),
+      app({ status: "in_discussion" }),
       app({ status: "sourced", proposalSentAt: null }), // never applied → excluded
     ];
     const a = analyzeRejections(apps);
@@ -40,7 +40,7 @@ describe("analyzeRejections", () => {
 
   it("includes historical rejections that never got an applied stamp", () => {
     const a = analyzeRejections([
-      app({ status: "rejected", closedReason: "rejected", proposalSentAt: null }),
+      app({ status: "lost", closedReason: "chose_other", proposalSentAt: null }),
     ]);
     expect(a.population).toBe(1);
     expect(a.rejected).toBe(1);
@@ -48,9 +48,9 @@ describe("analyzeRejections", () => {
 
   it("segments every dimension and sorts by rate", () => {
     const apps = [
-      app({ gigTitle: "Next.js website build", status: "rejected", closedReason: "rejected" }),
-      app({ gigTitle: "Next.js website build", status: "rejected", closedReason: "rejected" }),
-      app({ gigTitle: "Brand identity design", status: "interview" }),
+      app({ gigTitle: "Next.js website build", status: "lost", closedReason: "chose_other" }),
+      app({ gigTitle: "Next.js website build", status: "lost", closedReason: "chose_other" }),
+      app({ gigTitle: "Brand identity design", status: "in_discussion" }),
     ];
     const a = analyzeRejections(apps);
     const role = a.dimensions.find((d) => d.key === "role")!;
@@ -61,9 +61,9 @@ describe("analyzeRejections", () => {
 
   it("keeps small segments out of the summary but in the table", () => {
     const a = analyzeRejections([
-      app({ gigTitle: "Logo + brand identity", status: "rejected", closedReason: "rejected" }),
-      app({ gigTitle: "Next.js website build", status: "applied" }),
-      app({ gigTitle: "Next.js website build", status: "applied" }),
+      app({ gigTitle: "Logo + brand identity", status: "lost", closedReason: "chose_other" }),
+      app({ gigTitle: "Next.js website build", status: "proposal_sent" }),
+      app({ gigTitle: "Next.js website build", status: "proposal_sent" }),
     ]);
     const role = a.dimensions.find((d) => d.key === "role")!;
     expect(role.rows.some((r) => r.key === "design")).toBe(true);
@@ -74,10 +74,10 @@ describe("analyzeRejections", () => {
   it("breaks rate ties by larger population first", () => {
     const a = analyzeRejections([
       // fit band "strong": 1/1 rejected → rate 1
-      app({ fitBand: "strong", status: "rejected", closedReason: "rejected" }),
+      app({ fitBand: "strong", status: "lost", closedReason: "chose_other" }),
       // fit band "stretch": 2/2 rejected → rate 1, bigger population
-      app({ fitBand: "stretch", status: "rejected", closedReason: "rejected" }),
-      app({ fitBand: "stretch", status: "rejected", closedReason: "rejected" }),
+      app({ fitBand: "stretch", status: "lost", closedReason: "chose_other" }),
+      app({ fitBand: "stretch", status: "lost", closedReason: "chose_other" }),
     ]);
     const fit = a.dimensions.find((d) => d.key === "fit")!;
     expect(fit.rows[0]).toMatchObject({ key: "stretch", population: 2, rate: 1 });
@@ -88,7 +88,7 @@ describe("analyzeRejections", () => {
     // budgetFit is a raw text column (lib/db/schema.ts) — legacy/drifted rows can
     // hold a value outside the BudgetFit union at runtime despite the app-level type.
     const a = analyzeRejections([
-      app({ budgetFit: "b1_certificate" as never, status: "rejected", closedReason: "rejected" }),
+      app({ budgetFit: "b1_certificate" as never, status: "lost", closedReason: "chose_other" }),
     ]);
     const german = a.dimensions.find((d) => d.key === "german")!;
     expect(german.rows[0]).toMatchObject({
@@ -109,12 +109,12 @@ describe("analyzeRejections", () => {
 describe("highRejectRoleBuckets (§5 feedback seam)", () => {
   it("flags buckets only past both population and rate thresholds", () => {
     const rejectedWeb = () =>
-      app({ gigTitle: "Next.js app build", status: "rejected", closedReason: "rejected" });
+      app({ gigTitle: "Next.js app build", status: "lost", closedReason: "chose_other" });
     const a = analyzeRejections([
       rejectedWeb(),
       rejectedWeb(),
       rejectedWeb(),
-      app({ gigTitle: "Logo design", status: "rejected", closedReason: "rejected" }),
+      app({ gigTitle: "Logo design", status: "lost", closedReason: "chose_other" }),
     ]);
     // web: 3/3 rejected → flagged; design: population 1 → not flagged
     expect(highRejectRoleBuckets(a)).toEqual(["web"]);
@@ -131,13 +131,13 @@ describe("pct", () => {
 
 describe("verifyNarration (anti-fabrication gate)", () => {
   const analysis = analyzeRejections([
-    app({ status: "rejected", closedReason: "rejected" }),
-    app({ status: "rejected", closedReason: "rejected" }),
-    app({ status: "applied" }),
+    app({ status: "lost", closedReason: "chose_other" }),
+    app({ status: "lost", closedReason: "chose_other" }),
+    app({ status: "proposal_sent" }),
   ]); // population 3, rejected 2, 67%
 
   it("accepts text whose every numeral is in the table", () => {
-    const res = verifyNarration("2 of your 3 gigs were rejected — 67%.", analysis);
+    const res = verifyNarration("2 of your 3 gigs were lost — 67%.", analysis);
     expect(res).toEqual({ ok: true, offending: [] });
   });
 

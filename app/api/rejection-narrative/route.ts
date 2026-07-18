@@ -4,14 +4,14 @@ import { getAllApplications } from "@/lib/queries";
 import { claudePrompt } from "@/lib/llm-cli";
 
 /**
- * POST /api/rejection-narrative — JOBDASH-006 §4. The deterministic table from
+ * POST /api/rejection-narrative — GIGOS-001 §6. The deterministic table from
  * lib/analysis/rejections is the source of truth; the LLM only puts words
  * around numbers it is handed, and verifyNarration rejects any reply that
  * contains a numeral not present in that table (fabrications cannot render).
  * Mac-only (claude CLI) — SYNC_DISABLED → 501.
  */
 
-const SYSTEM = `You narrate a job-search rejection breakdown for the applicant (second person).
+const SYSTEM = `You narrate a freelance loss-and-ghost breakdown for the freelancer (second person): why their gig proposals are being lost.
 HARD RULES:
 - Use ONLY numbers that appear verbatim in the provided data — counts and the pre-computed percent strings. Never compute, extrapolate, estimate, or invent a figure, and never write a numeral that is not in the data.
 - If a segment's sample is small (population under 5), say the signal is early rather than drawing firm conclusions.
@@ -29,7 +29,7 @@ export async function POST() {
     const analysis = analyzeRejections(apps);
     if (analysis.rejected === 0) {
       return NextResponse.json(
-        { ok: false, error: "No rejections tracked yet — nothing to narrate." },
+        { ok: false, error: "No losses tracked yet — nothing to narrate." },
         { status: 422 },
       );
     }
@@ -52,7 +52,7 @@ export async function POST() {
       await claudePrompt({
         model: "claude-haiku-4-5",
         system: SYSTEM,
-        prompt: `Rejection data (deterministic, from the tracker database):\n${JSON.stringify(payload, null, 2)}`,
+        prompt: `Loss data (deterministic, from the tracker database):\n${JSON.stringify(payload, null, 2)}`,
         timeoutMs: 120_000,
       })
     ).trim();

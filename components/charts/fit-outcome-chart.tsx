@@ -27,10 +27,10 @@ interface Point {
  * Markers ≥8px with a 2px surface ring (overlap rule).
  */
 const GROUPS: { key: Outcome; label: string; color: string }[] = [
-  { key: "rejected", label: "Rejected", color: "#fb5473" },
-  { key: "no_response", label: "No response", color: "#8a8fa3" },
-  { key: "responded", label: "Responded", color: "#5b8def" },
-  { key: "interview", label: "Shortlisted+", color: "#17c08a" },
+  { key: "lost", label: "Lost", color: "#fb5473" },
+  { key: "no_response", label: "No reply", color: "#8a8fa3" },
+  { key: "responded", label: "Replied", color: "#5b8def" },
+  { key: "won", label: "Won+", color: "#17c08a" },
 ];
 
 export function FitOutcomeChart({ data }: { data: Point[] }) {

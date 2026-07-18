@@ -3,8 +3,8 @@ import { platformLabel } from "@/lib/constants";
 interface Row {
   platform: string;
   sent: number;
-  responseRate: number;
-  interviewRate: number;
+  replyRate: number;
+  winRate: number;
 }
 
 /** Source performance (§7): table + inline bars, both rates visible. */
@@ -28,10 +28,10 @@ export function SourceTable({ data }: { data: Row[] }) {
               </td>
               <td className="tnum py-2.5 pr-3 text-ink-2">{r.sent}</td>
               <td className="py-2.5 pr-3">
-                <RateCell value={r.responseRate} color="#7c6bf5" />
+                <RateCell value={r.replyRate} color="#7c6bf5" />
               </td>
               <td className="py-2.5">
-                <RateCell value={r.interviewRate} color="#0fa39a" />
+                <RateCell value={r.winRate} color="#0fa39a" />
               </td>
             </tr>
           ))}

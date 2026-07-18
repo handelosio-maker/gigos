@@ -7,9 +7,10 @@ import { fetchJson } from "@/lib/fetch-json";
 import { pct, type RejectionAnalysis } from "@/lib/analysis/rejections";
 
 /**
- * "Why roles close" — JOBDASH-006 §4. The table is deterministic (every number
- * is a DB count); the Narrate button is the only LLM touchpoint (Mac-only).
- * Bars are plain HTML per the repo rule (Recharts drops zero-value labels).
+ * "Why gigs are lost" — GIGOS-001 §6. The reason buckets and segment tables
+ * are deterministic (every number is a DB count); the Narrate button is the
+ * only LLM touchpoint (Mac-only). Bars are plain HTML per the repo rule
+ * (Recharts drops zero-value labels).
  */
 export function RejectionCard({ analysis }: { analysis: RejectionAnalysis }) {
   const [narrative, setNarrative] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export function RejectionCard({ analysis }: { analysis: RejectionAnalysis }) {
         <div>
           <h2 className="text-[13px] font-semibold text-foreground">Why gigs are lost</h2>
           <p className="text-[11.5px] text-ink-3">
-            Rejection rate by segment — every number is a live count, nothing estimated.
+            Price · scope · timing · chose someone else · ghosted — every number is a live count, nothing estimated.
           </p>
         </div>
         <button
@@ -57,6 +58,22 @@ export function RejectionCard({ analysis }: { analysis: RejectionAnalysis }) {
         </p>
       ) : (
         <>
+          <div className="flex flex-wrap gap-2 border-b border-hairline px-4 py-3">
+            {analysis.reasons.map((r) => (
+              <span
+                key={r.key}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.04] px-2.5 py-1.5 text-[12px] text-ink-2"
+              >
+                <span
+                  className="size-1.5 rounded-full"
+                  style={{ background: "var(--status-lost, #fb5473)" }}
+                />
+                {r.label}
+                <span className="tnum font-semibold text-foreground">{r.count}</span>
+              </span>
+            ))}
+          </div>
+
           <ul className="border-b border-hairline px-4 py-3 text-[12.5px] leading-relaxed text-ink-2">
             {analysis.summary.map((line) => (
               <li key={line}>{line}</li>
@@ -80,7 +97,7 @@ export function RejectionCard({ analysis }: { analysis: RejectionAnalysis }) {
                           className="absolute inset-y-0 left-0 rounded-full"
                           style={{
                             width: `${Math.round(row.rate * 100)}%`,
-                            background: "var(--status-rejected, #fb5473)",
+                            background: "var(--status-lost, #fb5473)",
                           }}
                         />
                       </span>

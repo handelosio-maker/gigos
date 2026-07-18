@@ -5,12 +5,12 @@ import { ACCENT } from "./common";
 interface Row {
   stage: string;
   count: number;
-  pctOfApplied: number;
+  pctOfSent: number;
 }
 
 /**
  * Funnel conversion — plain-HTML horizontal reach bars (single hue = one
- * measure; identity via the stage label). Direct labels: count + % of applied.
+ * measure; identity via the stage label). Direct labels: count + % of sent.
  */
 export function FunnelChart({ data }: { data: Row[] }) {
   const max = Math.max(1, ...data.map((d) => d.count));
@@ -33,7 +33,7 @@ export function FunnelChart({ data }: { data: Row[] }) {
             />
           </div>
           <span className="tnum text-[11px] text-ink-2">
-            {d.count} · {d.pctOfApplied}%
+            {d.count} · {d.pctOfSent}%
           </span>
 
           {/* hover tooltip */}
@@ -42,7 +42,7 @@ export function FunnelChart({ data }: { data: Row[] }) {
               <span className="font-semibold text-foreground">{d.stage}</span>
               {" · "}reached <span className="tnum font-medium text-foreground">{d.count}</span>
               {" · "}
-              <span className="tnum">{d.pctOfApplied}%</span> of applied
+              <span className="tnum">{d.pctOfSent}%</span> of sent
             </p>
           </div>
         </div>

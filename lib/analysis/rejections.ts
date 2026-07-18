@@ -1,18 +1,23 @@
 import {
   FIT_BAND_META,
   BUDGET_FIT_META,
+  LOSS_REASON_META,
+  LOSS_REASONS,
   gigBucket,
   platformLabel,
   type FitBand,
   type BudgetFit,
+  type LossReason,
 } from "@/lib/constants";
 import type { Gig } from "@/lib/db/schema";
 
 /**
- * JOBDASH-006 §4 — rejection analysis, pure and deterministic.
- * One aggregator looped over four dimension descriptors (role bucket, source,
- * language requirement, fit band); every number is a count over the rows
- * passed in — nothing is estimated. The LLM layer (route) only narrates this.
+ * GIGOS-001 §6 — loss & ghost analysis, pure and deterministic.
+ * The §6 reason buckets (price · scope mismatch · timing · chose someone
+ * else · ghosted) come straight from closedReason; one aggregator loops over
+ * four dimension descriptors (gig type, platform, budget band, fit band).
+ * Every number is a count over the rows passed in — nothing is estimated.
+ * The LLM layer (route) only narrates this.
  */
 
 export interface RejectionRow {
@@ -34,13 +39,15 @@ export interface RejectionDimension {
 export interface RejectionAnalysis {
   population: number;
   rejected: number;
+  /** §6 deterministic loss buckets, by closedReason */
+  reasons: { key: LossReason; label: string; count: number }[];
   dimensions: RejectionDimension[];
-  /** deterministic "what's getting rejected" lines, each traceable to a row */
+  /** deterministic "why gigs are lost" lines, each traceable to a row */
   summary: string[];
 }
 
-function isRejected(a: Gig): boolean {
-  return a.status === "rejected" || a.closedReason === "rejected";
+function isLost(a: Gig): boolean {
+  return a.status === "lost" || (a.status === "ghosted" && !!a.proposalSentAt);
 }
 
 type DimensionSpec = {
@@ -82,7 +89,7 @@ export const MIN_SUMMARY_POPULATION = 2;
 export function analyzeRejections(apps: Gig[]): RejectionAnalysis {
   // Population = apps that actually went out (or were closed as rejected
   // before a submit stamp existed — historical email-sync rejections).
-  const population = apps.filter((a) => a.proposalSentAt || isRejected(a));
+  const population = apps.filter((a) => a.proposalSentAt || isLost(a));
 
   const dimensions: RejectionDimension[] = DIMENSIONS.map((dim) => {
     const rows = new Map<string, RejectionRow>();
@@ -94,7 +101,7 @@ export function analyzeRejections(apps: Gig[]): RejectionAnalysis {
           .set(seg.key, { key: seg.key, label: seg.label, population: 0, rejected: 0, rate: 0 })
           .get(seg.key)!;
       row.population += 1;
-      if (isRejected(app)) row.rejected += 1;
+      if (isLost(app)) row.rejected += 1;
     }
     const sorted = [...rows.values()]
       .map((r) => ({ ...r, rate: r.population ? r.rejected / r.population : 0 }))
@@ -102,7 +109,21 @@ export function analyzeRejections(apps: Gig[]): RejectionAnalysis {
     return { key: dim.key, label: dim.label, rows: sorted };
   });
 
-  const rejected = population.filter(isRejected).length;
+  const rejected = population.filter(isLost).length;
+
+  const lostGigs = population.filter(isLost);
+  const reasons = LOSS_REASONS.filter((r) => r !== "withdrawn")
+    .map((key) => ({
+      key,
+      label: LOSS_REASON_META[key].label,
+      count: lostGigs.filter((a) =>
+        key === "ghosted"
+          ? a.status === "ghosted" || a.closedReason === "ghosted"
+          : a.closedReason === key,
+      ).length,
+    }))
+    .filter((r) => r.count > 0)
+    .sort((a, b) => b.count - a.count);
 
   const summary: string[] = [];
   if (population.length > 0) {
@@ -118,12 +139,12 @@ export function analyzeRejections(apps: Gig[]): RejectionAnalysis {
     );
     if (worst && worst.rate > 0) {
       summary.push(
-        `${dim.label} — ${worst.label}: ${worst.rejected} of ${worst.population} rejected (${pct(worst.rate)}).`,
+        `${dim.label} — ${worst.label}: ${worst.rejected} of ${worst.population} lost (${pct(worst.rate)}).`,
       );
     }
   }
 
-  return { population: population.length, rejected, dimensions, summary };
+  return { population: population.length, rejected, reasons, dimensions, summary };
 }
 
 export function pct(rate: number): string {
@@ -141,6 +162,7 @@ export function allowedNarrationNumbers(analysis: RejectionAnalysis): Set<number
     analysis.rejected,
     Math.round((analysis.population ? analysis.rejected / analysis.population : 0) * 100),
   ]);
+  for (const r of analysis.reasons) allowed.add(r.count);
   for (const dim of analysis.dimensions) {
     for (const row of dim.rows) {
       allowed.add(row.population);

@@ -2,47 +2,64 @@ import "server-only";
 import {
   differenceInCalendarDays,
   format,
-  getISOWeek,
-  getISOWeekYear,
   startOfISOWeek,
+  getISOWeek,
   addWeeks,
+  addMonths,
+  startOfMonth,
   isBefore,
 } from "date-fns";
 import { getAllApplications } from "./queries";
-import { BUDGET_FIT_META, GIG_BUCKETS, gigBucket, WEEKLY_GOAL, type BudgetFit } from "./constants";
+import {
+  BUDGET_FIT_META,
+  RATE_TYPE_META,
+  WEEKLY_GOAL,
+  WON_STATUSES,
+  type BudgetFit,
+  type RateType,
+  type Status,
+} from "./constants";
 import type { Gig } from "./db/schema";
 
 /**
- * Analytics for /analytics — JOBDASH-001 §7, definitions implemented verbatim.
- * "Applied" (the denominator for every rate) = has a real applied_at timestamp.
+ * Analytics for /analytics — GIGOS-001 §6, definitions implemented verbatim.
+ * "Sent" (the denominator for every rate) = has a real proposal_sent_at
+ * timestamp.
  */
 
-export type Outcome = "rejected" | "no_response" | "responded" | "interview";
+export type Outcome = "lost" | "no_response" | "responded" | "won";
 
 export interface AnalyticsData {
   kpi: {
-    applied: number;
-    responseRate: number | null; // %
-    interviewRate: number | null; // %
-    medianTimeToResponse: number | null; // days
-    medianTimeToRejection: number | null; // days
-    responded: number;
-    interviews: number;
-    rejections: number;
+    sent: number;
+    replyRate: number | null; // %
+    winRate: number | null; // %
+    medianTimeToReply: number | null; // days
+    avgWonValue: number | null; // $ across won-or-beyond gigs with a value
+    ghostRate: number | null; // % of sent that went silent forever
+    replied: number;
+    won: number;
+    ghosted: number;
   };
-  funnel: { stage: string; count: number; pctOfApplied: number }[];
+  funnel: { stage: string; count: number; pctOfSent: number }[];
   velocity: { week: string; count: number; isCurrent: boolean }[];
   weeklyGoal: number;
   fitOutcome: { outcome: Outcome; fit: number; client: string; role: string }[];
   sources: {
     platform: string;
     sent: number;
-    responseRate: number;
-    interviewRate: number;
+    replyRate: number;
+    winRate: number;
   }[];
-  language: { group: string; sent: number; responseRate: number | null }[];
-  roles: { bucket: string; sent: number; responseRate: number; rejections: number }[];
-  missed: { count: number; apps: { id: string; client: string; role: string; fit: number | null; kitWasReady: boolean }[] };
+  budget: {
+    bands: { group: string; sent: number; winRate: number | null; replyRate: number | null }[];
+    rateTypes: { group: string; sent: number; winRate: number | null }[];
+  };
+  earnings: { month: string; won: number; paid: number }[];
+  missed: {
+    count: number;
+    apps: { id: string; client: string; role: string; fit: number | null; kitWasReady: boolean }[];
+  };
 }
 
 function median(values: number[]): number | null {
@@ -56,89 +73,91 @@ function pct(part: number, whole: number): number {
   return whole === 0 ? 0 : Math.round((part / whole) * 100);
 }
 
-/** Did this application ever get a genuine human response? */
+/** Did this gig ever get a genuine client reply? */
 function responded(a: Gig): boolean {
   return !!a.firstResponseAt;
 }
 
-/** Did it reach interview or beyond? */
-function reachedInterview(a: Gig): boolean {
-  return a.status === "interview" || a.status === "offer" || a.closedReason === "hired" || a.closedReason === "offer_declined";
+/** Did it reach won or beyond (in progress / delivered / paid)? */
+function reachedWon(a: Gig): boolean {
+  return (WON_STATUSES as string[]).includes(a.status) || !!a.wonAt;
+}
+
+/** Sent then silence forever — the ghost bucket. */
+function wasGhosted(a: Gig): boolean {
+  return a.status === "ghosted" && !!a.proposalSentAt;
 }
 
 /**
- * Funnel reach rank: how deep did this application get?
- * 1 applied · 2 screening · 3 interview · 4 offer. Closed apps count the
- * deepest stage they hit (a response implies screening was reached).
+ * Funnel reach rank: how deep did this gig get?
+ * 1 sent · 2 replied · 3 in discussion · 4 won · 5 paid. Closed gigs count
+ * the deepest stage they hit (a reply implies stage 2 was reached).
  */
 function reachRank(a: Gig): number {
-  switch (a.status) {
-    case "offer": return 4;
-    case "interview": return 3;
-    case "in_discussion": return 2;
-    case "applied": return responded(a) ? 2 : 1;
-    default: {
-      // closed — infer from history
-      if (a.closedReason === "hired" || a.closedReason === "offer_declined") return 4;
-      return responded(a) ? 2 : 1;
-    }
-  }
+  if (a.status === "paid" || a.paidAt) return 5;
+  if (reachedWon(a)) return 4;
+  if (a.status === "in_discussion") return 3;
+  // closed or still moving — infer from history
+  return responded(a) ? 2 : 1;
 }
 
 function outcomeOf(a: Gig): Outcome {
-  if (reachedInterview(a)) return "interview";
-  if (a.closedReason === "rejected") return "rejected";
+  if (reachedWon(a)) return "won";
+  if (a.status === "lost") return "lost";
   if (responded(a)) return "responded";
   return "no_response";
 }
 
 export async function computeAnalytics(now = new Date()): Promise<AnalyticsData> {
   const all = await getAllApplications();
-  const applied = all.filter((a) => a.proposalSentAt);
+  const sent = all.filter((a) => a.proposalSentAt);
 
-  const respondedApps = applied.filter(responded);
-  const interviewApps = applied.filter(reachedInterview);
-  const rejectedApps = applied.filter((a) => a.closedReason === "rejected" && a.closedAt);
+  const repliedGigs = sent.filter(responded);
+  const wonGigs = sent.filter(reachedWon);
+  const ghostedGigs = sent.filter(wasGhosted);
 
-  // --- KPIs
-  const ttrDays = respondedApps
+  // --- KPIs (§6: sent = the denominator for every rate)
+  const ttrDays = repliedGigs
     .filter((a) => a.proposalSentAt && a.firstResponseAt)
     .map((a) => differenceInCalendarDays(a.firstResponseAt!, a.proposalSentAt!));
-  const ttrejDays = rejectedApps
-    .filter((a) => a.proposalSentAt && a.closedAt)
-    .map((a) => differenceInCalendarDays(a.closedAt!, a.proposalSentAt!));
+  const wonValues = wonGigs
+    .map((a) => a.valueAmount)
+    .filter((v): v is number => v != null && v > 0);
 
   const kpi = {
-    applied: applied.length,
-    responseRate: applied.length ? pct(respondedApps.length, applied.length) : null,
-    interviewRate: applied.length ? pct(interviewApps.length, applied.length) : null,
-    medianTimeToResponse: median(ttrDays),
-    medianTimeToRejection: median(ttrejDays),
-    responded: respondedApps.length,
-    interviews: interviewApps.length,
-    rejections: rejectedApps.length,
+    sent: sent.length,
+    replyRate: sent.length ? pct(repliedGigs.length, sent.length) : null,
+    winRate: sent.length ? pct(wonGigs.length, sent.length) : null,
+    medianTimeToReply: median(ttrDays),
+    avgWonValue: wonValues.length
+      ? Math.round(wonValues.reduce((s, v) => s + v, 0) / wonValues.length)
+      : null,
+    ghostRate: sent.length ? pct(ghostedGigs.length, sent.length) : null,
+    replied: repliedGigs.length,
+    won: wonGigs.length,
+    ghosted: ghostedGigs.length,
   };
 
-  // --- Funnel conversion (reach counts, % of applied)
-  const stages = ["Applied", "Screening", "Interview", "Offer"];
+  // --- Win funnel (§6: sent → replied → in discussion → won → paid, % of sent)
+  const stages = ["Sent", "Replied", "In discussion", "Won", "Paid"];
   const funnel = stages.map((stage, i) => {
-    const count = applied.filter((a) => reachRank(a) >= i + 1).length;
-    return { stage, count, pctOfApplied: pct(count, applied.length) };
+    const count = sent.filter((a) => reachRank(a) >= i + 1).length;
+    return { stage, count, pctOfSent: pct(count, sent.length) };
   });
 
-  // --- Weekly velocity vs goal (ISO weeks from first application to now)
+  // --- Weekly velocity vs goal (ISO weeks from first proposal to now)
   const velocity: AnalyticsData["velocity"] = [];
-  if (applied.length) {
-    const first = applied.reduce(
+  if (sent.length) {
+    const first = sent.reduce(
       (min, a) => (a.proposalSentAt! < min ? a.proposalSentAt! : min),
-      applied[0].proposalSentAt!,
+      sent[0].proposalSentAt!,
     );
     let cursor = startOfISOWeek(first);
     const currentWeekStart = startOfISOWeek(now);
     while (!isBefore(currentWeekStart, cursor)) {
       const wk = cursor;
       const label = `W${getISOWeek(wk)}`;
-      const count = applied.filter(
+      const count = sent.filter(
         (a) => startOfISOWeek(a.proposalSentAt!).getTime() === wk.getTime(),
       ).length;
       velocity.push({
@@ -151,8 +170,8 @@ export async function computeAnalytics(now = new Date()): Promise<AnalyticsData>
     }
   }
 
-  // --- Fit-score vs outcome (per applied application with a score)
-  const fitOutcome = applied
+  // --- Fit-score vs outcome (per sent gig with a score)
+  const fitOutcome = sent
     .filter((a) => a.fitScore != null)
     .map((a) => ({
       outcome: outcomeOf(a),
@@ -161,53 +180,71 @@ export async function computeAnalytics(now = new Date()): Promise<AnalyticsData>
       role: a.gigTitle,
     }));
 
-  // --- Source performance
-  const bySource = new Map<string, Gig[]>();
-  for (const a of applied) {
-    const list = bySource.get(a.platform) ?? [];
+  // --- Platform performance (§6: the highest-value chart)
+  const byPlatform = new Map<string, Gig[]>();
+  for (const a of sent) {
+    const list = byPlatform.get(a.platform) ?? [];
     list.push(a);
-    bySource.set(a.platform, list);
+    byPlatform.set(a.platform, list);
   }
-  const sources = [...bySource.entries()]
-    .map(([platform, apps]) => ({
+  const sources = [...byPlatform.entries()]
+    .map(([platform, gigsOn]) => ({
       platform,
-      sent: apps.length,
-      responseRate: pct(apps.filter(responded).length, apps.length),
-      interviewRate: pct(apps.filter(reachedInterview).length, apps.length),
+      sent: gigsOn.length,
+      replyRate: pct(gigsOn.filter(responded).length, gigsOn.length),
+      winRate: pct(gigsOn.filter(reachedWon).length, gigsOn.length),
     }))
-    .sort((a, b) => b.sent - a.sent || b.responseRate - a.responseRate);
+    .sort((a, b) => b.sent - a.sent || b.winRate - a.winRate);
 
-  // --- Language outcomes (english-first vs german-required)
-  const langGroup = (a: Gig) =>
-    (BUDGET_FIT_META[(a.budgetFit ?? "unknown") as BudgetFit] ?? BUDGET_FIT_META.unknown).tone;
-  const language = ["English-first", "German-required", "Unknown"]
-    .map((group) => {
-      const apps = applied.filter((a) => langGroup(a) === group);
+  // --- Budget-band outcomes (§6: win rate by budgetFit + rateType)
+  const bands = (Object.keys(BUDGET_FIT_META) as BudgetFit[])
+    .map((key) => {
+      const gigsIn = sent.filter((a) => (a.budgetFit ?? "unknown") === key);
       return {
-        group,
-        sent: apps.length,
-        responseRate: apps.length ? pct(apps.filter(responded).length, apps.length) : null,
+        group: BUDGET_FIT_META[key].label,
+        sent: gigsIn.length,
+        winRate: gigsIn.length ? pct(gigsIn.filter(reachedWon).length, gigsIn.length) : null,
+        replyRate: gigsIn.length ? pct(gigsIn.filter(responded).length, gigsIn.length) : null,
       };
     })
-    .filter((g) => g.sent > 0 || g.group !== "Unknown");
-
-  // --- Role-type outcomes (the Engineer/specialised pattern)
-  const buckets = [...GIG_BUCKETS.map((b) => b.label), "Other"];
-  const roles = buckets
-    .map((label) => {
-      const apps = applied.filter((a) => gigBucket(a.gigTitle).label === label);
+    .filter((b) => b.sent > 0);
+  const rateTypes = (Object.keys(RATE_TYPE_META) as RateType[])
+    .map((key) => {
+      const gigsIn = sent.filter((a) => a.rateType === key);
       return {
-        bucket: label,
-        sent: apps.length,
-        responseRate: pct(apps.filter(responded).length, apps.length),
-        rejections: apps.filter((a) => a.closedReason === "rejected").length,
+        group: RATE_TYPE_META[key].label,
+        sent: gigsIn.length,
+        winRate: gigsIn.length ? pct(gigsIn.filter(reachedWon).length, gigsIn.length) : null,
       };
     })
-    .filter((r) => r.sent > 0)
-    .sort((a, b) => b.responseRate - a.responseRate || b.sent - a.sent);
+    .filter((r) => r.sent > 0);
 
-  // --- MISSED (the Moss lesson)
-  const missedApps = all.filter((a) => a.status === "ghosted");
+  // --- Earnings over time (§6 NEW: won + paid value by month)
+  const wonDated = all.filter((a) => a.wonAt && a.valueAmount);
+  const paidDated = all.filter((a) => a.paidAt && a.valueAmount);
+  const earnings: AnalyticsData["earnings"] = [];
+  const monthDates = [...wonDated.map((a) => a.wonAt!), ...paidDated.map((a) => a.paidAt!)];
+  if (monthDates.length) {
+    const firstMonth = startOfMonth(new Date(Math.min(...monthDates.map((d) => d.getTime()))));
+    const lastMonth = startOfMonth(now);
+    let cursor = firstMonth;
+    while (!isBefore(lastMonth, cursor)) {
+      const m = cursor;
+      const inMonth = (d: Date) => startOfMonth(d).getTime() === m.getTime();
+      earnings.push({
+        month: format(m, "MMM"),
+        won: wonDated.filter((a) => inMonth(a.wonAt!)).reduce((s, a) => s + a.valueAmount!, 0),
+        paid: paidDated.filter((a) => inMonth(a.paidAt!)).reduce((s, a) => s + a.valueAmount!, 0),
+      });
+      cursor = addMonths(cursor, 1);
+      if (earnings.length > 12) break; // cap at a year of columns
+    }
+  }
+
+  // --- MISSED (the attention banner): aged out in Discover before a bid went out
+  const missedApps = all.filter(
+    (a) => (a.status as Status) === "ghosted" && !a.proposalSentAt,
+  );
   const missed = {
     count: missedApps.length,
     apps: missedApps.map((a) => ({
@@ -226,8 +263,8 @@ export async function computeAnalytics(now = new Date()): Promise<AnalyticsData>
     weeklyGoal: WEEKLY_GOAL,
     fitOutcome,
     sources,
-    language,
-    roles,
+    budget: { bands, rateTypes },
+    earnings,
     missed,
   };
 }
