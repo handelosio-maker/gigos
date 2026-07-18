@@ -566,7 +566,7 @@ function FilterBar({
           </option>
         ))}
       </SelectWrap>
-      <SelectWrap className={sel} value={filters.german} onChange={(v) => setFilters({ ...filters, german: v })} placeholder="Language">
+      <SelectWrap className={sel} value={filters.german} onChange={(v) => setFilters({ ...filters, german: v })} placeholder="Budget fit">
         {Object.entries(BUDGET_FIT_META).map(([k, m]) => (
           <option key={k} value={k}>
             {m.label}

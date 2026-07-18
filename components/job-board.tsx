@@ -338,7 +338,7 @@ function JobDetail({
 
         <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-hairline bg-hairline">
           <Cell label="Fit score" value={job.score != null ? `${job.score} / 100` : "—"} tone={band.color} />
-          <Cell label="Language" value={l.label} tone={l.color} />
+          <Cell label="Budget fit" value={l.label} tone={l.color} />
           <Cell label="Platform" value={platformLabel(job.platform)} />
           <Cell label="First seen" value={job.firstSeen ? fmtRelative(job.firstSeen) : "—"} />
         </dl>

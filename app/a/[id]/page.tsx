@@ -139,7 +139,7 @@ export default async function ApplicationDetailPage({
               <InlineField
                 appId={app.id}
                 field="engagement"
-                label="Work mode"
+                label="Engagement"
                 value={app.engagement ?? ""}
                 options={[
                   { value: "", label: "—" },
@@ -152,7 +152,7 @@ export default async function ApplicationDetailPage({
               <InlineField
                 appId={app.id}
                 field="scope"
-                label="Seniority"
+                label="Scope"
                 value={app.scope ?? ""}
                 options={[
                   { value: "", label: "—" },

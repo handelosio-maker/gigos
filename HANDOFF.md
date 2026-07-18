@@ -49,7 +49,7 @@ locally; set BASIC_AUTH_USER/PASS to gate). `npm run db:migrate` then `npm run d
   narration (number-allowlist verified).
 - **Seed:** 12 gigs across every §3b status (incl. in_progress/delivered/paid
   with values for the earnings chart) + 4 scout gigs.
-- **Ship gate:** tsc 0 · vitest 108/108 · `next build` clean · fresh-db
+- **Ship gate:** tsc 0 · vitest 118/118 · `next build` clean · code-reviewer 0 blockers (3 label WARNs fixed) · qa-runner 0 failures · live §5 run graded 78/100 (pitches/…/proposal.pdf) · fresh-db
   migrate+seed clean · all routes 200 on :3313 · board/tiles verified against
   seed (pipeline value $51.5k = the 8 active gigs).
 
@@ -69,3 +69,7 @@ locally; set BASIC_AUTH_USER/PASS to gate). `npm run db:migrate` then `npm run d
 - No TURSO_*/prod deploy wired — local-only by design so far.
 - cmdk palette wrapper (components/ui/command.tsx) is inherited-but-unwired,
   exactly as in Job Scout (openSearch event has no listener there either).
+- The drizzle baseline (`0000_cooing_storm.sql`) has no IF NOT EXISTS guards —
+  it is for FRESH databases only. Never run `db:migrate` against a pre-remap
+  `gigos.db`/`scoutdash.db`; delete the local db file first (and never point it
+  at an old Turso instance without a manual migration plan).
