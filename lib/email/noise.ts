@@ -1,5 +1,5 @@
 /**
- * §4 hard noise-list — senders that must NEVER be classified as applications.
+ * §4 hard noise-list — senders that must NEVER be classified as gigs.
  * Checked before any LLM call: matching emails are marked not_relevant at
  * zero cost. Matching is on the sender's domain or full address.
  */
@@ -24,7 +24,7 @@ const NOISE_DOMAINS = [
   "monsterindia.com",
   "klarna.de",
   "klarna.com",
-  // platform notifications that match job keywords but never are applications
+  // platform notifications that match job keywords but never are gigs
   "github.com",
   "email.openai.com",
 ];

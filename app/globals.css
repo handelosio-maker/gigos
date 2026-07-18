@@ -91,16 +91,18 @@
   --accent-grad: linear-gradient(135deg, #7c6bf5, #4e7df0);
   --glow: rgba(124, 107, 245, 0.2);
 
-  /* status palette — reserved (state, never a series color) */
+  /* status palette — reserved (state, never a series color) — GIGOS-001 §3b */
   --status-sourced: #8a8fa3;
-  --status-to_apply: #9b8cff;
-  --status-applied: #6b7a99;
-  --status-screening: #fbb03b;
-  --status-interview: #17c08a;
-  --status-offer: #f4c430;
-  --status-rejected: #fb5473;
+  --status-to_bid: #9b8cff;
+  --status-proposal_sent: #6b7a99;
+  --status-in_discussion: #fbb03b;
+  --status-won: #17c08a;
+  --status-in_progress: #5b8def;
+  --status-delivered: #f4c430;
+  --status-paid: #17c08a;
+  --status-lost: #fb5473;
   --status-withdrawn: #5b616b;
-  --status-missed: #ff5a52;
+  --status-ghosted: #ff5a52;
 
   /* fit bands */
   --fit-strong: #17c08a;

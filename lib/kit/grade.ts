@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "../db";
-import { activities, applications } from "../db/schema";
+import { activities, gigs } from "../db/schema";
 import { claudePrompt } from "../llm-cli";
 import { extractJsonObject, validateKitGrade, type KitGrade } from "./grade-schema";
 import { kitDir, resolveJd } from "./generate";
@@ -24,14 +24,14 @@ const GRADE_SYSTEM = `You are a senior Berlin tech recruiter doing a first-pass 
 Scoring dimensions (0–100 each):
 - keywords: coverage of the JD's concrete skills/tools/terms
 - experience: how directly the shown experience maps to the role's actual work
-- seniority: level fit (over- and under-qualification both cost points)
+- scope: level fit (over- and under-qualification both cost points)
 - evidence: quantified, specific, verifiable claims vs vague ones
 overall is your holistic screen verdict (not an average).
 
 Improvements must be ACTIONABLE and TRUTH-PRESERVING: reframing, reordering, emphasizing, cutting, or surfacing existing facts and truthful keywords only. NEVER advise adding experience, tools, metrics, or language levels the candidate does not have. Note truthful gaps as red_flags instead.
 
 Respond with ONLY a raw JSON object — no markdown fences, no prose — shaped exactly:
-{"overall": number, "subscores": {"keywords": number, "experience": number, "seniority": number, "evidence": number}, "matched_keywords": string[], "missing_keywords": string[], "red_flags": string[], "improvements": string[] (3-8 items), "verdict": "one sentence"}`;
+{"overall": number, "subscores": {"keywords": number, "experience": number, "scope": number, "evidence": number}, "matched_keywords": string[], "missing_keywords": string[], "red_flags": string[], "improvements": string[] (3-8 items), "verdict": "one sentence"}`;
 
 /** Write a grade to the card + timeline. Deliberately does NOT bump
  * lastActivityAt — grading is bookkeeping, not correspondence, and must not
@@ -44,15 +44,15 @@ export async function persistGrade(
 ): Promise<void> {
   const now = new Date();
   await db
-    .update(applications)
-    .set({ kitGrade: grade, kitGradedAt: now, updatedAt: now })
-    .where(eq(applications.id, appId))
+    .update(gigs)
+    .set({ proposalGrade: grade, proposalGradedAt: now, updatedAt: now })
+    .where(eq(gigs.id, appId))
     .run();
   await db
     .insert(activities)
     .values({
       id: randomUUID(),
-      applicationId: appId,
+      gigId: appId,
       type: "note",
       title: activityTitle,
       body: grade.verdict,
@@ -63,8 +63,8 @@ export async function persistGrade(
 }
 
 export async function gradeKit(appId: string, opts: { jd?: string } = {}): Promise<KitGrade> {
-  const app = await db.select().from(applications).where(eq(applications.id, appId)).get();
-  if (!app) throw new Error("Application not found");
+  const app = await db.select().from(gigs).where(eq(gigs.id, appId)).get();
+  if (!app) throw new Error("Gig not found");
 
   let resumeHtml: string;
   try {
@@ -75,8 +75,8 @@ export async function gradeKit(appId: string, opts: { jd?: string } = {}): Promi
   const jd = opts.jd ?? (await resolveJd(app));
 
   const prompt = `TARGET
-Company: ${app.company}
-Role: ${app.roleTitle}
+Company: ${app.client}
+Role: ${app.gigTitle}
 
 JOB DESCRIPTION (from the live posting)
 ${jd}

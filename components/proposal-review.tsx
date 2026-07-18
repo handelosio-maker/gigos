@@ -25,7 +25,7 @@ const TYPE_META: Record<
   string,
   { icon: ComponentType<LucideProps>; label: string; color: string }
 > = {
-  add_application: { icon: FilePlus2, label: "New gig", color: "#9b8cff" },
+  add_gig: { icon: FilePlus2, label: "New gig", color: "#9b8cff" },
   set_status: { icon: ArrowRightLeft, label: "Status change", color: "#fbb03b" },
   log_activity: { icon: MessageSquareText, label: "Log activity", color: "#5b8def" },
   set_first_response: { icon: MailCheck, label: "First response", color: "#17c08a" },

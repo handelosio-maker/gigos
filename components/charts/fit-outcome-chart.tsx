@@ -16,7 +16,7 @@ import type { Outcome } from "@/lib/analytics";
 interface Point {
   outcome: Outcome;
   fit: number;
-  company: string;
+  client: string;
   role: string;
 }
 
@@ -78,7 +78,7 @@ export function FitOutcomeChart({ data }: { data: Point[] }) {
               return (
                 <ChartTooltip
                   active={active}
-                  label={d?.company}
+                  label={d?.client}
                   rows={
                     d
                       ? [

@@ -3,7 +3,7 @@ import { extractJsonObject, gradeTone, validateKitGrade } from "../grade-schema"
 
 const VALID = {
   overall: 72,
-  subscores: { keywords: 60, experience: 80, seniority: 75, evidence: 70 },
+  subscores: { keywords: 60, experience: 80, scope: 75, evidence: 70 },
   matched_keywords: ["SAP MM", "KPI dashboards"],
   missing_keywords: ["Salesforce"],
   red_flags: [],

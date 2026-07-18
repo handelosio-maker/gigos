@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { scoutJobs } from "@/lib/db/schema";
+import { scoutGigs } from "@/lib/db/schema";
 import { fetchJobDescription } from "@/lib/kit/jd";
 
 /**
@@ -15,15 +15,15 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const job = await db.select().from(scoutJobs).where(eq(scoutJobs.id, id)).get();
+  const job = await db.select().from(scoutGigs).where(eq(scoutGigs.id, id)).get();
   if (!job) {
     return NextResponse.json(
       { ok: false, error: "That role is no longer in your scout list." },
       { status: 404 },
     );
   }
-  if (job.jdText) {
-    return NextResponse.json({ ok: true, text: job.jdText, cached: true });
+  if (job.briefText) {
+    return NextResponse.json({ ok: true, text: job.briefText, cached: true });
   }
   if (!job.url) {
     return NextResponse.json(
@@ -34,9 +34,9 @@ export async function POST(
   try {
     const text = await fetchJobDescription(job.url);
     await db
-      .update(scoutJobs)
-      .set({ jdText: text, jdFetchedAt: new Date() })
-      .where(eq(scoutJobs.id, id))
+      .update(scoutGigs)
+      .set({ briefText: text, briefFetchedAt: new Date() })
+      .where(eq(scoutGigs.id, id))
       .run();
     return NextResponse.json({ ok: true, text, cached: false });
   } catch {

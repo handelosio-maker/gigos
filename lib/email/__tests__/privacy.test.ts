@@ -46,14 +46,14 @@ describe("§8 scrub — scrubClassification", () => {
 describe("§7 — historical rejection guard (review blocker 2)", () => {
   it("skips a set_status→rejected proposal when the rejection email predates lastActivityAt", () => {
     const app = makeApp({
-      status: "interview",
+      status: "in_discussion",
       lastActivityAt: new Date("2026-03-01T00:00:00Z"),
     });
     const event = makeEvent({ receivedAt: new Date("2026-02-01T00:00:00Z") });
     const c = makeClassification({ category: "rejection", confidence: 0.95 });
     const drafts = buildProposals(event, c, {
       app,
-      match: { applicationId: app.id, confidence: 0.95, method: "company+role" },
+      match: { gigId: app.id, confidence: 0.95, method: "client+role" },
     });
     expect(drafts.some((d) => d.type === "set_status")).toBe(false);
     expect(drafts.some((d) => d.type === "log_activity")).toBe(true);
@@ -61,17 +61,17 @@ describe("§7 — historical rejection guard (review blocker 2)", () => {
 
   it("still proposes rejected when the rejection email is newer than lastActivityAt", () => {
     const app = makeApp({
-      status: "interview",
+      status: "in_discussion",
       lastActivityAt: new Date("2026-01-15T00:00:00Z"),
     });
     const event = makeEvent({ receivedAt: new Date("2026-02-01T00:00:00Z") });
     const c = makeClassification({ category: "rejection", confidence: 0.95 });
     const drafts = buildProposals(event, c, {
       app,
-      match: { applicationId: app.id, confidence: 0.95, method: "company+role" },
+      match: { gigId: app.id, confidence: 0.95, method: "client+role" },
     });
     const setStatus = drafts.find((d) => d.type === "set_status");
-    expect(setStatus?.payload.toStatus).toBe("rejected");
+    expect(setStatus?.payload.toStatus).toBe("lost");
     expect(setStatus?.autoApply).toBe(false);
   });
 });

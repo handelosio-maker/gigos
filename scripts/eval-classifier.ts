@@ -2,7 +2,7 @@
  * JOBDASH-002 §9 — labeled-email eval on REAL inbox fixtures.
  * Run: npx tsx scripts/eval-classifier.ts
  * Targets: rejection & interview precision ≥ 95%, overall accuracy ≥ 90%,
- * ZERO job-alert/digest emails treated as applications. Exits 1 on any miss.
+ * ZERO job-alert/digest emails treated as gigs. Exits 1 on any miss.
  */
 import fs from "node:fs";
 import path from "node:path";

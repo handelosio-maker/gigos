@@ -25,12 +25,12 @@ export const ESCALATION_THRESHOLD = 0.7;
 const BATCH_SIZE = 15;
 
 // §6 — implemented verbatim.
-const SYSTEM_PROMPT = `You classify emails from a job seeker's inbox. For each email decide if it is about one of THEIR job applications, and which category. Be conservative: only 'rejection' when the email clearly declines the candidate; only 'interview_invite' when it clearly proposes/schedules a conversation. Extract the hiring company (not the ATS vendor) and the exact role title if present. Ignore marketing, newsletters, job-alert digests, and the seeker's own automated job-scout emails. Always return the evidence sentence you used. If unsure, lower confidence rather than guessing a strong category.
+const SYSTEM_PROMPT = `You classify emails from a job seeker's inbox. For each email decide if it is about one of THEIR job gigs, and which category. Be conservative: only 'rejection' when the email clearly declines the candidate; only 'interview_invite' when it clearly proposes/schedules a conversation. Extract the hiring client (not the ATS vendor) and the exact role title if present. Ignore marketing, newsletters, job-alert digests, and the seeker's own automated job-scout emails. Always return the evidence sentence you used. If unsure, lower confidence rather than guessing a strong category.
 
-Additional context: the seeker also SENDS cold/open applications — an outbound email pitching themselves for a role is category 'outbound_application'. Recruiting spam from bulk senders (mass "you've been shortlisted, schedule your interview" blasts) is never 'interview_invite'; classify it 'recruiter_outreach' with is_job_related=false unless it clearly concerns an application the seeker actually made.
+Additional context: the seeker also SENDS cold/open gigs — an outbound email pitching themselves for a role is category 'outbound_application'. Recruiting spam from bulk senders (mass "you've been shortlisted, schedule your interview" blasts) is never 'interview_invite'; classify it 'recruiter_outreach' with is_job_related=false unless it clearly concerns an application the seeker actually made.
 
 Precision guards (§9 eval-tuned):
-- 'rejection' requires the sender to be the employer (or its ATS) deciding on a specific application the seeker actually made — a real company and role. Marketing that mimics rejection language ("after careful consideration, we have decided not to move forward" from a school, newsletter, or coaching service pitching itself) is 'other_not_relevant' with is_job_related=false, no matter how rejection-like the subject line reads.
+- 'rejection' requires the sender to be the employer (or its ATS) deciding on a specific application the seeker actually made — a real client and role. Marketing that mimics rejection language ("after careful consideration, we have decided not to move forward" from a school, newsletter, or coaching service pitching itself) is 'other_not_relevant' with is_job_related=false, no matter how rejection-like the subject line reads.
 - 'application_viewed' is ONLY for explicit "the employer viewed your application" notifications from job boards. An employer email saying "we have reviewed your application and…" is a DECISION email, not a view notification.
 - Gmail snippets often truncate BEFORE the verdict. If an employer/ATS email opens with application-thanks plus completed-decision language ("we have taken some time over the decision", "after careful consideration", "we have reviewed your application and while…") and shows NO positive signal (no interview, assessment, or offer language), it is almost always a rejection template — classify 'rejection'; use confidence below 0.7 when the verdict itself is off-screen so it escalates to a deeper read.`;
 
@@ -58,8 +58,8 @@ const RESULT_SCHEMA = {
           gmail_message_id: { type: "string" },
           is_job_related: { type: "boolean" },
           category: { type: "string", enum: CATEGORIES },
-          company: { type: ["string", "null"] },
-          role_title: { type: ["string", "null"] },
+          client: { type: ["string", "null"] },
+          gig_title: { type: ["string", "null"] },
           ats_platform: { type: ["string", "null"] },
           decision_sentiment: {
             type: ["string", "null"],
@@ -74,8 +74,8 @@ const RESULT_SCHEMA = {
           "gmail_message_id",
           "is_job_related",
           "category",
-          "company",
-          "role_title",
+          "client",
+          "gig_title",
           "ats_platform",
           "decision_sentiment",
           "confidence",
@@ -95,8 +95,8 @@ type LlmResult = {
   gmail_message_id: string;
   is_job_related: boolean;
   category: EmailCategory;
-  company: string | null;
-  role_title: string | null;
+  client: string | null;
+  gig_title: string | null;
   ats_platform: string | null;
   decision_sentiment: "positive" | "negative" | "neutral" | null;
   confidence: number;
@@ -304,8 +304,8 @@ function toClassification(r: LlmResult, by: "haiku" | "sonnet"): Classification 
   return {
     is_job_related: r.is_job_related,
     category: r.category,
-    company: r.company,
-    role_title: r.role_title,
+    client: r.client,
+    gig_title: r.gig_title,
     ats_platform: r.ats_platform,
     decision_sentiment: r.decision_sentiment,
     confidence: Math.max(0, Math.min(1, r.confidence)),
@@ -320,8 +320,8 @@ function fallbackClassification(reason: string): Classification {
   return {
     is_job_related: false,
     category: "other_not_relevant",
-    company: null,
-    role_title: null,
+    client: null,
+    gig_title: null,
     ats_platform: null,
     decision_sentiment: null,
     confidence: 0,

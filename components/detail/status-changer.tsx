@@ -7,11 +7,12 @@ import { moveApplication } from "@/lib/actions";
 import {
   BOARD_COLUMNS,
   CLOSED_STATUSES,
+  DONE_STATUSES,
   STATUS_META,
   statusMeta,
 } from "@/lib/constants";
 
-const OPTIONS = [...BOARD_COLUMNS, ...CLOSED_STATUSES];
+const OPTIONS = [...BOARD_COLUMNS, ...DONE_STATUSES, ...CLOSED_STATUSES];
 
 export function StatusChanger({ appId, status }: { appId: string; status: string }) {
   const router = useRouter();

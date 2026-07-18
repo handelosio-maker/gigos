@@ -7,7 +7,7 @@ import { createClient, type Client } from "@libsql/client";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "./db";
-import { scoutJobs } from "./db/schema";
+import { scoutGigs } from "./db/schema";
 
 export interface ImportResult {
   ok: boolean;
@@ -18,12 +18,11 @@ export interface ImportResult {
 }
 
 /** en → none · de_en/both → de_en · de/german → native · bonus → bonus */
-function mapLanguage(raw: unknown): string {
+function mapBudgetFlag(raw: unknown): string {
   const v = String(raw ?? "").toLowerCase().trim();
-  if (v === "en" || v === "english" || v === "none") return "none";
-  if (v === "de_en" || v === "both" || v === "de+en") return "de_en";
-  if (v === "de" || v === "german" || v === "native") return "native";
-  if (v === "bonus") return "bonus";
+  if (v === "in_range" || v === "in range" || v === "ok" || v === "good") return "in_range";
+  if (v === "above" || v === "generous") return "above";
+  if (v === "below" || v === "low" || v === "tight") return "below";
   return "unknown";
 }
 
@@ -101,9 +100,14 @@ export async function importScoutJobs(): Promise<ImportResult> {
         if (!url) continue;
 
         const values = {
-          source: row.source != null ? String(row.source) : null,
+          platform:
+            row.platform != null
+              ? String(row.platform)
+              : row.source != null
+                ? String(row.source)
+                : null,
           title: row.title != null ? String(row.title) : null,
-          company: row.company != null ? String(row.company) : null,
+          client: row.client != null ? String(row.client) : null,
           score:
             row.score != null
               ? Number(row.score)
@@ -111,33 +115,33 @@ export async function importScoutJobs(): Promise<ImportResult> {
                 ? Number(row.fit_score)
                 : null,
           reason: row.reason != null ? String(row.reason) : null,
-          languageFlag: mapLanguage(row.language ?? row.language_flag ?? row.german),
+          budgetFlag: mapBudgetFlag(row.budget ?? row.budget_flag ?? row.language ?? row.language_flag),
           firstSeen: toDate(row.first_seen ?? row.created_at) ?? new Date(),
         };
 
         const existing = await tx
-          .select({ id: scoutJobs.id })
-          .from(scoutJobs)
-          .where(eq(scoutJobs.url, url))
+          .select({ id: scoutGigs.id })
+          .from(scoutGigs)
+          .where(eq(scoutGigs.url, url))
           .get();
 
         if (existing) {
           await tx
-            .update(scoutJobs)
+            .update(scoutGigs)
             .set({
               score: values.score,
               reason: values.reason,
-              languageFlag: values.languageFlag,
+              budgetFlag: values.budgetFlag,
               title: values.title,
-              company: values.company,
-              source: values.source,
+              client: values.client,
+              platform: values.platform,
             })
-            .where(eq(scoutJobs.id, existing.id))
+            .where(eq(scoutGigs.id, existing.id))
             .run();
           updated++;
         } else {
           await tx
-            .insert(scoutJobs)
+            .insert(scoutGigs)
             .values({ id: randomUUID(), url, status: "new", ...values })
             .run();
           imported++;
@@ -159,13 +163,13 @@ export async function importScoutJobs(): Promise<ImportResult> {
 }
 
 export async function dismissScoutJob(id: string): Promise<{ ok: true }> {
-  await db.update(scoutJobs).set({ status: "dismissed" }).where(eq(scoutJobs.id, id)).run();
+  await db.update(scoutGigs).set({ status: "dismissed" }).where(eq(scoutGigs.id, id)).run();
   revalidatePath("/triage", "page");
   return { ok: true };
 }
 
 export async function restoreScoutJob(id: string): Promise<{ ok: true }> {
-  await db.update(scoutJobs).set({ status: "new" }).where(eq(scoutJobs.id, id)).run();
+  await db.update(scoutGigs).set({ status: "new" }).where(eq(scoutGigs.id, id)).run();
   revalidatePath("/triage", "page");
   return { ok: true };
 }

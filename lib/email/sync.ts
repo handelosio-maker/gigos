@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { eq, isNull } from "drizzle-orm";
 import { db } from "../db";
-import { activities, applications, emailEvents, proposals, syncState } from "../db/schema";
+import { activities, gigs, emailEvents, proposals, syncState } from "../db/schema";
 import { classifyEmails } from "./classify";
 import { matchApplication, type MatchResult } from "./match";
 import { scrubClassification } from "./privacy";
@@ -24,7 +24,7 @@ export interface SyncStats {
 /**
  * The sync pipeline core (JOBDASH-002). P1: fetch → persist email_events →
  * advance cursor. P3: classify unprocessed events → match → propose (§7
- * non-destructive: applications are only ever touched via accepted proposals;
+ * non-destructive: gigs are only ever touched via accepted proposals;
  * auto-apply is limited to log_activity).
  * Idempotent: unique gmail_message_id + the processedAt watermark mean
  * re-syncing never double-processes or double-proposes.
@@ -114,13 +114,13 @@ async function processNewEvents(): Promise<{
 
   const { classifications, llmCalls } = await classifyEmails(rawList);
 
-  const apps = await db.select().from(applications).all();
+  const apps = await db.select().from(gigs).all();
   const appById = new Map(apps.map((a) => [a.id, a]));
   // thread continuity: an already-matched event pins its whole thread
   const threadMatches = new Map<string, string>();
   for (const ev of await db.select().from(emailEvents).all()) {
-    if (ev.threadId && ev.matchedApplicationId)
-      threadMatches.set(ev.threadId, ev.matchedApplicationId);
+    if (ev.threadId && ev.matchedGigId)
+      threadMatches.set(ev.threadId, ev.matchedGigId);
   }
 
   let classified = 0;
@@ -142,11 +142,11 @@ async function processNewEvents(): Promise<{
       let match: MatchResult | null = null;
       const threadAppId = ev.threadId ? threadMatches.get(ev.threadId) : undefined;
       if (threadAppId && appById.has(threadAppId)) {
-        match = { applicationId: threadAppId, confidence: 0.98, method: "thread" };
+        match = { gigId: threadAppId, confidence: 0.98, method: "thread" };
       } else {
         match = matchApplication(c, apps);
       }
-      const app = match ? (appById.get(match.applicationId) ?? null) : null;
+      const app = match ? (appById.get(match.gigId) ?? null) : null;
 
       const drafts = buildProposals(ev, c, app && match ? { app, match } : null);
       for (const d of drafts) {
@@ -155,7 +155,7 @@ async function processNewEvents(): Promise<{
           .values({
             id: randomUUID(),
             type: d.type,
-            applicationId: d.applicationId,
+            gigId: d.gigId,
             payload: d.payload,
             sourceEmailEventId: ev.id,
             confidence: d.confidence,
@@ -165,12 +165,12 @@ async function processNewEvents(): Promise<{
           .run();
         proposalCount++;
 
-        if (d.autoApply && d.applicationId) {
+        if (d.autoApply && d.gigId) {
           await tx
             .insert(activities)
             .values({
               id: randomUUID(),
-              applicationId: d.applicationId,
+              gigId: d.gigId,
               type: d.payload.activityType ?? "email_in",
               title: d.payload.title ?? d.payload.summary,
               body: d.payload.evidence || null,
@@ -178,13 +178,13 @@ async function processNewEvents(): Promise<{
               source: "gmail",
             })
             .run();
-          const current = appById.get(d.applicationId);
+          const current = appById.get(d.gigId);
           const occurred = new Date(d.payload.occurredAt);
           if (current && (!current.lastActivityAt || current.lastActivityAt < occurred)) {
             await tx
-              .update(applications)
+              .update(gigs)
               .set({ lastActivityAt: occurred })
-              .where(eq(applications.id, d.applicationId))
+              .where(eq(gigs.id, d.gigId))
               .run();
             current.lastActivityAt = occurred;
           }
@@ -192,12 +192,12 @@ async function processNewEvents(): Promise<{
         }
       }
 
-      if (ev.threadId && match) threadMatches.set(ev.threadId, match.applicationId);
+      if (ev.threadId && match) threadMatches.set(ev.threadId, match.gigId);
       await tx
         .update(emailEvents)
         .set({
           classification: c,
-          matchedApplicationId: match?.applicationId ?? null,
+          matchedGigId: match?.gigId ?? null,
           processedAt: new Date(),
         })
         .where(eq(emailEvents.id, ev.id))

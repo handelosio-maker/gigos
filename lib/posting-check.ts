@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "./db";
-import { activities, applications, syncState, type Application } from "./db/schema";
+import { activities, gigs, syncState, type Gig } from "./db/schema";
 import {
   verdictFromHtml,
   type PostingCheckStats,
@@ -24,8 +24,8 @@ const UA =
 const TIMEOUT_MS = 12_000;
 const CONCURRENCY = 4;
 
-async function probeSmartRecruiters(applyUrl: string): Promise<PostingVerdict> {
-  const m = applyUrl.match(/jobs\.smartrecruiters\.com\/([^/]+)\/(\d+)/);
+async function probeSmartRecruiters(proposalUrl: string): Promise<PostingVerdict> {
+  const m = proposalUrl.match(/jobs\.smartrecruiters\.com\/([^/]+)\/(\d+)/);
   if (!m) return { state: "unknown", reason: "unrecognized SmartRecruiters URL shape" };
   const res = await fetch(
     `https://api.smartrecruiters.com/v1/companies/${m[1]}/postings/${m[2]}`,
@@ -40,17 +40,17 @@ async function probeSmartRecruiters(applyUrl: string): Promise<PostingVerdict> {
   return { state: "unknown", reason: `SmartRecruiters API HTTP ${res.status}` };
 }
 
-export async function probePosting(applyUrl: string): Promise<PostingVerdict> {
+export async function probePosting(proposalUrl: string): Promise<PostingVerdict> {
   try {
-    if (/jobs\.smartrecruiters\.com\//.test(applyUrl))
-      return await probeSmartRecruiters(applyUrl);
-    const res = await fetch(applyUrl, {
+    if (/jobs\.smartrecruiters\.com\//.test(proposalUrl))
+      return await probeSmartRecruiters(proposalUrl);
+    const res = await fetch(proposalUrl, {
       headers: { "user-agent": UA, accept: "text/html" },
       redirect: "follow",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const html = res.status < 400 ? await res.text() : "";
-    return verdictFromHtml(applyUrl, res.status, html);
+    return verdictFromHtml(proposalUrl, res.status, html);
   } catch (err) {
     return {
       state: "unknown",
@@ -59,25 +59,25 @@ export async function probePosting(applyUrl: string): Promise<PostingVerdict> {
   }
 }
 
-async function moveToMissed(app: Application, evidence: string): Promise<void> {
+async function moveToMissed(app: Gig, evidence: string): Promise<void> {
   const now = new Date();
   await db
-    .update(applications)
+    .update(gigs)
     .set({
-      status: "expired_missed",
-      closedReason: "expired_missed",
+      status: "ghosted",
+      closedReason: "ghosted",
       closedAt: app.closedAt ?? now,
       lastActivityAt: now,
       updatedAt: now,
       snoozedUntil: null,
     })
-    .where(eq(applications.id, app.id))
+    .where(eq(gigs.id, app.id))
     .run();
   await db
     .insert(activities)
     .values({
       id: randomUUID(),
-      applicationId: app.id,
+      gigId: app.id,
       type: "status_change",
       title: "Gig expired — auto-moved to Ghosted",
       body: `Verified ${now.toISOString().slice(0, 10)}: ${evidence}`,
@@ -94,11 +94,11 @@ async function moveToMissed(app: Application, evidence: string): Promise<void> {
 export async function checkAllPostings(): Promise<PostingCheckStats> {
   const open = await db
     .select()
-    .from(applications)
+    .from(gigs)
     .where(
       and(
-        inArray(applications.status, ["sourced", "to_apply"]),
-        isNotNull(applications.applyUrl),
+        inArray(gigs.status, ["sourced", "to_bid"]),
+        isNotNull(gigs.proposalUrl),
       ),
     )
     .all();
@@ -113,14 +113,14 @@ export async function checkAllPostings(): Promise<PostingCheckStats> {
 
   for (let i = 0; i < open.length; i += CONCURRENCY) {
     const batch = open.slice(i, i + CONCURRENCY);
-    const verdicts = await Promise.all(batch.map((a) => probePosting(a.applyUrl!)));
+    const verdicts = await Promise.all(batch.map((a) => probePosting(a.proposalUrl!)));
     for (let j = 0; j < batch.length; j++) {
       const app = batch[j];
       const v = verdicts[j];
       if (v.state === "expired") {
         await moveToMissed(app, v.evidence);
         stats.expired++;
-        stats.moved.push(`${app.company} — ${app.roleTitle}`);
+        stats.moved.push(`${app.client} — ${app.gigTitle}`);
       } else if (v.state === "live") stats.live++;
       else stats.unknown++;
     }

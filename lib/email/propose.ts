@@ -1,5 +1,5 @@
 import type { Status } from "../constants";
-import type { Application, EmailEvent } from "../db/schema";
+import type { Gig, EmailEvent } from "../db/schema";
 import type { Classification, EmailCategory } from "./types";
 import type { MatchResult } from "./match";
 
@@ -11,7 +11,7 @@ import type { MatchResult } from "./match";
  */
 
 export type ProposalType =
-  | "add_application"
+  | "add_gig"
   | "set_status"
   | "log_activity"
   | "set_first_response";
@@ -35,10 +35,10 @@ export interface ProposalPayload {
   // set_status
   toStatus?: Status;
   fromStatus?: string;
-  // add_application
-  company?: string;
-  roleTitle?: string;
-  source?: string;
+  // add_gig
+  client?: string;
+  gigTitle?: string;
+  platform?: string;
   initialStatus?: Status;
   // log_activity
   activityType?: "email_in" | "email_out";
@@ -51,7 +51,7 @@ export interface ProposalPayload {
 
 export interface ProposalDraft {
   type: ProposalType;
-  applicationId: string | null;
+  gigId: string | null;
   confidence: number;
   autoApply: boolean;
   payload: ProposalPayload;
@@ -59,20 +59,22 @@ export interface ProposalDraft {
 
 export const STATUS_RANK: Record<string, number> = {
   sourced: 0,
-  to_apply: 1,
-  applied: 2,
-  screening: 3,
-  interview: 4,
-  offer: 5,
+  to_bid: 1,
+  proposal_sent: 2,
+  in_discussion: 3,
+  won: 4,
+  in_progress: 5,
+  delivered: 6,
+  paid: 7,
 };
-export const CLOSED = new Set(["rejected", "withdrawn", "expired_missed"]);
+export const CLOSED = new Set(["lost", "withdrawn", "ghosted"]);
 
 const TARGET_STATUS: Partial<Record<EmailCategory, Status>> = {
-  application_confirmation: "applied",
-  rejection: "rejected",
-  interview_invite: "interview",
-  assessment_task: "screening",
-  offer: "offer",
+  application_confirmation: "proposal_sent",
+  rejection: "lost",
+  interview_invite: "in_discussion",
+  assessment_task: "in_discussion",
+  offer: "won",
 };
 
 /** Categories that create the application when nothing matched. */
@@ -98,14 +100,14 @@ const FIRST_RESPONSE = new Set<EmailCategory>([
 ]);
 
 const CATEGORY_LABEL: Record<EmailCategory, string> = {
-  application_confirmation: "Application confirmed",
+  application_confirmation: "Gig confirmed",
   rejection: "Rejection",
   interview_invite: "Interview invite",
   assessment_task: "Assessment / task",
   offer: "Offer",
   scheduling_info_request: "Scheduling / info request",
   recruiter_outreach: "Recruiter outreach",
-  application_viewed: "Application viewed",
+  application_viewed: "Gig viewed",
   outbound_application: "Outbound application",
   other_not_relevant: "Not relevant",
 };
@@ -116,7 +118,7 @@ const ATS_AS_SOURCE = new Set(["ashby", "greenhouse", "smartrecruiters", "join"]
 export function buildProposals(
   event: EmailEvent,
   c: Classification,
-  matched: { app: Application; match: MatchResult } | null,
+  matched: { app: Gig; match: MatchResult } | null,
 ): ProposalDraft[] {
   if (!c.is_job_related || c.category === "other_not_relevant") return [];
 
@@ -142,14 +144,14 @@ export function buildProposals(
     // 1. activity — the only auto-appliable type (§7)
     drafts.push({
       type: "log_activity",
-      applicationId: app.id,
+      gigId: app.id,
       confidence: combined,
       autoApply: !flags.lowConfidence,
       payload: {
         ...base,
         ...provenance,
         flags: { ...flags },
-        summary: `${label} — ${app.company}`,
+        summary: `${label} — ${app.client}`,
         activityType: event.direction === "outbound" ? "email_out" : "email_in",
         title: `${label}: ${event.subject ?? "(no subject)"}`,
       },
@@ -162,11 +164,11 @@ export function buildProposals(
     // BACKWARDS from it is noise (first sync of an old mailbox would otherwise
     // propose reopening every already-closed application)
     const historical =
-      event.receivedAt <= (app.lastActivityAt ?? app.closedAt ?? app.appliedAt ?? new Date(0));
+      event.receivedAt <= (app.lastActivityAt ?? app.closedAt ?? app.proposalSentAt ?? new Date(0));
     if (target && target !== app.status) {
       const statusFlags: ProposalFlags = { ...flags };
       let skip = false;
-      if (target === "rejected") {
+      if (target === "lost") {
         if (CLOSED.has(app.status)) skip = true; // already closed — nothing to change
         else if (historical) skip = true; // stale rejection — the app has since moved on
       } else if (CLOSED.has(app.status)) {
@@ -179,14 +181,14 @@ export function buildProposals(
       if (!skip) {
         drafts.push({
           type: "set_status",
-          applicationId: app.id,
+          gigId: app.id,
           confidence: combined,
           autoApply: false,
           payload: {
             ...base,
             ...provenance,
             flags: statusFlags,
-            summary: `${app.company}: ${app.status} → ${target}`,
+            summary: `${app.client}: ${app.status} → ${target}`,
             toStatus: target,
             fromStatus: app.status,
           },
@@ -202,14 +204,14 @@ export function buildProposals(
     ) {
       drafts.push({
         type: "set_first_response",
-        applicationId: app.id,
+        gigId: app.id,
         confidence: combined,
         autoApply: false,
         payload: {
           ...base,
           ...provenance,
           flags: { ...flags },
-          summary: `${app.company}: first human response (${label.toLowerCase()})`,
+          summary: `${app.client}: first human response (${label.toLowerCase()})`,
         },
       });
     }
@@ -218,31 +220,31 @@ export function buildProposals(
   }
 
   // ---- unmatched ----
-  if (!CREATES_APPLICATION.has(c.category) || !c.company) return [];
+  if (!CREATES_APPLICATION.has(c.category) || !c.client) return [];
 
-  const source =
+  const platform =
     c.category === "outbound_application"
-      ? "cold-email"
+      ? "cold-outreach"
       : c.ats_platform && ATS_AS_SOURCE.has(c.ats_platform)
         ? c.ats_platform
-        : "cold-email";
+        : "cold-outreach";
   const target = TARGET_STATUS[c.category];
 
   const unmatchedFlags: ProposalFlags = { unmatched: true };
   if (c.confidence < 0.6) unmatchedFlags.lowConfidence = true;
   drafts.push({
-    type: "add_application",
-    applicationId: null,
+    type: "add_gig",
+    gigId: null,
     confidence: c.confidence,
     autoApply: false,
     payload: {
       ...base,
       flags: unmatchedFlags,
-      summary: `New: ${c.company} — ${c.role_title ?? "unknown role"} (${label.toLowerCase()})`,
-      company: c.company,
-      roleTitle: c.role_title ?? "Unknown role",
-      source,
-      initialStatus: target ?? "applied",
+      summary: `New: ${c.client} — ${c.gig_title ?? "untitled gig"} (${label.toLowerCase()})`,
+      client: c.client,
+      gigTitle: c.gig_title ?? "Untitled gig",
+      platform,
+      initialStatus: target ?? "proposal_sent",
     },
   });
   return drafts;

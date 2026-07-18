@@ -1,17 +1,17 @@
-import type { Application } from "../db/schema";
+import type { Gig } from "../db/schema";
 import type { Classification } from "./types";
 
 /**
  * JOBDASH-002 P3 — classification → application matching (§7).
  * Deterministic and pure (no db): thread continuity is resolved by the caller
  * (same Gmail thread as an already-matched event beats everything); this
- * module handles the company + role fuzzy match.
+ * module handles the client + role fuzzy match.
  */
 
 export interface MatchResult {
-  applicationId: string;
+  gigId: string;
   confidence: number; // 0..1
-  method: "thread" | "company+role" | "company";
+  method: "thread" | "client+role" | "client";
 }
 
 const LEGAL_SUFFIX =
@@ -67,24 +67,24 @@ export function roleSimilarity(a: string, b: string): number {
 
 /**
  * Match a classification to the most plausible application.
- * A single application at the matched company is accepted even when the role
- * title diverges (company identity dominates); multiple applications at the
- * same company are disambiguated by role similarity.
+ * A single application at the matched client is accepted even when the role
+ * title diverges (client identity dominates); multiple gigs at the
+ * same client are disambiguated by role similarity.
  */
 export function matchApplication(
-  c: Pick<Classification, "company" | "role_title">,
-  apps: Application[],
+  c: Pick<Classification, "client" | "gig_title">,
+  apps: Gig[],
 ): MatchResult | null {
-  if (!c.company) return null;
+  if (!c.client) return null;
 
   const candidates = apps
-    .map((app) => ({ app, cs: companySimilarity(c.company as string, app.company) }))
+    .map((app) => ({ app, cs: companySimilarity(c.client as string, app.client) }))
     .filter((x) => x.cs >= 0.65);
   if (candidates.length === 0) return null;
 
   let best: MatchResult | null = null;
   for (const { app, cs } of candidates) {
-    const rs = c.role_title ? roleSimilarity(c.role_title, app.roleTitle) : null;
+    const rs = c.gig_title ? roleSimilarity(c.gig_title, app.gigTitle) : null;
     const confidence =
       candidates.length === 1
         ? cs * (rs == null ? 0.85 : 0.7 + 0.3 * rs)
@@ -93,9 +93,9 @@ export function matchApplication(
           : cs * 0.5 + rs * 0.5;
     if (!best || confidence > best.confidence) {
       best = {
-        applicationId: app.id,
+        gigId: app.id,
         confidence: Math.round(confidence * 100) / 100,
-        method: rs == null ? "company" : "company+role",
+        method: rs == null ? "client" : "client+role",
       };
     }
   }

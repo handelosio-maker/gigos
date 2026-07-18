@@ -5,8 +5,8 @@ export interface KitGradeSubscores {
   keywords: number;
   /** relevance of experience to the role's actual work */
   experience: number;
-  /** seniority/level fit */
-  seniority: number;
+  /** scope/level fit */
+  scope: number;
   /** quantified evidence & specificity */
   evidence: number;
 }
@@ -26,7 +26,7 @@ export interface KitGrade {
   model: string;
 }
 
-const SUBSCORE_KEYS = ["keywords", "experience", "seniority", "evidence"] as const;
+const SUBSCORE_KEYS = ["keywords", "experience", "scope", "evidence"] as const;
 
 function clamp100(n: unknown, label: string): number {
   if (typeof n !== "number" || Number.isNaN(n)) throw new Error(`${label} is not a number`);

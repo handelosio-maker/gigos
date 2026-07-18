@@ -45,8 +45,8 @@ export type EmailCategory =
 export interface Classification {
   is_job_related: boolean;
   category: EmailCategory;
-  company: string | null;
-  role_title: string | null;
+  client: string | null;
+  gig_title: string | null;
   ats_platform: string | null;
   decision_sentiment: "positive" | "negative" | "neutral" | null;
   confidence: number; // 0..1

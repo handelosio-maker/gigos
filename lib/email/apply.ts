@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "../db";
-import { activities, applications, emailEvents, proposals } from "../db/schema";
+import { activities, gigs, emailEvents, proposals } from "../db/schema";
 import { matchApplication } from "./match";
 import { CLOSED, STATUS_RANK, type ProposalPayload } from "./propose";
 
@@ -24,45 +24,45 @@ export async function acceptProposal(id: string): Promise<ApplyResult> {
 
   try {
     await db.transaction(async (tx) => {
-      let applicationId = p.applicationId;
+      let gigId = p.gigId;
 
       switch (p.type) {
-        case "add_application": {
+        case "add_gig": {
           // an application may exist by NOW that didn't at proposal time (e.g.
-          // the sibling add_application for the same company was accepted
+          // the sibling add_gig for the same client was accepted
           // first) — rematch before inserting, or accepting both Wolt cards
           // would create two Wolt rows
-          const apps = await tx.select().from(applications).all();
+          const apps = await tx.select().from(gigs).all();
           const knownRole =
-            payload.roleTitle && payload.roleTitle !== "Unknown role"
-              ? payload.roleTitle
+            payload.gigTitle && payload.gigTitle !== "Unknown role"
+              ? payload.gigTitle
               : null;
           const rematch = matchApplication(
-            { company: payload.company ?? null, role_title: knownRole },
+            { client: payload.client ?? null, gig_title: knownRole },
             // ignore role when the existing app's title is the placeholder
             apps.map((a) =>
-              a.roleTitle === "Unknown role" && knownRole
-                ? { ...a, roleTitle: knownRole }
+              a.gigTitle === "Unknown role" && knownRole
+                ? { ...a, gigTitle: knownRole }
                 : a,
             ),
           );
 
           if (rematch && rematch.confidence >= 0.8) {
-            applicationId = rematch.applicationId;
-            const app = apps.find((a) => a.id === applicationId);
+            gigId = rematch.gigId;
+            const app = apps.find((a) => a.id === gigId);
             if (!app) throw new Error("rematched application vanished");
-            if (app.roleTitle === "Unknown role" && knownRole) {
+            if (app.gigTitle === "Unknown role" && knownRole) {
               await tx
-                .update(applications)
-                .set({ roleTitle: knownRole, updatedAt: now })
-                .where(eq(applications.id, applicationId))
+                .update(gigs)
+                .set({ gigTitle: knownRole, updatedAt: now })
+                .where(eq(gigs.id, gigId))
                 .run();
             }
             await tx
               .insert(activities)
               .values({
                 id: randomUUID(),
-                applicationId,
+                gigId,
                 type: "email_in",
                 title: payload.summary,
                 body: payload.evidence || null,
@@ -74,13 +74,13 @@ export async function acceptProposal(id: string): Promise<ApplyResult> {
             // but only forward moves or closing an active application
             const target = payload.initialStatus;
             if (target && target !== app.status) {
-              const closing = target === "rejected" && !CLOSED.has(app.status);
+              const closing = target === "lost" && !CLOSED.has(app.status);
               const forward =
                 !CLOSED.has(app.status) &&
                 (STATUS_RANK[target] ?? -1) > (STATUS_RANK[app.status] ?? 99);
               if (closing || forward) {
                 await tx
-                  .update(applications)
+                  .update(gigs)
                   .set({
                     status: target,
                     updatedAt: now,
@@ -88,16 +88,16 @@ export async function acceptProposal(id: string): Promise<ApplyResult> {
                       ? {}
                       : { lastActivityAt: occurredAt }),
                     ...(closing
-                      ? { closedReason: "rejected", closedAt: occurredAt }
+                      ? { closedReason: "chose_other", closedAt: occurredAt }
                       : {}),
                   })
-                  .where(eq(applications.id, applicationId))
+                  .where(eq(gigs.id, gigId))
                   .run();
                 await tx
                   .insert(activities)
                   .values({
                     id: randomUUID(),
-                    applicationId,
+                    gigId,
                     type: "status_change",
                     title: `${app.status} → ${target} (email sync)`,
                     body: payload.evidence || null,
@@ -108,20 +108,20 @@ export async function acceptProposal(id: string): Promise<ApplyResult> {
               }
             }
           } else {
-            applicationId = randomUUID();
-            const initialStatus = payload.initialStatus ?? "applied";
+            gigId = randomUUID();
+            const initialStatus = payload.initialStatus ?? "proposal_sent";
             await tx
-              .insert(applications)
+              .insert(gigs)
               .values({
-                id: applicationId,
-                company: payload.company ?? "Unknown company",
-                roleTitle: payload.roleTitle ?? "Unknown role",
-                source: payload.source ?? "cold-email",
+                id: gigId,
+                client: payload.client ?? "Unknown client",
+                gigTitle: payload.gigTitle ?? "Unknown role",
+                platform: payload.platform ?? "cold-outreach",
                 status: initialStatus,
-                appliedAt: occurredAt,
+                proposalSentAt: occurredAt,
                 lastActivityAt: occurredAt,
-                ...(initialStatus === "rejected"
-                  ? { closedReason: "rejected", closedAt: occurredAt }
+                ...(initialStatus === "lost"
+                  ? { closedReason: "chose_other", closedAt: occurredAt }
                   : {}),
               })
               .run();
@@ -129,7 +129,7 @@ export async function acceptProposal(id: string): Promise<ApplyResult> {
               .insert(activities)
               .values({
                 id: randomUUID(),
-                applicationId,
+                gigId,
                 type: "email_in",
                 title: payload.summary,
                 body: payload.evidence || null,
@@ -140,25 +140,25 @@ export async function acceptProposal(id: string): Promise<ApplyResult> {
           }
           await tx
             .update(emailEvents)
-            .set({ matchedApplicationId: applicationId })
+            .set({ matchedGigId: gigId })
             .where(eq(emailEvents.id, p.sourceEmailEventId))
             .run();
           break;
         }
 
         case "set_status": {
-          if (!applicationId) throw new Error("set_status proposal has no application");
+          if (!gigId) throw new Error("set_status proposal has no application");
           const app = await tx
             .select()
-            .from(applications)
-            .where(eq(applications.id, applicationId))
+            .from(gigs)
+            .where(eq(gigs.id, gigId))
             .get();
           if (!app) throw new Error("application no longer exists");
           const toStatus = payload.toStatus;
           if (!toStatus) throw new Error("set_status proposal has no toStatus");
-          const closing = toStatus === "rejected";
+          const closing = toStatus === "lost";
           await tx
-            .update(applications)
+            .update(gigs)
             .set({
               status: toStatus,
               updatedAt: now,
@@ -166,16 +166,16 @@ export async function acceptProposal(id: string): Promise<ApplyResult> {
                 ? {}
                 : { lastActivityAt: occurredAt }),
               ...(closing
-                ? { closedReason: "rejected", closedAt: occurredAt }
+                ? { closedReason: "chose_other", closedAt: occurredAt }
                 : { closedReason: null, closedAt: null }), // accepting a reopen clears the closed state
             })
-            .where(eq(applications.id, applicationId))
+            .where(eq(gigs.id, gigId))
             .run();
           await tx
             .insert(activities)
             .values({
               id: randomUUID(),
-              applicationId,
+              gigId,
               type: "status_change",
               title: `${app.status} → ${toStatus} (email sync)`,
               body: payload.evidence || null,
@@ -187,12 +187,12 @@ export async function acceptProposal(id: string): Promise<ApplyResult> {
         }
 
         case "log_activity": {
-          if (!applicationId) throw new Error("log_activity proposal has no application");
+          if (!gigId) throw new Error("log_activity proposal has no application");
           await tx
             .insert(activities)
             .values({
               id: randomUUID(),
-              applicationId,
+              gigId,
               type: payload.activityType ?? "email_in",
               title: payload.title ?? payload.summary,
               body: payload.evidence || null,
@@ -204,19 +204,19 @@ export async function acceptProposal(id: string): Promise<ApplyResult> {
         }
 
         case "set_first_response": {
-          if (!applicationId) throw new Error("set_first_response proposal has no application");
+          if (!gigId) throw new Error("set_first_response proposal has no application");
           const app = await tx
             .select()
-            .from(applications)
-            .where(eq(applications.id, applicationId))
+            .from(gigs)
+            .where(eq(gigs.id, gigId))
             .get();
           if (!app) throw new Error("application no longer exists");
           // only ever moves the timestamp EARLIER or fills a blank — never overwrites a real earlier response
           if (!app.firstResponseAt || app.firstResponseAt > occurredAt) {
             await tx
-              .update(applications)
+              .update(gigs)
               .set({ firstResponseAt: occurredAt, updatedAt: now })
-              .where(eq(applications.id, applicationId))
+              .where(eq(gigs.id, gigId))
               .run();
           }
           break;
@@ -228,7 +228,7 @@ export async function acceptProposal(id: string): Promise<ApplyResult> {
 
       await tx
         .update(proposals)
-        .set({ status: "accepted", resolvedAt: now, applicationId })
+        .set({ status: "accepted", resolvedAt: now, gigId })
         .where(eq(proposals.id, id))
         .run();
     });

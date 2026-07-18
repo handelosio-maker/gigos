@@ -4,7 +4,7 @@ import {
   Activity,
   ArrowRight,
   ArrowUpRight,
-  MessageSquareReply,
+  DollarSign,
   Target,
   Zap,
 } from "lucide-react";
@@ -27,20 +27,22 @@ export default async function CommandPage() {
   const queue = buildActionQueue(apps);
   const now = new Date();
 
-  const applied = apps.filter((a) => a.appliedAt);
+  const applied = apps.filter((a) => a.proposalSentAt);
   const responded = applied.filter((a) => a.firstResponseAt);
-  const interviews = apps.filter((a) => a.status === "interview" || a.status === "offer");
+  const wonPlus = apps.filter((a) => ["won", "in_progress", "delivered", "paid"].includes(a.status));
   const active = apps.filter((a) => ACTIVE_STATUSES.includes(a.status as Status));
   const thisWeek = applied.filter(
-    (a) => a.appliedAt && isSameWeek(a.appliedAt, now, { weekStartsOn: 1 }),
+    (a) => a.proposalSentAt && isSameWeek(a.proposalSentAt, now, { weekStartsOn: 1 }),
   );
 
-  const responseRate = applied.length
-    ? Math.round((responded.length / applied.length) * 100)
+  const winRate = applied.length
+    ? Math.round((wonPlus.length / applied.length) * 100)
     : 0;
-  const interviewRate = applied.length
-    ? Math.round((interviews.length / applied.length) * 100)
-    : 0;
+  const pipelineValue = active.reduce((sum, a) => sum + (a.valueAmount ?? 0), 0);
+  const fmtValue =
+    pipelineValue >= 1000
+      ? `$${(pipelineValue / 1000).toFixed(pipelineValue % 1000 === 0 ? 0 : 1)}k`
+      : `$${pipelineValue}`;
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 md:px-6 md:py-8">
@@ -63,18 +65,18 @@ export default async function CommandPage() {
           accent
         />
         <StatTile
-          label="Reply rate"
-          value={`${responseRate}%`}
-          sub={`${responded.length} replies from ${applied.length} proposals`}
-          icon={MessageSquareReply}
-          tone={responseRate >= 30 ? "#17c08a" : "#a2a6b4"}
+          label="Win rate"
+          value={`${winRate}%`}
+          sub={`${wonPlus.length} won of ${applied.length} sent`}
+          icon={Target}
+          tone={wonPlus.length > 0 ? "#17c08a" : "#a2a6b4"}
         />
         <StatTile
-          label="Won / shortlisted"
-          value={interviews.length}
-          sub={`${interviewRate}% win-through rate`}
-          icon={Target}
-          tone={interviews.length > 0 ? "#17c08a" : "#a2a6b4"}
+          label="Pipeline value"
+          value={fmtValue}
+          sub={`Across ${active.length} active gig${active.length === 1 ? "" : "s"}`}
+          icon={DollarSign}
+          tone={pipelineValue > 0 ? "#17c08a" : "#a2a6b4"}
         />
         <StatTile
           label="This week"
@@ -155,10 +157,10 @@ export default async function CommandPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13px] text-foreground">
                       <Link
-                        href={`/a/${r.applicationId}`}
+                        href={`/a/${r.gigId}`}
                         className="font-semibold hover:text-accent-hi"
                       >
-                        {r.company}
+                        {r.client}
                       </Link>
                       <span className="text-ink-2"> — {r.title}</span>
                     </p>
@@ -167,8 +169,8 @@ export default async function CommandPage() {
                     {fmtRelative(r.occurredAt)}
                   </span>
                   <Link
-                    href={`/a/${r.applicationId}`}
-                    aria-label={`Open ${r.company}`}
+                    href={`/a/${r.gigId}`}
+                    aria-label={`Open ${r.client}`}
                     className="grid size-6 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-white/[0.05] hover:text-foreground"
                   >
                     <ArrowUpRight className="size-3.5" />

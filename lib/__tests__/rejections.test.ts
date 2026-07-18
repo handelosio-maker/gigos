@@ -5,23 +5,23 @@ import {
   pct,
   verifyNarration,
 } from "../analysis/rejections";
-import type { Application } from "../db/schema";
+import type { Gig } from "../db/schema";
 
 /** Minimal app factory — only the fields the analyzer reads. */
-function app(over: Partial<Application>): Application {
+function app(over: Partial<Gig>): Gig {
   return {
     id: Math.random().toString(36).slice(2),
-    company: "Co",
-    roleTitle: "Operations Associate",
+    client: "Co",
+    gigTitle: "Operations Associate",
     source: "scraper",
     fitScore: 80,
     fitBand: "strong",
-    germanReq: "none",
+    budgetFit: "none",
     status: "applied",
-    appliedAt: new Date("2026-07-01"),
+    proposalSentAt: new Date("2026-07-01"),
     closedReason: null,
     ...over,
-  } as Application;
+  } as Gig;
 }
 
 describe("analyzeRejections", () => {
@@ -30,7 +30,7 @@ describe("analyzeRejections", () => {
       app({ status: "rejected", closedReason: "rejected" }),
       app({ status: "applied" }),
       app({ status: "interview" }),
-      app({ status: "sourced", appliedAt: null }), // never applied → excluded
+      app({ status: "sourced", proposalSentAt: null }), // never applied → excluded
     ];
     const a = analyzeRejections(apps);
     expect(a.population).toBe(3);
@@ -40,7 +40,7 @@ describe("analyzeRejections", () => {
 
   it("includes historical rejections that never got an applied stamp", () => {
     const a = analyzeRejections([
-      app({ status: "rejected", closedReason: "rejected", appliedAt: null }),
+      app({ status: "rejected", closedReason: "rejected", proposalSentAt: null }),
     ]);
     expect(a.population).toBe(1);
     expect(a.rejected).toBe(1);
@@ -48,9 +48,9 @@ describe("analyzeRejections", () => {
 
   it("segments every dimension and sorts by rate", () => {
     const apps = [
-      app({ roleTitle: "Next.js website build", status: "rejected", closedReason: "rejected" }),
-      app({ roleTitle: "Next.js website build", status: "rejected", closedReason: "rejected" }),
-      app({ roleTitle: "Brand identity design", status: "interview" }),
+      app({ gigTitle: "Next.js website build", status: "rejected", closedReason: "rejected" }),
+      app({ gigTitle: "Next.js website build", status: "rejected", closedReason: "rejected" }),
+      app({ gigTitle: "Brand identity design", status: "interview" }),
     ];
     const a = analyzeRejections(apps);
     const role = a.dimensions.find((d) => d.key === "role")!;
@@ -61,9 +61,9 @@ describe("analyzeRejections", () => {
 
   it("keeps small segments out of the summary but in the table", () => {
     const a = analyzeRejections([
-      app({ roleTitle: "Logo + brand identity", status: "rejected", closedReason: "rejected" }),
-      app({ roleTitle: "Next.js website build", status: "applied" }),
-      app({ roleTitle: "Next.js website build", status: "applied" }),
+      app({ gigTitle: "Logo + brand identity", status: "rejected", closedReason: "rejected" }),
+      app({ gigTitle: "Next.js website build", status: "applied" }),
+      app({ gigTitle: "Next.js website build", status: "applied" }),
     ]);
     const role = a.dimensions.find((d) => d.key === "role")!;
     expect(role.rows.some((r) => r.key === "design")).toBe(true);
@@ -84,11 +84,11 @@ describe("analyzeRejections", () => {
     expect(fit.rows[1]).toMatchObject({ key: "strong", population: 1, rate: 1 });
   });
 
-  it("falls back to the unknown language label for a germanReq value outside the known set", () => {
-    // germanReq is a raw text column (lib/db/schema.ts) — legacy/drifted rows can
-    // hold a value outside the GermanReq union at runtime despite the app-level type.
+  it("falls back to the unknown language label for a budgetFit value outside the known set", () => {
+    // budgetFit is a raw text column (lib/db/schema.ts) — legacy/drifted rows can
+    // hold a value outside the BudgetFit union at runtime despite the app-level type.
     const a = analyzeRejections([
-      app({ germanReq: "b1_certificate" as never, status: "rejected", closedReason: "rejected" }),
+      app({ budgetFit: "b1_certificate" as never, status: "rejected", closedReason: "rejected" }),
     ]);
     const german = a.dimensions.find((d) => d.key === "german")!;
     expect(german.rows[0]).toMatchObject({
@@ -109,12 +109,12 @@ describe("analyzeRejections", () => {
 describe("highRejectRoleBuckets (§5 feedback seam)", () => {
   it("flags buckets only past both population and rate thresholds", () => {
     const rejectedWeb = () =>
-      app({ roleTitle: "Next.js app build", status: "rejected", closedReason: "rejected" });
+      app({ gigTitle: "Next.js app build", status: "rejected", closedReason: "rejected" });
     const a = analyzeRejections([
       rejectedWeb(),
       rejectedWeb(),
       rejectedWeb(),
-      app({ roleTitle: "Logo design", status: "rejected", closedReason: "rejected" }),
+      app({ gigTitle: "Logo design", status: "rejected", closedReason: "rejected" }),
     ]);
     // web: 3/3 rejected → flagged; design: population 1 → not flagged
     expect(highRejectRoleBuckets(a)).toEqual(["web"]);
@@ -137,12 +137,12 @@ describe("verifyNarration (anti-fabrication gate)", () => {
   ]); // population 3, rejected 2, 67%
 
   it("accepts text whose every numeral is in the table", () => {
-    const res = verifyNarration("2 of your 3 applications were rejected — 67%.", analysis);
+    const res = verifyNarration("2 of your 3 gigs were rejected — 67%.", analysis);
     expect(res).toEqual({ ok: true, offending: [] });
   });
 
   it("rejects any numeral not derivable from the table", () => {
-    const res = verifyNarration("Roughly 80% of your 12 applications failed.", analysis);
+    const res = verifyNarration("Roughly 80% of your 12 gigs failed.", analysis);
     expect(res.ok).toBe(false);
     expect(res.offending).toEqual(["80", "12"]);
   });

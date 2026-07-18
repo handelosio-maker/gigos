@@ -1,4 +1,4 @@
-import type { Application, EmailEvent } from "../../db/schema";
+import type { Gig, EmailEvent } from "../../db/schema";
 import type { Classification } from "../types";
 
 /**
@@ -8,33 +8,38 @@ import type { Classification } from "../types";
  * what the scenario cares about.
  */
 
-export function makeApp(overrides: Partial<Application> = {}): Application {
+export function makeApp(overrides: Partial<Gig> = {}): Gig {
   return {
     id: "app-1",
-    company: "Acme",
-    roleTitle: "Engineer",
-    source: "scraper",
+    client: "Acme",
+    gigTitle: "Engineer",
+    platform: "scraper",
     fitScore: null,
     fitBand: null,
-    germanReq: "unknown",
+    budgetFit: "unknown",
     location: null,
-    workMode: null,
-    seniority: null,
-    applyUrl: null,
-    jdUrl: null,
-    status: "applied",
-    isKitReady: false,
-    resumeVariant: null,
-    coverPath: null,
-    salaryRange: null,
-    appliedAt: null,
+    engagement: null,
+    scope: null,
+    proposalUrl: null,
+    briefUrl: null,
+    status: "proposal_sent",
+    isProposalReady: false,
+    pitchVariant: null,
+    proposalPdfPath: null,
+    budget: null,
+    rateType: null,
+    valueAmount: null,
+    proposalSentAt: null,
     firstResponseAt: null,
+    wonAt: null,
+    deliveredAt: null,
+    paidAt: null,
     lastActivityAt: null,
     nextAction: null,
     nextActionDue: null,
     snoozedUntil: null,
-    kitGrade: null,
-    kitGradedAt: null,
+    proposalGrade: null,
+    proposalGradedAt: null,
     closedReason: null,
     closedAt: null,
     notes: null,
@@ -55,7 +60,7 @@ export function makeEvent(overrides: Partial<EmailEvent> = {}): EmailEvent {
     receivedAt: new Date("2026-02-01T00:00:00Z"),
     direction: "inbound",
     classification: null,
-    matchedApplicationId: null,
+    matchedGigId: null,
     processedAt: null,
     ...overrides,
   };
@@ -65,8 +70,8 @@ export function makeClassification(overrides: Partial<Classification> = {}): Cla
   return {
     is_job_related: true,
     category: "application_confirmation",
-    company: "Acme",
-    role_title: "Engineer",
+    client: "Acme",
+    gig_title: "Engineer",
     ats_platform: null,
     decision_sentiment: "neutral",
     confidence: 0.9,

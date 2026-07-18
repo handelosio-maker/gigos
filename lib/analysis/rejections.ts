@@ -1,12 +1,12 @@
 import {
   FIT_BAND_META,
-  GERMAN_REQ_META,
-  roleBucket,
-  sourceLabel,
+  BUDGET_FIT_META,
+  gigBucket,
+  platformLabel,
   type FitBand,
-  type GermanReq,
+  type BudgetFit,
 } from "@/lib/constants";
-import type { Application } from "@/lib/db/schema";
+import type { Gig } from "@/lib/db/schema";
 
 /**
  * JOBDASH-006 §4 — rejection analysis, pure and deterministic.
@@ -39,29 +39,29 @@ export interface RejectionAnalysis {
   summary: string[];
 }
 
-function isRejected(a: Application): boolean {
+function isRejected(a: Gig): boolean {
   return a.status === "rejected" || a.closedReason === "rejected";
 }
 
 type DimensionSpec = {
   key: RejectionDimension["key"];
   label: string;
-  of: (a: Application) => { key: string; label: string };
+  of: (a: Gig) => { key: string; label: string };
 };
 
 const DIMENSIONS: DimensionSpec[] = [
-  { key: "role", label: "Gig type", of: (a) => roleBucket(a.roleTitle) },
+  { key: "role", label: "Gig type", of: (a) => gigBucket(a.gigTitle) },
   {
     key: "source",
     label: "Platform",
-    of: (a) => ({ key: a.source, label: sourceLabel(a.source) }),
+    of: (a) => ({ key: a.platform, label: platformLabel(a.platform) }),
   },
   {
     key: "german",
     label: "Budget band",
     of: (a) => {
-      const key = (a.germanReq ?? "unknown") as GermanReq;
-      return { key, label: (GERMAN_REQ_META[key] ?? GERMAN_REQ_META.unknown).label };
+      const key = (a.budgetFit ?? "unknown") as BudgetFit;
+      return { key, label: (BUDGET_FIT_META[key] ?? BUDGET_FIT_META.unknown).label };
     },
   },
   {
@@ -79,10 +79,10 @@ const DIMENSIONS: DimensionSpec[] = [
 /** Segments with fewer submitted apps than this stay in the table but out of the summary. */
 export const MIN_SUMMARY_POPULATION = 2;
 
-export function analyzeRejections(apps: Application[]): RejectionAnalysis {
+export function analyzeRejections(apps: Gig[]): RejectionAnalysis {
   // Population = apps that actually went out (or were closed as rejected
   // before a submit stamp existed — historical email-sync rejections).
-  const population = apps.filter((a) => a.appliedAt || isRejected(a));
+  const population = apps.filter((a) => a.proposalSentAt || isRejected(a));
 
   const dimensions: RejectionDimension[] = DIMENSIONS.map((dim) => {
     const rows = new Map<string, RejectionRow>();

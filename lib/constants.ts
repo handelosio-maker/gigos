@@ -1,91 +1,102 @@
 /**
- * Gigos domain vocabulary — freelance overlay on the Scout engine.
- * Status KEYS are kept identical to the underlying pipeline engine (so the
- * board, action-queue, email-sync and analytics logic keep working unchanged);
- * only the labels, colors and vocabulary are freelance-facing. Hex values mirror
- * app/globals.css (the reserved status palette) — keep the two in sync.
+ * Gigos domain vocabulary — GIGOS-001 §3b.
+ * Hex values mirror the CSS custom properties in app/globals.css (the reserved
+ * status palette). Keep the two in sync; this file is the source of truth for JS
+ * (charts, board dots, chips) and CSS is the source of truth for utility classes.
  *
- * Semantic overlay (engine key → freelance meaning):
- *   sourced=Sourced · to_apply=To bid · applied=Proposal sent ·
- *   screening=In discussion · interview=Shortlisted · offer=Won ·
- *   rejected=Lost · withdrawn=Withdrawn · expired_missed=Ghosted
+ * Pipeline: sourced → to_bid → proposal_sent → in_discussion → won →
+ * in_progress → delivered → paid. Closed tray: lost | withdrawn | ghosted.
+ * delivered/paid are terminal success ("done").
  */
 
 export type Status =
   | "sourced"
-  | "to_apply"
-  | "applied"
-  | "screening"
-  | "interview"
-  | "offer"
-  | "rejected"
+  | "to_bid"
+  | "proposal_sent"
+  | "in_discussion"
+  | "won"
+  | "in_progress"
+  | "delivered"
+  | "paid"
+  | "lost"
   | "withdrawn"
-  | "expired_missed";
+  | "ghosted";
 
 export type FitBand = "strong" | "stretch" | "skip";
-/** Budget fit of a gig against your target rate (engine keys retained). */
-export type GermanReq = "none" | "bonus" | "de_en" | "native" | "unknown";
-export type WorkMode = "remote" | "hybrid" | "onsite";
+export type BudgetFit = "below" | "in_range" | "above" | "unknown";
+export type RateType = "fixed" | "hourly" | "milestone";
+export type Engagement = "one_off" | "retainer" | "part_time" | "contract";
+export type Scope = "micro" | "small" | "medium" | "large";
 
 export interface StatusMeta {
   key: Status;
   label: string;
   color: string;
-  /** shown on the board? (closed states live in the collapsed tray) */
-  group: "triage" | "board" | "closed";
+  /** board = live kanban column · done = terminal success · closed = the collapsed tray */
+  group: "triage" | "board" | "done" | "closed";
 }
 
 export const STATUS_META: Record<Status, StatusMeta> = {
   sourced: { key: "sourced", label: "Sourced", color: "#8a8fa3", group: "triage" },
-  to_apply: { key: "to_apply", label: "To bid", color: "#9b8cff", group: "board" },
-  applied: { key: "applied", label: "Proposal sent", color: "#6b7a99", group: "board" },
-  screening: { key: "screening", label: "In discussion", color: "#fbb03b", group: "board" },
-  interview: { key: "interview", label: "Shortlisted", color: "#17c08a", group: "board" },
-  offer: { key: "offer", label: "Won", color: "#f4c430", group: "board" },
-  rejected: { key: "rejected", label: "Lost", color: "#fb5473", group: "closed" },
+  to_bid: { key: "to_bid", label: "To bid", color: "#9b8cff", group: "board" },
+  proposal_sent: { key: "proposal_sent", label: "Proposal sent", color: "#6b7a99", group: "board" },
+  in_discussion: { key: "in_discussion", label: "In discussion", color: "#fbb03b", group: "board" },
+  won: { key: "won", label: "Won", color: "#17c08a", group: "board" },
+  in_progress: { key: "in_progress", label: "In progress", color: "#5b8def", group: "board" },
+  delivered: { key: "delivered", label: "Delivered", color: "#f4c430", group: "done" },
+  paid: { key: "paid", label: "Paid", color: "#17c08a", group: "done" },
+  lost: { key: "lost", label: "Lost", color: "#fb5473", group: "closed" },
   withdrawn: { key: "withdrawn", label: "Withdrawn", color: "#5b616b", group: "closed" },
-  expired_missed: { key: "expired_missed", label: "Ghosted", color: "#ff5a52", group: "closed" },
+  ghosted: { key: "ghosted", label: "Ghosted", color: "#ff5a52", group: "closed" },
 };
 
-/** The five live board columns, left → right. */
+/** The five live board columns, left → right (§3b). */
 export const BOARD_COLUMNS: Status[] = [
-  "to_apply",
-  "applied",
-  "screening",
-  "interview",
-  "offer",
+  "to_bid",
+  "proposal_sent",
+  "in_discussion",
+  "won",
+  "in_progress",
 ];
 
-export const CLOSED_STATUSES: Status[] = ["rejected", "withdrawn", "expired_missed"];
+export const CLOSED_STATUSES: Status[] = ["lost", "withdrawn", "ghosted"];
 
-/** Live-pipeline gigs (used for the "Active gigs" tile). */
+/** Terminal success — off the live board, counted as wins + earnings. */
+export const DONE_STATUSES: Status[] = ["delivered", "paid"];
+
+/** Still-moving pipeline (the "Active gigs" tile). */
 export const ACTIVE_STATUSES: Status[] = [
-  "to_apply",
-  "applied",
-  "screening",
-  "interview",
-  "offer",
+  "to_bid",
+  "proposal_sent",
+  "in_discussion",
+  "won",
+  "in_progress",
 ];
 
-/** Statuses that represent a real submitted proposal (denominator for rates). */
-export const APPLIED_FUNNEL: Status[] = [
-  "applied",
-  "screening",
-  "interview",
-  "offer",
+/** Statuses that represent a really-sent proposal (denominator for every rate). */
+export const SENT_FUNNEL: Status[] = [
+  "proposal_sent",
+  "in_discussion",
+  "won",
+  "in_progress",
+  "delivered",
+  "paid",
 ];
+
+/** Won-or-beyond — the win-rate numerator and the earnings base. */
+export const WON_STATUSES: Status[] = ["won", "in_progress", "delivered", "paid"];
 
 export function statusMeta(status: string): StatusMeta {
-  return STATUS_META[status as Status] ?? STATUS_META.applied;
+  return STATUS_META[status as Status] ?? STATUS_META.proposal_sent;
 }
 
-export interface SourceMeta {
+export interface PlatformMeta {
   key: string;
   label: string;
 }
 
-/** Where a gig came from — freelance channels. */
-export const SOURCES: SourceMeta[] = [
+/** Where a gig came from — freelance channels (§3a). */
+export const PLATFORMS: PlatformMeta[] = [
   { key: "upwork", label: "Upwork" },
   { key: "contra", label: "Contra" },
   { key: "fiverr", label: "Fiverr" },
@@ -98,25 +109,67 @@ export const SOURCES: SourceMeta[] = [
   { key: "scraper", label: "Gigos scout" },
 ];
 
-export function sourceLabel(key: string | null | undefined): string {
+export function platformLabel(key: string | null | undefined): string {
   if (!key) return "—";
-  return SOURCES.find((s) => s.key === key)?.label ?? key;
+  return PLATFORMS.find((s) => s.key === key)?.label ?? key;
 }
 
 /**
- * Budget fit against your target rate. Engine keys (none/bonus/de_en/native/
- * unknown) are retained so the sync + analytics grouping keeps working; the
- * labels + tones are freelance-facing (In range / Below range / Unknown).
+ * Budget fit of the gig against your target rate (§3a). `tone` groups the
+ * chips + the board's "In budget" filter — keep tones in sync with job-board.
  */
-export const GERMAN_REQ_META: Record<GermanReq, { label: string; color: string; tone: string }> = {
-  none: { label: "In budget", color: "#17c08a", tone: "In range" },
-  bonus: { label: "Flexible budget", color: "#8a8fa3", tone: "In range" },
-  de_en: { label: "Tight budget", color: "#fbb03b", tone: "Below range" },
-  native: { label: "Below rate", color: "#fb5473", tone: "Below range" },
+export const BUDGET_FIT_META: Record<BudgetFit, { label: string; color: string; tone: string }> = {
+  in_range: { label: "In range", color: "#17c08a", tone: "In range" },
+  above: { label: "Above range", color: "#f4c430", tone: "In range" },
+  below: { label: "Below range", color: "#fb5473", tone: "Below range" },
   unknown: { label: "Budget unclear", color: "#666b7d", tone: "Unknown" },
 };
 
-/** §4: derive band from score when null — >=75 strong / >=50 stretch / <50 skip. */
+export const BUDGET_FITS: BudgetFit[] = ["below", "in_range", "above", "unknown"];
+
+export const RATE_TYPES: RateType[] = ["fixed", "hourly", "milestone"];
+export const RATE_TYPE_META: Record<RateType, { label: string }> = {
+  fixed: { label: "Fixed price" },
+  hourly: { label: "Hourly" },
+  milestone: { label: "Milestones" },
+};
+
+export const ENGAGEMENTS: Engagement[] = ["one_off", "retainer", "part_time", "contract"];
+export const ENGAGEMENT_META: Record<Engagement, { label: string }> = {
+  one_off: { label: "One-off" },
+  retainer: { label: "Retainer" },
+  part_time: { label: "Part-time" },
+  contract: { label: "Contract" },
+};
+
+export const SCOPES: Scope[] = ["micro", "small", "medium", "large"];
+export const SCOPE_META: Record<Scope, { label: string }> = {
+  micro: { label: "Micro" },
+  small: { label: "Small" },
+  medium: { label: "Medium" },
+  large: { label: "Large" },
+};
+
+/** §6 deterministic loss & ghost buckets (stored in gigs.closedReason). */
+export const LOSS_REASONS = [
+  "price",
+  "scope_mismatch",
+  "timing",
+  "chose_other",
+  "ghosted",
+  "withdrawn",
+] as const;
+export type LossReason = (typeof LOSS_REASONS)[number];
+export const LOSS_REASON_META: Record<LossReason, { label: string }> = {
+  price: { label: "Price" },
+  scope_mismatch: { label: "Scope mismatch" },
+  timing: { label: "Timing" },
+  chose_other: { label: "Chose someone else" },
+  ghosted: { label: "Ghosted" },
+  withdrawn: { label: "Withdrawn" },
+};
+
+/** Derive band from score when null — >=75 strong / >=50 stretch / <50 skip. */
 export function deriveFitBand(score: number | null | undefined): FitBand | null {
   if (score == null) return null;
   if (score >= 75) return "strong";
@@ -138,14 +191,11 @@ export function fitBandFor(
   return deriveFitBand(score);
 }
 
-export const WORK_MODES: WorkMode[] = ["remote", "hybrid", "onsite"];
-export const SENIORITY = ["intern", "early", "mid", "senior"] as const;
-
 /**
  * Gig-type buckets for the "where do I actually win work" analysis. Order
  * matters: specialised buckets match before the broad ones.
  */
-export const ROLE_BUCKETS: { key: string; label: string; match: RegExp }[] = [
+export const GIG_BUCKETS: { key: string; label: string; match: RegExp }[] = [
   { key: "web", label: "Web / app build", match: /website|web ?app|shopify|webflow|next\.?js|react|frontend|full[- ]?stack/i },
   { key: "design", label: "Design / brand", match: /design|brand|logo|ui\b|ux\b|figma|identity/i },
   { key: "content", label: "Content / SEO", match: /content|copywrit|seo\b|blog|newsletter|article/i },
@@ -153,8 +203,8 @@ export const ROLE_BUCKETS: { key: string; label: string; match: RegExp }[] = [
   { key: "consult", label: "Consulting / audit", match: /consult|audit|strategy|advisor|coaching/i },
 ];
 
-export function roleBucket(title: string): { key: string; label: string } {
-  for (const b of ROLE_BUCKETS) if (b.match.test(title)) return { key: b.key, label: b.label };
+export function gigBucket(title: string): { key: string; label: string } {
+  for (const b of GIG_BUCKETS) if (b.match.test(title)) return { key: b.key, label: b.label };
   return { key: "other", label: "Other" };
 }
 
@@ -207,7 +257,7 @@ export const SEARCH_QUERIES: string[] = [
 /**
  * Tiered scoring prompt for the scraper's LLM pass. Gates first, rubric second;
  * output = one JSON object per gig matching the scoutGigs shape importScoutGigs()
- * expects (keys unchanged: source/title/company/url/score/reason/language).
+ * expects (platform/title/client/url/score/reason/budget).
  */
 export const SCOUT_SCORING_PROMPT = `You score one freelance gig / project brief for Pranav Patil — an independent full-stack + automation builder (Next.js, React, Shopify/Webflow, AI agents & LLM pipelines, ops automation). Target rate ~$60–90/hr or fixed equivalents; prefers remote, async, scoped project work; avoids spec work, contests, and race-to-the-bottom bidding.
 
@@ -223,4 +273,4 @@ RUBRIC (gates passed → score 40..100):
 − vague scope, weak budget, or heavy-competition marketplace churn: score ≤ 30
 
 OUTPUT — exactly one JSON object, no prose:
-{"source":"<board key>","title":"<gig title>","company":"<client / poster>","url":"<canonical brief url>","score":<0-100 integer>,"reason":"<one sentence: strongest fit signal or the failed gate>","language":"none|bonus|de_en|native"}`;
+{"platform":"<board key>","title":"<gig title>","client":"<client / poster>","url":"<canonical brief url>","score":<0-100 integer>,"reason":"<one sentence: strongest fit signal or the failed gate>","budget":"below|in_range|above|unknown"}`;

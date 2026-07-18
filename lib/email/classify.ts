@@ -13,7 +13,7 @@ export interface ClassifyOutcome {
  * §5 hybrid pipeline. Noise resolves free; every other email goes through the
  * Haiku batch (entities + category); ambiguous ones escalate to Sonnet.
  * A fired category RULE always wins over the LLM's category — the rules are
- * the high-precision layer — but entity extraction (company/role) and
+ * the high-precision layer — but entity extraction (client/role) and
  * evidence come from the LLM when the rule couldn't provide them.
  */
 export async function classifyEmails(

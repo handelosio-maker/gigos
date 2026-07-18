@@ -22,10 +22,10 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   FIT_BAND_META,
-  GERMAN_REQ_META,
+  BUDGET_FIT_META,
   deriveFitBand,
-  sourceLabel,
-  type GermanReq,
+  platformLabel,
+  type BudgetFit,
 } from "@/lib/constants";
 import { applyToScoutJob } from "@/lib/actions";
 import { dismissScoutJob, importScoutJobs, restoreScoutJob } from "@/lib/import";
@@ -35,7 +35,7 @@ import { StatusBadge } from "@/components/chips";
 import type { ScoutJobWithOutcome } from "@/lib/queries";
 import type { Recommendation } from "@/lib/reco/score";
 
-type ScoutJob = ScoutJobWithOutcome;
+type ScoutGig = ScoutJobWithOutcome;
 type Tab = "new" | "dismissed" | "promoted";
 
 const TABS: { key: Tab; label: string }[] = [
@@ -57,7 +57,7 @@ function isTypingTarget(el: EventTarget | null): boolean {
 }
 
 function lang(flag: string | null | undefined) {
-  return GERMAN_REQ_META[(flag ?? "unknown") as GermanReq] ?? GERMAN_REQ_META.unknown;
+  return BUDGET_FIT_META[(flag ?? "unknown") as BudgetFit] ?? BUDGET_FIT_META.unknown;
 }
 
 function bandFor(score: number | null | undefined) {
@@ -98,13 +98,13 @@ function JobRow({
   onSelect,
   innerRef,
 }: {
-  job: ScoutJob;
+  job: ScoutGig;
   active: boolean;
   onSelect: () => void;
   innerRef: (el: HTMLButtonElement | null) => void;
 }) {
   const band = bandFor(job.score);
-  const l = lang(job.languageFlag);
+  const l = lang(job.budgetFlag);
   return (
     <button
       ref={innerRef}
@@ -128,7 +128,7 @@ function JobRow({
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate text-[13.5px] font-semibold text-foreground">
-            {job.company ?? "—"}
+            {job.client ?? "—"}
           </span>
           <span
             className="ml-auto size-1.5 shrink-0 rounded-full"
@@ -138,7 +138,7 @@ function JobRow({
         </span>
         <span className="mt-0.5 block truncate text-[12.5px] text-ink-2">{job.title}</span>
         <span className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-3">
-          <span className="truncate">{sourceLabel(job.source)}</span>
+          <span className="truncate">{platformLabel(job.platform)}</span>
           <span aria-hidden>·</span>
           <span className="shrink-0">{job.firstSeen ? fmtRelative(job.firstSeen) : "—"}</span>
           {job.appStatus && (
@@ -153,15 +153,15 @@ function JobRow({
 /* ---- Job description (JOBDASH-006 §2) ----------------------------------
    Cached JD text renders in a pre-wrap panel with its own scroll; otherwise a
    Load button POSTs /api/scout-jd/[id] (fetch → cache → return). */
-function JdPanel({ job }: { job: ScoutJob }) {
+function JdPanel({ job }: { job: ScoutGig }) {
   const router = useRouter();
-  const [text, setText] = useState<string | null>(job.jdText ?? null);
+  const [text, setText] = useState<string | null>(job.briefText ?? null);
   const [loading, startLoad] = useTransition();
 
   // Selection changes reuse this mounted panel — track the row's cache.
   useEffect(() => {
-    setText(job.jdText ?? null);
-  }, [job.id, job.jdText]);
+    setText(job.briefText ?? null);
+  }, [job.id, job.briefText]);
 
   function load() {
     startLoad(async () => {
@@ -195,9 +195,9 @@ function JdPanel({ job }: { job: ScoutJob }) {
         <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3">
           <FileText className="size-3.5" />
           Brief
-          {text && job.jdFetchedAt && (
+          {text && job.briefFetchedAt && (
             <span className="font-normal normal-case tracking-normal">
-              · fetched {fmtRelative(job.jdFetchedAt)}
+              · fetched {fmtRelative(job.briefFetchedAt)}
             </span>
           )}
         </h3>
@@ -247,16 +247,16 @@ function JobDetail({
   onDismiss,
   onRestore,
 }: {
-  job: ScoutJob;
+  job: ScoutGig;
   tab: Tab;
   pending: boolean;
   reco?: Recommendation;
-  onApply: (job: ScoutJob) => void;
-  onDismiss: (job: ScoutJob) => void;
-  onRestore: (job: ScoutJob) => void;
+  onApply: (job: ScoutGig) => void;
+  onDismiss: (job: ScoutGig) => void;
+  onRestore: (job: ScoutGig) => void;
 }) {
   const band = bandFor(job.score);
-  const l = lang(job.languageFlag);
+  const l = lang(job.budgetFlag);
 
   return (
     <div className="flex max-h-[calc(100dvh-104px)] flex-col overflow-hidden rounded-2xl border border-hairline bg-card">
@@ -266,7 +266,7 @@ function JobDetail({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate text-[15px] font-semibold text-foreground">
-              {job.company ?? "—"}
+              {job.client ?? "—"}
             </span>
             <span
               className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
@@ -284,7 +284,7 @@ function JobDetail({
               <span className="text-ink-2">{l.label}</span>
             </span>
             <span aria-hidden>·</span>
-            <span>{sourceLabel(job.source)}</span>
+            <span>{platformLabel(job.platform)}</span>
             <span aria-hidden>·</span>
             <span>Spotted {job.firstSeen ? fmtRelative(job.firstSeen) : "—"}</span>
           </div>
@@ -339,17 +339,17 @@ function JobDetail({
         <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-hairline bg-hairline">
           <Cell label="Fit score" value={job.score != null ? `${job.score} / 100` : "—"} tone={band.color} />
           <Cell label="Language" value={l.label} tone={l.color} />
-          <Cell label="Source" value={sourceLabel(job.source)} />
+          <Cell label="Platform" value={platformLabel(job.platform)} />
           <Cell label="First seen" value={job.firstSeen ? fmtRelative(job.firstSeen) : "—"} />
         </dl>
 
-        {tab === "promoted" && job.promotedApplicationId && (
+        {tab === "promoted" && job.promotedGigId && (
           <div className="mt-4 flex flex-wrap items-center gap-2.5 rounded-xl border border-hairline bg-elevated/60 px-4 py-3 text-[12.5px] text-ink-2">
             {job.appStatus && <StatusBadge status={job.appStatus} size="sm" />}
             <span>
               This gig is on your board.{" "}
               <Link
-                href={`/a/${job.promotedApplicationId}`}
+                href={`/a/${job.promotedGigId}`}
                 className="font-medium text-accent-hi hover:underline"
               >
                 Open the gig →
@@ -408,9 +408,9 @@ function JobDetail({
 
         {tab === "promoted" && (
           <div className="flex items-center gap-2.5">
-            {job.promotedApplicationId && (
+            {job.promotedGigId && (
               <Link
-                href={`/a/${job.promotedApplicationId}`}
+                href={`/a/${job.promotedGigId}`}
                 className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] px-4 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35)] transition-[filter] hover:brightness-110"
               >
                 View on board <ArrowUpRight className="size-4" strokeWidth={2.5} />
@@ -455,7 +455,7 @@ export function JobBoard({
   counts,
   reco,
 }: {
-  jobs: ScoutJob[];
+  jobs: ScoutGig[];
   tab: Tab;
   counts: Record<Tab, number>;
   /** §5 — per-job similarity ranking; present only when the profile has data */
@@ -475,9 +475,9 @@ export function JobBoard({
     const min = FIT_FILTERS.find((f) => f.key === fit)?.min ?? 0;
     return jobs.filter((j) => {
       if (min > 0 && (j.score ?? -1) < min) return false;
-      if (englishOnly && lang(j.languageFlag).tone !== "In range") return false;
+      if (englishOnly && lang(j.budgetFlag).tone !== "In range") return false;
       if (q) {
-        const hay = `${j.company ?? ""} ${j.title ?? ""} ${j.reason ?? ""}`.toLowerCase();
+        const hay = `${j.client ?? ""} ${j.title ?? ""} ${j.reason ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -516,7 +516,7 @@ export function JobBoard({
     setSelectedId(next ? next.id : null);
   }
 
-  function apply(job: ScoutJob) {
+  function apply(job: ScoutGig) {
     // Open synchronously to keep the user-gesture (avoids popup blocking).
     if (job.url) window.open(job.url, "_blank", "noopener,noreferrer");
     advancePast(job.id);
@@ -525,8 +525,8 @@ export function JobBoard({
         const res = await applyToScoutJob(job.id);
         toast.success(
           res.reused
-            ? `${job.company ?? "Gig"} is already on your board — brief reopened`
-            : `Bid sent — ${job.company ?? "gig"} added to your board`,
+            ? `${job.client ?? "Gig"} is already on your board — brief reopened`
+            : `Bid sent — ${job.client ?? "gig"} added to your board`,
           { action: { label: "View", onClick: () => router.push(`/a/${res.id}`) } },
         );
         setMobileOpen(false);
@@ -537,7 +537,7 @@ export function JobBoard({
     });
   }
 
-  function dismiss(job: ScoutJob) {
+  function dismiss(job: ScoutGig) {
     advancePast(job.id);
     startTransition(async () => {
       try {
@@ -550,7 +550,7 @@ export function JobBoard({
     });
   }
 
-  function restore(job: ScoutJob) {
+  function restore(job: ScoutGig) {
     advancePast(job.id);
     startTransition(async () => {
       try {
@@ -754,7 +754,7 @@ export function JobBoard({
             >
               <ArrowLeft className="size-4" />
             </button>
-            <span className="truncate text-sm font-semibold text-foreground">{selected.company}</span>
+            <span className="truncate text-sm font-semibold text-foreground">{selected.client}</span>
           </div>
           <div className="min-h-0 flex-1 p-4">
             <JobDetail

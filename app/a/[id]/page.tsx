@@ -14,11 +14,11 @@ import { KitGenerator } from "@/components/detail/kit-card";
 import { KitGradeCard } from "@/components/detail/kit-grade";
 import type { KitGrade } from "@/lib/kit/grade-schema";
 import {
-  GERMAN_REQ_META,
-  SENIORITY,
-  SOURCES,
-  WORK_MODES,
-  type GermanReq,
+  BUDGET_FIT_META,
+  SCOPES,
+  PLATFORMS,
+  ENGAGEMENTS,
+  type BudgetFit,
 } from "@/lib/constants";
 import { fmtDateLong } from "@/lib/format";
 
@@ -54,27 +54,27 @@ export default async function ApplicationDetailPage({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {app.company}
+              {app.client}
             </h1>
             <FitChip score={app.fitScore} band={app.fitBand} showLabel />
-            {app.isKitReady && (
+            {app.isProposalReady && (
               <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-accent-hi">
                 PROPOSAL READY
               </span>
             )}
           </div>
-          <p className="mt-1 text-[15px] text-ink-2">{app.roleTitle}</p>
+          <p className="mt-1 text-[15px] text-ink-2">{app.gigTitle}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <SourceTag source={app.source} />
-            <GermanReqDot req={app.germanReq} withLabel />
+            <SourceTag source={app.platform} />
+            <GermanReqDot req={app.budgetFit} withLabel />
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
           <StatusChanger appId={app.id} status={app.status} />
-          {app.applyUrl && (
+          {app.proposalUrl && (
             <a
-              href={app.applyUrl}
+              href={app.proposalUrl}
               target="_blank"
               rel="noreferrer"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground"
@@ -82,9 +82,9 @@ export default async function ApplicationDetailPage({
               <ExternalLink className="size-3.5" /> Open gig
             </a>
           )}
-          {app.jdUrl && (
+          {app.briefUrl && (
             <a
-              href={app.jdUrl}
+              href={app.briefUrl}
               target="_blank"
               rel="noreferrer"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground"
@@ -115,20 +115,20 @@ export default async function ApplicationDetailPage({
                 appId={app.id}
                 field="source"
                 label="Source"
-                value={app.source}
-                options={SOURCES.map((s) => ({ value: s.key, label: s.label }))}
-                display={<SourceTag source={app.source} />}
+                value={app.platform}
+                options={PLATFORMS.map((s) => ({ value: s.key, label: s.label }))}
+                display={<SourceTag source={app.platform} />}
               />
               <InlineField
                 appId={app.id}
-                field="germanReq"
+                field="budgetFit"
                 label="Budget fit"
-                value={app.germanReq}
-                options={(Object.keys(GERMAN_REQ_META) as GermanReq[]).map((k) => ({
+                value={app.budgetFit}
+                options={(Object.keys(BUDGET_FIT_META) as BudgetFit[]).map((k) => ({
                   value: k,
-                  label: GERMAN_REQ_META[k].label,
+                  label: BUDGET_FIT_META[k].label,
                 }))}
-                display={<GermanReqDot req={app.germanReq} withLabel />}
+                display={<GermanReqDot req={app.budgetFit} withLabel />}
               />
               <InlineField
                 appId={app.id}
@@ -138,12 +138,12 @@ export default async function ApplicationDetailPage({
               />
               <InlineField
                 appId={app.id}
-                field="workMode"
+                field="engagement"
                 label="Work mode"
-                value={app.workMode ?? ""}
+                value={app.engagement ?? ""}
                 options={[
                   { value: "", label: "—" },
-                  ...WORK_MODES.map((m) => ({
+                  ...ENGAGEMENTS.map((m) => ({
                     value: m,
                     label: m[0].toUpperCase() + m.slice(1),
                   })),
@@ -151,12 +151,12 @@ export default async function ApplicationDetailPage({
               />
               <InlineField
                 appId={app.id}
-                field="seniority"
+                field="scope"
                 label="Seniority"
-                value={app.seniority ?? ""}
+                value={app.scope ?? ""}
                 options={[
                   { value: "", label: "—" },
-                  ...SENIORITY.map((s) => ({
+                  ...SCOPES.map((s) => ({
                     value: s,
                     label: s[0].toUpperCase() + s.slice(1),
                   })),
@@ -164,16 +164,16 @@ export default async function ApplicationDetailPage({
               />
               <InlineField
                 appId={app.id}
-                field="salaryRange"
+                field="budget"
                 label="Budget / rate"
-                value={app.salaryRange ?? ""}
+                value={app.budget ?? ""}
               />
               <div className="flex min-h-9 flex-col gap-0.5 py-1">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">
                   Proposal sent
                 </span>
                 <span className="tnum text-sm text-foreground">
-                  {fmtDateLong(app.appliedAt)}
+                  {fmtDateLong(app.proposalSentAt)}
                 </span>
               </div>
               <div className="flex min-h-9 flex-col gap-0.5 py-1">
@@ -199,15 +199,15 @@ export default async function ApplicationDetailPage({
               )}
               <InlineField
                 appId={app.id}
-                field="applyUrl"
+                field="proposalUrl"
                 label="Proposal URL"
-                value={app.applyUrl ?? ""}
+                value={app.proposalUrl ?? ""}
               />
               <InlineField
                 appId={app.id}
-                field="jdUrl"
+                field="briefUrl"
                 label="Brief URL"
-                value={app.jdUrl ?? ""}
+                value={app.briefUrl ?? ""}
               />
             </div>
           </section>
@@ -220,16 +220,16 @@ export default async function ApplicationDetailPage({
             <div className="grid grid-cols-2 gap-x-6">
               <InlineField
                 appId={app.id}
-                field="resumeVariant"
+                field="pitchVariant"
                 label="Pitch variant"
-                value={app.resumeVariant ?? ""}
+                value={app.pitchVariant ?? ""}
                 placeholder="e.g. build-focused"
               />
               <InlineField
                 appId={app.id}
-                field="coverPath"
+                field="proposalPdfPath"
                 label="Proposal PDF"
-                value={app.coverPath ?? ""}
+                value={app.proposalPdfPath ?? ""}
                 placeholder="proposals/…"
               />
             </div>
@@ -239,7 +239,7 @@ export default async function ApplicationDetailPage({
           {/* CV grade vs the live posting (JOBDASH-005 v1.1) */}
           <KitGradeCard
             appId={app.id}
-            grade={(app.kitGrade as KitGrade | null) ?? null}
+            grade={(app.proposalGrade as KitGrade | null) ?? null}
             hasKit={hasKit}
           />
 

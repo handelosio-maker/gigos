@@ -7,7 +7,7 @@ describe("companySimilarity", () => {
     expect(companySimilarity("Acme GmbH", "Acme")).toBe(1);
   });
 
-  it("returns a low score for unrelated company names", () => {
+  it("returns a low score for unrelated client names", () => {
     expect(companySimilarity("Zeta Corp", "Acme Inc")).toBeLessThan(0.65);
   });
 });
@@ -23,38 +23,38 @@ describe("roleSimilarity", () => {
 });
 
 describe("matchApplication", () => {
-  it("matches a single candidate at the exact company with high confidence", () => {
-    const apps = [makeApp({ id: "app-1", company: "Acme", roleTitle: "Engineer" })];
-    const result = matchApplication({ company: "Acme", role_title: null }, apps);
+  it("matches a single candidate at the exact client with high confidence", () => {
+    const apps = [makeApp({ id: "app-1", client: "Acme", gigTitle: "Engineer" })];
+    const result = matchApplication({ client: "Acme", gig_title: null }, apps);
     expect(result).not.toBeNull();
-    expect(result!.applicationId).toBe("app-1");
-    expect(result!.method).toBe("company");
+    expect(result!.gigId).toBe("app-1");
+    expect(result!.method).toBe("client");
     expect(result!.confidence).toBeGreaterThanOrEqual(0.8);
   });
 
-  it("disambiguates two applications at the same company by role", () => {
+  it("disambiguates two gigs at the same client by role", () => {
     const apps = [
-      makeApp({ id: "backend", company: "Acme", roleTitle: "Backend Engineer" }),
-      makeApp({ id: "frontend", company: "Acme", roleTitle: "Frontend Engineer" }),
+      makeApp({ id: "backend", client: "Acme", gigTitle: "Backend Engineer" }),
+      makeApp({ id: "frontend", client: "Acme", gigTitle: "Frontend Engineer" }),
     ];
     const result = matchApplication(
-      { company: "Acme", role_title: "Senior Backend Engineer (m/f/d)" },
+      { client: "Acme", gig_title: "Senior Backend Engineer (m/f/d)" },
       apps,
     );
     expect(result).not.toBeNull();
-    expect(result!.applicationId).toBe("backend");
-    expect(result!.method).toBe("company+role");
+    expect(result!.gigId).toBe("backend");
+    expect(result!.method).toBe("client+role");
   });
 
-  it("returns null when company similarity is below the matching threshold", () => {
-    const apps = [makeApp({ id: "app-1", company: "Acme Inc" })];
-    const result = matchApplication({ company: "Zeta Corp", role_title: null }, apps);
+  it("returns null when client similarity is below the matching threshold", () => {
+    const apps = [makeApp({ id: "app-1", client: "Acme Inc" })];
+    const result = matchApplication({ client: "Zeta Corp", gig_title: null }, apps);
     expect(result).toBeNull();
   });
 
-  it("returns null when the classification has no company at all", () => {
-    const apps = [makeApp({ id: "app-1", company: "Acme" })];
-    const result = matchApplication({ company: null, role_title: "Engineer" }, apps);
+  it("returns null when the classification has no client at all", () => {
+    const apps = [makeApp({ id: "app-1", client: "Acme" })];
+    const result = matchApplication({ client: null, gig_title: "Engineer" }, apps);
     expect(result).toBeNull();
   });
 });

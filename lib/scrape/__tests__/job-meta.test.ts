@@ -12,7 +12,7 @@ function ldPage(posting: Record<string, unknown>, extraHead = ""): string {
 }
 
 describe("parseJobMeta — JSON-LD JobPosting", () => {
-  it("extracts title, company, location, salary and description", () => {
+  it("extracts title, client, location, salary and description", () => {
     const html = ldPage({
       title: "Senior Product Manager",
       hiringOrganization: { "@type": "Organization", name: "Acme GmbH" },
@@ -38,7 +38,7 @@ describe("parseJobMeta — JSON-LD JobPosting", () => {
     });
     const m = parseJobMeta(html);
     expect(m.title).toBe("Senior Product Manager");
-    expect(m.company).toBe("Acme GmbH");
+    expect(m.client).toBe("Acme GmbH");
     expect(m.location).toBe("Berlin, DE");
     expect(m.salary).toBe("€55,000–€75,000 / year");
     expect(m.description).toContain("Own the roadmap");
@@ -53,7 +53,7 @@ describe("parseJobMeta — JSON-LD JobPosting", () => {
       baseSalary: { currency: "USD", value: { value: 90000, unitText: "YEAR" } },
     });
     const m = parseJobMeta(html);
-    expect(m.company).toBe("Tacto");
+    expect(m.client).toBe("Tacto");
     expect(m.salary).toBe("$90,000 / year");
   });
 
@@ -83,7 +83,7 @@ describe("parseJobMeta — JSON-LD JobPosting", () => {
       })}</script></head><body></body></html>`;
     const m = parseJobMeta(html);
     expect(m.title).toBe("Data Lead");
-    expect(m.company).toBe("Nord");
+    expect(m.client).toBe("Nord");
   });
 });
 
@@ -96,27 +96,27 @@ describe("parseJobMeta — OG / meta / title fallbacks", () => {
     </head><body></body></html>`;
     const m = parseJobMeta(html);
     expect(m.title).toBe("Chief of Staff");
-    expect(m.company).toBe("Northbeam");
+    expect(m.client).toBe("Northbeam");
     expect(m.description).toBe("Run the founder's office.");
     expect(m.via).toContain("opengraph");
   });
 
-  it("never lets an ATS brand pose as the company via og:site_name", () => {
+  it("never lets an ATS brand pose as the client via og:site_name", () => {
     const html = `<html><head>
       <meta property="og:title" content="Backend Engineer at Vela" />
       <meta property="og:site_name" content="Greenhouse" />
     </head><body></body></html>`;
     const m = parseJobMeta(html);
-    expect(m.company).toBe("Vela"); // parsed from title, not "Greenhouse"
+    expect(m.client).toBe("Vela"); // parsed from title, not "Greenhouse"
     expect(m.title).toBe("Backend Engineer");
   });
 
-  it("parses company out of a 'Role - Company | ATS' <title>", () => {
+  it("parses client out of a 'Role - Company | ATS' <title>", () => {
     const html =
       "<html><head><title>Growth Marketer - Kaddi | Lever</title></head><body></body></html>";
     const m = parseJobMeta(html);
     expect(m.title).toBe("Growth Marketer");
-    expect(m.company).toBe("Kaddi");
+    expect(m.client).toBe("Kaddi");
   });
 
   it("uses visible body text as a description of last resort", () => {

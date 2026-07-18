@@ -59,8 +59,8 @@ describe("extractHtmlDocument", () => {
 });
 
 describe("companySlug", () => {
-  it("slugs company names safely for filenames", () => {
+  it("slugs client names safely for filenames", () => {
     expect(companySlug("Weflow (Remote)")).toBe("Weflow-Remote");
-    expect(companySlug("  ")).toBe("company");
+    expect(companySlug("  ")).toBe("client");
   });
 });

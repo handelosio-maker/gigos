@@ -9,8 +9,8 @@ import {
   isBefore,
 } from "date-fns";
 import { getAllApplications } from "./queries";
-import { GERMAN_REQ_META, ROLE_BUCKETS, roleBucket, WEEKLY_GOAL, type GermanReq } from "./constants";
-import type { Application } from "./db/schema";
+import { BUDGET_FIT_META, GIG_BUCKETS, gigBucket, WEEKLY_GOAL, type BudgetFit } from "./constants";
+import type { Gig } from "./db/schema";
 
 /**
  * Analytics for /analytics — JOBDASH-001 §7, definitions implemented verbatim.
@@ -33,16 +33,16 @@ export interface AnalyticsData {
   funnel: { stage: string; count: number; pctOfApplied: number }[];
   velocity: { week: string; count: number; isCurrent: boolean }[];
   weeklyGoal: number;
-  fitOutcome: { outcome: Outcome; fit: number; company: string; role: string }[];
+  fitOutcome: { outcome: Outcome; fit: number; client: string; role: string }[];
   sources: {
-    source: string;
+    platform: string;
     sent: number;
     responseRate: number;
     interviewRate: number;
   }[];
   language: { group: string; sent: number; responseRate: number | null }[];
   roles: { bucket: string; sent: number; responseRate: number; rejections: number }[];
-  missed: { count: number; apps: { id: string; company: string; role: string; fit: number | null; kitWasReady: boolean }[] };
+  missed: { count: number; apps: { id: string; client: string; role: string; fit: number | null; kitWasReady: boolean }[] };
 }
 
 function median(values: number[]): number | null {
@@ -57,12 +57,12 @@ function pct(part: number, whole: number): number {
 }
 
 /** Did this application ever get a genuine human response? */
-function responded(a: Application): boolean {
+function responded(a: Gig): boolean {
   return !!a.firstResponseAt;
 }
 
 /** Did it reach interview or beyond? */
-function reachedInterview(a: Application): boolean {
+function reachedInterview(a: Gig): boolean {
   return a.status === "interview" || a.status === "offer" || a.closedReason === "hired" || a.closedReason === "offer_declined";
 }
 
@@ -71,11 +71,11 @@ function reachedInterview(a: Application): boolean {
  * 1 applied · 2 screening · 3 interview · 4 offer. Closed apps count the
  * deepest stage they hit (a response implies screening was reached).
  */
-function reachRank(a: Application): number {
+function reachRank(a: Gig): number {
   switch (a.status) {
     case "offer": return 4;
     case "interview": return 3;
-    case "screening": return 2;
+    case "in_discussion": return 2;
     case "applied": return responded(a) ? 2 : 1;
     default: {
       // closed — infer from history
@@ -85,7 +85,7 @@ function reachRank(a: Application): number {
   }
 }
 
-function outcomeOf(a: Application): Outcome {
+function outcomeOf(a: Gig): Outcome {
   if (reachedInterview(a)) return "interview";
   if (a.closedReason === "rejected") return "rejected";
   if (responded(a)) return "responded";
@@ -94,7 +94,7 @@ function outcomeOf(a: Application): Outcome {
 
 export async function computeAnalytics(now = new Date()): Promise<AnalyticsData> {
   const all = await getAllApplications();
-  const applied = all.filter((a) => a.appliedAt);
+  const applied = all.filter((a) => a.proposalSentAt);
 
   const respondedApps = applied.filter(responded);
   const interviewApps = applied.filter(reachedInterview);
@@ -102,11 +102,11 @@ export async function computeAnalytics(now = new Date()): Promise<AnalyticsData>
 
   // --- KPIs
   const ttrDays = respondedApps
-    .filter((a) => a.appliedAt && a.firstResponseAt)
-    .map((a) => differenceInCalendarDays(a.firstResponseAt!, a.appliedAt!));
+    .filter((a) => a.proposalSentAt && a.firstResponseAt)
+    .map((a) => differenceInCalendarDays(a.firstResponseAt!, a.proposalSentAt!));
   const ttrejDays = rejectedApps
-    .filter((a) => a.appliedAt && a.closedAt)
-    .map((a) => differenceInCalendarDays(a.closedAt!, a.appliedAt!));
+    .filter((a) => a.proposalSentAt && a.closedAt)
+    .map((a) => differenceInCalendarDays(a.closedAt!, a.proposalSentAt!));
 
   const kpi = {
     applied: applied.length,
@@ -130,8 +130,8 @@ export async function computeAnalytics(now = new Date()): Promise<AnalyticsData>
   const velocity: AnalyticsData["velocity"] = [];
   if (applied.length) {
     const first = applied.reduce(
-      (min, a) => (a.appliedAt! < min ? a.appliedAt! : min),
-      applied[0].appliedAt!,
+      (min, a) => (a.proposalSentAt! < min ? a.proposalSentAt! : min),
+      applied[0].proposalSentAt!,
     );
     let cursor = startOfISOWeek(first);
     const currentWeekStart = startOfISOWeek(now);
@@ -139,7 +139,7 @@ export async function computeAnalytics(now = new Date()): Promise<AnalyticsData>
       const wk = cursor;
       const label = `W${getISOWeek(wk)}`;
       const count = applied.filter(
-        (a) => startOfISOWeek(a.appliedAt!).getTime() === wk.getTime(),
+        (a) => startOfISOWeek(a.proposalSentAt!).getTime() === wk.getTime(),
       ).length;
       velocity.push({
         week: label,
@@ -157,20 +157,20 @@ export async function computeAnalytics(now = new Date()): Promise<AnalyticsData>
     .map((a) => ({
       outcome: outcomeOf(a),
       fit: a.fitScore!,
-      company: a.company,
-      role: a.roleTitle,
+      client: a.client,
+      role: a.gigTitle,
     }));
 
   // --- Source performance
-  const bySource = new Map<string, Application[]>();
+  const bySource = new Map<string, Gig[]>();
   for (const a of applied) {
-    const list = bySource.get(a.source) ?? [];
+    const list = bySource.get(a.platform) ?? [];
     list.push(a);
-    bySource.set(a.source, list);
+    bySource.set(a.platform, list);
   }
   const sources = [...bySource.entries()]
-    .map(([source, apps]) => ({
-      source,
+    .map(([platform, apps]) => ({
+      platform,
       sent: apps.length,
       responseRate: pct(apps.filter(responded).length, apps.length),
       interviewRate: pct(apps.filter(reachedInterview).length, apps.length),
@@ -178,8 +178,8 @@ export async function computeAnalytics(now = new Date()): Promise<AnalyticsData>
     .sort((a, b) => b.sent - a.sent || b.responseRate - a.responseRate);
 
   // --- Language outcomes (english-first vs german-required)
-  const langGroup = (a: Application) =>
-    (GERMAN_REQ_META[(a.germanReq ?? "unknown") as GermanReq] ?? GERMAN_REQ_META.unknown).tone;
+  const langGroup = (a: Gig) =>
+    (BUDGET_FIT_META[(a.budgetFit ?? "unknown") as BudgetFit] ?? BUDGET_FIT_META.unknown).tone;
   const language = ["English-first", "German-required", "Unknown"]
     .map((group) => {
       const apps = applied.filter((a) => langGroup(a) === group);
@@ -192,10 +192,10 @@ export async function computeAnalytics(now = new Date()): Promise<AnalyticsData>
     .filter((g) => g.sent > 0 || g.group !== "Unknown");
 
   // --- Role-type outcomes (the Engineer/specialised pattern)
-  const buckets = [...ROLE_BUCKETS.map((b) => b.label), "Other"];
+  const buckets = [...GIG_BUCKETS.map((b) => b.label), "Other"];
   const roles = buckets
     .map((label) => {
-      const apps = applied.filter((a) => roleBucket(a.roleTitle).label === label);
+      const apps = applied.filter((a) => gigBucket(a.gigTitle).label === label);
       return {
         bucket: label,
         sent: apps.length,
@@ -207,15 +207,15 @@ export async function computeAnalytics(now = new Date()): Promise<AnalyticsData>
     .sort((a, b) => b.responseRate - a.responseRate || b.sent - a.sent);
 
   // --- MISSED (the Moss lesson)
-  const missedApps = all.filter((a) => a.status === "expired_missed");
+  const missedApps = all.filter((a) => a.status === "ghosted");
   const missed = {
     count: missedApps.length,
     apps: missedApps.map((a) => ({
       id: a.id,
-      company: a.company,
-      role: a.roleTitle,
+      client: a.client,
+      role: a.gigTitle,
       fit: a.fitScore,
-      kitWasReady: a.isKitReady,
+      kitWasReady: a.isProposalReady,
     })),
   };
 

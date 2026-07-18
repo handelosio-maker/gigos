@@ -8,3 +8,4 @@ gigos.db*
 # generated application kits (local documents)
 kits/
 tsconfig.tsbuildinfo
+scoutdash.db*

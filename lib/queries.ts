@@ -1,10 +1,10 @@
 import "server-only";
 import { and, count, desc, eq, getTableColumns, gte, inArray, ne, sql } from "drizzle-orm";
 import { db } from "./db";
-import { activities, applications, emailEvents, proposals, scoutJobs, syncState } from "./db/schema";
-import { ACTIVE_STATUSES, BOARD_COLUMNS, CLOSED_STATUSES } from "./constants";
+import { activities, gigs, emailEvents, proposals, scoutGigs, syncState } from "./db/schema";
+import { ACTIVE_STATUSES, BOARD_COLUMNS, CLOSED_STATUSES, DONE_STATUSES } from "./constants";
 import { buildActionQueue } from "./action-queue";
-import type { Activity, Application, Proposal, ScoutJob } from "./db/schema";
+import type { Activity, Gig, Proposal, ScoutGig } from "./db/schema";
 import type { NavCounts } from "@/components/app-shell";
 
 function scalar(row: { n: number } | undefined): number {
@@ -16,13 +16,13 @@ export async function getNavCounts(): Promise<NavCounts> {
   const [activeRow, triageRow, apps, pendingRow] = await Promise.all([
     db
       .select({ n: count() })
-      .from(applications)
-      .where(inArray(applications.status, ACTIVE_STATUSES))
+      .from(gigs)
+      .where(inArray(gigs.status, ACTIVE_STATUSES))
       .get(),
     db
       .select({ n: count() })
-      .from(scoutJobs)
-      .where(eq(scoutJobs.status, "new"))
+      .from(scoutGigs)
+      .where(eq(scoutGigs.status, "new"))
       .get(),
     getAllApplications(),
     db
@@ -40,16 +40,16 @@ export async function getNavCounts(): Promise<NavCounts> {
   };
 }
 
-/** All applications, most-recently-active first. */
-export async function getAllApplications(): Promise<Application[]> {
-  return db.select().from(applications).orderBy(desc(applications.lastActivityAt)).all();
+/** All gigs, most-recently-active first. */
+export async function getAllApplications(): Promise<Gig[]> {
+  return db.select().from(gigs).orderBy(desc(gigs.lastActivityAt)).all();
 }
 
-export async function getApplicationById(id: string): Promise<Application | undefined> {
-  return db.select().from(applications).where(eq(applications.id, id)).get();
+export async function getApplicationById(id: string): Promise<Gig | undefined> {
+  return db.select().from(gigs).where(eq(gigs.id, id)).get();
 }
 
-export interface BoardApplication extends Application {
+export interface BoardApplication extends Gig {
   /** When the card entered its current stage (latest status_change, else applied/created). */
   stageEnteredAt: Date | null;
 }
@@ -58,46 +58,46 @@ export interface BoardApplication extends Application {
 export async function getBoardApplications(): Promise<BoardApplication[]> {
   const apps = await db
     .select()
-    .from(applications)
-    .where(inArray(applications.status, [...BOARD_COLUMNS, ...CLOSED_STATUSES]))
-    .orderBy(desc(applications.lastActivityAt))
+    .from(gigs)
+    .where(inArray(gigs.status, [...BOARD_COLUMNS, ...DONE_STATUSES, ...CLOSED_STATUSES]))
+    .orderBy(desc(gigs.lastActivityAt))
     .all();
 
   const stageRows = await db
     .select({
-      appId: activities.applicationId,
+      appId: activities.gigId,
       at: sql<number>`max(${activities.occurredAt})`,
     })
     .from(activities)
     .where(eq(activities.type, "status_change"))
-    .groupBy(activities.applicationId)
+    .groupBy(activities.gigId)
     .all();
 
   const stageMap = new Map(stageRows.map((r) => [r.appId, r.at]));
 
   return apps.map((a) => {
     const sec = stageMap.get(a.id);
-    const stageEnteredAt = sec ? new Date(sec * 1000) : (a.appliedAt ?? a.createdAt);
+    const stageEnteredAt = sec ? new Date(sec * 1000) : (a.proposalSentAt ?? a.createdAt);
     return { ...a, stageEnteredAt };
   });
 }
 
 /** Timeline for one application, newest first. */
-export async function getActivitiesForApplication(applicationId: string): Promise<Activity[]> {
+export async function getActivitiesForApplication(gigId: string): Promise<Activity[]> {
   return db
     .select()
     .from(activities)
-    .where(eq(activities.applicationId, applicationId))
+    .where(eq(activities.gigId, gigId))
     .orderBy(desc(activities.occurredAt))
     .all();
 }
 
 export interface RecentActivity extends Activity {
-  company: string;
-  applicationId: string;
+  client: string;
+  gigId: string;
 }
 
-export type ScoutJobWithOutcome = ScoutJob & {
+export type ScoutJobWithOutcome = ScoutGig & {
   /** linked application's live status (promoted rows), else null — JOBDASH-006 §3 */
   appStatus: string | null;
 };
@@ -108,11 +108,11 @@ export async function getScoutJobs(
   status: "new" | "dismissed" | "promoted",
 ): Promise<ScoutJobWithOutcome[]> {
   return db
-    .select({ ...getTableColumns(scoutJobs), appStatus: applications.status })
-    .from(scoutJobs)
-    .leftJoin(applications, eq(applications.id, scoutJobs.promotedApplicationId))
-    .where(eq(scoutJobs.status, status))
-    .orderBy(desc(scoutJobs.score))
+    .select({ ...getTableColumns(scoutGigs), appStatus: gigs.status })
+    .from(scoutGigs)
+    .leftJoin(gigs, eq(gigs.id, scoutGigs.promotedGigId))
+    .where(eq(scoutGigs.status, status))
+    .orderBy(desc(scoutGigs.score))
     .all();
 }
 
@@ -121,16 +121,16 @@ export async function getRecentActivities(limit = 8): Promise<RecentActivity[]> 
   return db
     .select({
       id: activities.id,
-      applicationId: activities.applicationId,
+      gigId: activities.gigId,
       type: activities.type,
       title: activities.title,
       body: activities.body,
       occurredAt: activities.occurredAt,
       source: activities.source,
-      company: applications.company,
+      client: gigs.client,
     })
     .from(activities)
-    .innerJoin(applications, eq(applications.id, activities.applicationId))
+    .innerJoin(gigs, eq(gigs.id, activities.gigId))
     .orderBy(desc(activities.occurredAt))
     .limit(limit)
     .all();
@@ -148,8 +148,8 @@ export interface PendingProposal {
     snippet: string | null;
     receivedAt: Date;
   };
-  /** company of the matched application, when the proposal targets one */
-  company: string | null;
+  /** client of the matched application, when the proposal targets one */
+  client: string | null;
 }
 
 /** Pending proposals with their source email, newest email first. */
@@ -163,11 +163,11 @@ export async function getPendingProposals(): Promise<PendingProposal[]> {
         snippet: emailEvents.snippet,
         receivedAt: emailEvents.receivedAt,
       },
-      company: applications.company,
+      client: gigs.client,
     })
     .from(proposals)
     .innerJoin(emailEvents, eq(proposals.sourceEmailEventId, emailEvents.id))
-    .leftJoin(applications, eq(applications.id, proposals.applicationId))
+    .leftJoin(gigs, eq(gigs.id, proposals.gigId))
     .where(eq(proposals.status, "pending"))
     .orderBy(desc(emailEvents.receivedAt))
     .all();

@@ -1,29 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { buildAffinityProfile, titleTokens } from "../reco/profile";
 import { RECO_WEIGHTS, scoreScoutJob } from "../reco/score";
-import type { Application } from "../db/schema";
+import type { Gig } from "../db/schema";
 
 /** Minimal app factory — only fields the profile reads. */
-function app(over: Partial<Application>): Application {
+function app(over: Partial<Gig>): Gig {
   return {
     id: Math.random().toString(36).slice(2),
-    company: "Co",
-    roleTitle: "Operations Associate",
-    source: "scraper",
+    client: "Co",
+    gigTitle: "Operations Associate",
+    platform: "scraper",
     fitScore: 80,
-    germanReq: "none",
-    status: "applied",
+    budgetFit: "none",
+    status: "proposal_sent",
     ...over,
-  } as Application;
+  } as Gig;
 }
 
 /** Golden pipeline: 3 web-build + 1 design active, 1 closed (ignored). */
 const PIPELINE = [
-  app({ roleTitle: "Shopify website store", fitScore: 85, source: "ashby" }),
-  app({ roleTitle: "Webflow website store", fitScore: 78 }),
-  app({ roleTitle: "Next.js website build", fitScore: 72, germanReq: "bonus" }),
-  app({ roleTitle: "Brand identity design", fitScore: 90, status: "interview" }),
-  app({ roleTitle: "Marketing one-pager", status: "rejected" }), // not ACTIVE → excluded
+  app({ gigTitle: "Shopify website store", fitScore: 85, platform: "upwork" }),
+  app({ gigTitle: "Webflow website store", fitScore: 78 }),
+  app({ gigTitle: "Next.js website build", fitScore: 72, budgetFit: "bonus" }),
+  app({ gigTitle: "Brand identity design", fitScore: 90, status: "in_discussion" }),
+  app({ gigTitle: "Marketing one-pager", status: "lost" }), // not ACTIVE → excluded
 ];
 
 describe("titleTokens", () => {
@@ -69,7 +69,7 @@ describe("scoreScoutJob (golden)", () => {
 
   it("top-lane English job with shared keywords scores high with a full why-line", () => {
     const rec = scoreScoutJob(
-      { title: "Shopify website store redesign", languageFlag: "none", source: "ashby", score: 82 },
+      { title: "Shopify website store redesign", budgetFlag: "none", platform: "upwork", score: 82 },
       p,
     );
     // bucket web = max weight → 40 · keywords 2/3 of 25 ≈ 16.67 · language 20 · fit 12.3
@@ -81,14 +81,14 @@ describe("scoreScoutJob (golden)", () => {
   });
 
   it("German-mandatory kills the language points", () => {
-    const en = scoreScoutJob({ title: "Website revamp", languageFlag: "none", source: null, score: 80 }, p);
-    const de = scoreScoutJob({ title: "Website revamp", languageFlag: "native", source: null, score: 80 }, p);
+    const en = scoreScoutJob({ title: "Website revamp", budgetFlag: "none", platform: null, score: 80 }, p);
+    const de = scoreScoutJob({ title: "Website revamp", budgetFlag: "native", platform: null, score: 80 }, p);
     expect(en.score - de.score).toBe(RECO_WEIGHTS.language);
   });
 
   it("unseen bucket scores low and says so", () => {
     const rec = scoreScoutJob(
-      { title: "SEO blog content", languageFlag: "unknown", source: null, score: null },
+      { title: "SEO blog content", budgetFlag: "unknown", platform: null, score: null },
       p,
     );
     // bucket 0 · keywords 0 · language 10 · fit from medianFit 82 → 12.3 → 22
@@ -98,7 +98,7 @@ describe("scoreScoutJob (golden)", () => {
 
   it("§4 high-reject buckets come back excluded, ranked-last wording", () => {
     const rec = scoreScoutJob(
-      { title: "Shopify website store redesign", languageFlag: "none", source: null, score: 82 },
+      { title: "Shopify website store redesign", budgetFlag: "none", platform: null, score: 82 },
       p,
       ["web"],
     );
@@ -109,7 +109,7 @@ describe("scoreScoutJob (golden)", () => {
   it("empty profile (no buckets, no median) never divides by zero and falls back fit to 50", () => {
     const empty = buildAffinityProfile([]);
     const rec = scoreScoutJob(
-      { title: "Shopify website store", languageFlag: "none", source: null, score: null },
+      { title: "Shopify website store", budgetFlag: "none", platform: null, score: null },
       empty,
     );
     // bucket 0 (no buckets to match) · keywords 0 (none recurring) · language 20 · fit 50→7.5
@@ -120,12 +120,12 @@ describe("scoreScoutJob (golden)", () => {
 
   it("profile with buckets but zero scored apps (medianFit null) also falls fit back to 50", () => {
     const noFit = buildAffinityProfile([
-      app({ roleTitle: "Shopify store build", fitScore: null }),
-      app({ roleTitle: "Webflow store setup", fitScore: null }),
+      app({ gigTitle: "Shopify store build", fitScore: null }),
+      app({ gigTitle: "Webflow store setup", fitScore: null }),
     ]);
     expect(noFit.medianFit).toBeNull();
     const rec = scoreScoutJob(
-      { title: "Shopify store redesign", languageFlag: "none", source: null, score: null },
+      { title: "Shopify store redesign", budgetFlag: "none", platform: null, score: null },
       noFit,
     );
     // bucket web = max weight → 40 · keywords 1/3 of 25 ≈ 8.3 · language 20 · fit 50→7.5 = 75.8→76
@@ -137,7 +137,7 @@ describe("scoreScoutJob (golden)", () => {
 
   it("clamps out-of-range job.score into the fit component but shows the raw score in the why-line", () => {
     const over = scoreScoutJob(
-      { title: "SEO blog content", languageFlag: "unknown", source: null, score: 150 },
+      { title: "SEO blog content", budgetFlag: "unknown", platform: null, score: 150 },
       p,
     );
     // bucket 0 · keywords 0 · language 10 · fit clamped to 100 → 15 = 25
@@ -145,7 +145,7 @@ describe("scoreScoutJob (golden)", () => {
     expect(over.why).toBe("Matches fit 100"); // clamped for display too — no "fit 150"
 
     const under = scoreScoutJob(
-      { title: "SEO blog content", languageFlag: "none", source: null, score: -50 },
+      { title: "SEO blog content", budgetFlag: "none", platform: null, score: -50 },
       p,
     );
     // bucket 0 · keywords 0 · language 20 · fit clamped to 0 → 0 = 20; raw -50 < 75 so no fit clause

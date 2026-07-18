@@ -4,12 +4,19 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "./db";
-import { activities, applications, scoutJobs, type Application } from "./db/schema";
+import { activities, gigs, scoutGigs, type Gig } from "./db/schema";
 import { CLOSED_STATUSES, deriveFitBand, statusMeta, type Status } from "./constants";
-import type { ApplicationInput } from "./types";
+import type { GigInput } from "./types";
 
-const APPLIED_STATUSES = ["applied", "screening", "interview", "offer"];
-const RESPONSE_STATUSES = ["screening", "interview", "offer"];
+const SENT_STATUSES = ["proposal_sent", "in_discussion", "won", "in_progress", "delivered", "paid"];
+const RESPONSE_STATUSES = ["in_discussion", "won", "in_progress", "delivered", "paid"];
+const WON_STATUSES = ["won", "in_progress", "delivered", "paid"];
+/** Default §6 loss bucket when a card is closed without an explicit reason. */
+const DEFAULT_CLOSED_REASON: Record<string, string> = {
+  lost: "chose_other",
+  withdrawn: "withdrawn",
+  ghosted: "ghosted",
+};
 
 function revalidateAll() {
   // Invalidate the triage page specifically to ensure scout job list updates
@@ -20,22 +27,30 @@ function revalidateAll() {
 
 /**
  * Datetime side-effects of entering `toStatus`, given the existing row.
- * - first time it becomes a submitted application → stamp appliedAt
- * - first genuine forward reply (screening+) → stamp firstResponseAt
+ * - first time it becomes a really-sent proposal → stamp proposalSentAt
+ * - first genuine forward client reply (in_discussion+) → stamp firstResponseAt
+ * - won / delivered / paid → stamp wonAt / deliveredAt / paidAt (first time)
  * - entering a closed state → record reason + closedAt (preserve an earlier close)
  * - leaving a closed state → clear reason + closedAt
  */
 function transitionPatch(
   toStatus: string,
-  existing?: Pick<Application, "appliedAt" | "firstResponseAt" | "closedAt"> | null,
+  existing?: Pick<
+    Gig,
+    "proposalSentAt" | "firstResponseAt" | "wonAt" | "deliveredAt" | "paidAt" | "closedAt" | "closedReason"
+  > | null,
 ) {
   const now = new Date();
-  const patch: Partial<Application> = {};
-  if (APPLIED_STATUSES.includes(toStatus) && !existing?.appliedAt) patch.appliedAt = now;
+  const patch: Partial<Gig> = {};
+  if (SENT_STATUSES.includes(toStatus) && !existing?.proposalSentAt) patch.proposalSentAt = now;
   if (RESPONSE_STATUSES.includes(toStatus) && !existing?.firstResponseAt)
     patch.firstResponseAt = now;
+  if (WON_STATUSES.includes(toStatus) && !existing?.wonAt) patch.wonAt = now;
+  if ((toStatus === "delivered" || toStatus === "paid") && !existing?.deliveredAt)
+    patch.deliveredAt = now;
+  if (toStatus === "paid" && !existing?.paidAt) patch.paidAt = now;
   if (CLOSED_STATUSES.includes(toStatus as Status)) {
-    patch.closedReason = toStatus;
+    patch.closedReason = existing?.closedReason ?? DEFAULT_CLOSED_REASON[toStatus] ?? toStatus;
     patch.closedAt = existing?.closedAt ?? now;
   } else {
     patch.closedReason = null;
@@ -55,7 +70,7 @@ async function logActivity(
     .insert(activities)
     .values({
       id: randomUUID(),
-      applicationId: appId,
+      gigId: appId,
       type,
       title,
       body: body ?? null,
@@ -65,40 +80,42 @@ async function logActivity(
     .run();
 }
 
-async function getRow(id: string): Promise<Application | undefined> {
-  return db.select().from(applications).where(eq(applications.id, id)).get();
+async function getRow(id: string): Promise<Gig | undefined> {
+  return db.select().from(gigs).where(eq(gigs.id, id)).get();
 }
 
-export async function createApplication(input: ApplicationInput): Promise<{ id: string }> {
-  const company = input.company?.trim();
-  const roleTitle = input.roleTitle?.trim();
-  if (!company || !roleTitle) throw new Error("Company and role are required.");
+export async function createApplication(input: GigInput): Promise<{ id: string }> {
+  const client = input.client?.trim();
+  const gigTitle = input.gigTitle?.trim();
+  if (!client || !gigTitle) throw new Error("Company and role are required.");
 
   const id = randomUUID();
   const now = new Date();
-  const status = input.status || "to_apply";
+  const status = input.status || "to_bid";
   const patch = transitionPatch(status, null);
 
   await db
-    .insert(applications)
+    .insert(gigs)
     .values({
       id,
-      company,
-      roleTitle,
-      source: input.source || "scraper",
+      client,
+      gigTitle,
+      platform: input.platform || "scraper",
       fitScore: input.fitScore ?? null,
       fitBand: deriveFitBand(input.fitScore),
-      germanReq: input.germanReq || "unknown",
+      budgetFit: input.budgetFit || "unknown",
       location: input.location || null,
-      workMode: input.workMode || null,
-      seniority: input.seniority || null,
-      salaryRange: input.salaryRange || null,
-      applyUrl: input.applyUrl || null,
-      jdUrl: input.jdUrl || null,
+      engagement: input.engagement || null,
+      scope: input.scope || null,
+      budget: input.budget || null,
+      rateType: input.rateType || null,
+      valueAmount: input.valueAmount ?? null,
+      proposalUrl: input.proposalUrl || null,
+      briefUrl: input.briefUrl || null,
       status,
-      isKitReady: !!input.isKitReady,
-      resumeVariant: input.resumeVariant || null,
-      coverPath: input.coverPath || null,
+      isProposalReady: !!input.isProposalReady,
+      pitchVariant: input.pitchVariant || null,
+      proposalPdfPath: input.proposalPdfPath || null,
       nextAction: input.nextAction || null,
       nextActionDue: input.nextActionDue ? new Date(input.nextActionDue) : null,
       notes: input.notes || null,
@@ -112,11 +129,11 @@ export async function createApplication(input: ApplicationInput): Promise<{ id: 
   await logActivity(id, "status_change", `Added to pipeline — ${statusMeta(status).label}`);
 
   // §8 — promotion: link the scout job and take it out of triage.
-  if (input.scoutJobId) {
+  if (input.scoutGigId) {
     await db
-      .update(scoutJobs)
-      .set({ status: "promoted", promotedApplicationId: id })
-      .where(eq(scoutJobs.id, input.scoutJobId))
+      .update(scoutGigs)
+      .set({ status: "promoted", promotedGigId: id })
+      .where(eq(scoutGigs.id, input.scoutGigId))
       .run();
     await logActivity(id, "note", "Promoted from Scout Inbox", "scraper");
   }
@@ -134,45 +151,45 @@ export async function createApplication(input: ApplicationInput): Promise<{ id: 
  * a sparse scrape can never make this throw.
  */
 export async function applyToScoutJob(
-  scoutJobId: string,
+  scoutGigId: string,
 ): Promise<{ id: string; url: string | null; reused: boolean }> {
-  const job = await db.select().from(scoutJobs).where(eq(scoutJobs.id, scoutJobId)).get();
+  const job = await db.select().from(scoutGigs).where(eq(scoutGigs.id, scoutGigId)).get();
   if (!job) throw new Error("That role is no longer available.");
 
-  if (job.status === "promoted" && job.promotedApplicationId) {
-    return { id: job.promotedApplicationId, url: job.url ?? null, reused: true };
+  if (job.status === "promoted" && job.promotedGigId) {
+    return { id: job.promotedGigId, url: job.url ?? null, reused: true };
   }
 
   // Atomically claim the scout job before creating the application. This
   // UPDATE only succeeds if the row is still not `promoted`, so a duplicate
   // apply (double-click / repeated keypress racing this same function) can
-  // never create two applications for one scout job — the loser re-reads
+  // never create two gigs for one scout job — the loser re-reads
   // and reuses whichever application the winner created.
   const claim = await db
-    .update(scoutJobs)
+    .update(scoutGigs)
     .set({ status: "promoted" })
-    .where(and(eq(scoutJobs.id, scoutJobId), ne(scoutJobs.status, "promoted")))
+    .where(and(eq(scoutGigs.id, scoutGigId), ne(scoutGigs.status, "promoted")))
     .run();
   if (claim.rowsAffected === 0) {
-    const fresh = await db.select().from(scoutJobs).where(eq(scoutJobs.id, scoutJobId)).get();
-    if (fresh?.promotedApplicationId) {
-      return { id: fresh.promotedApplicationId, url: fresh.url ?? null, reused: true };
+    const fresh = await db.select().from(scoutGigs).where(eq(scoutGigs.id, scoutGigId)).get();
+    if (fresh?.promotedGigId) {
+      return { id: fresh.promotedGigId, url: fresh.url ?? null, reused: true };
     }
     throw new Error("That role was just applied to elsewhere — refresh and try again.");
   }
 
   const { id } = await createApplication({
-    company: job.company?.trim() || "Unknown company",
-    roleTitle: job.title?.trim() || "Untitled role",
-    source: job.source || "scraper",
-    status: "to_apply",
+    client: job.client?.trim() || "Unknown client",
+    gigTitle: job.title?.trim() || "Untitled role",
+    platform: job.platform || "scraper",
+    status: "to_bid",
     fitScore: job.score ?? null,
-    germanReq: job.languageFlag || "unknown",
-    applyUrl: job.url ?? null,
-    jdUrl: job.url ?? null, // kit generator's resolveJd reads this (JOBDASH-006 §2)
+    budgetFit: job.budgetFlag || "unknown",
+    proposalUrl: job.url ?? null,
+    briefUrl: job.url ?? null, // kit generator's resolveJd reads this (JOBDASH-006 §2)
     notes: job.reason ?? null,
-    isKitReady: false,
-    scoutJobId: job.id,
+    isProposalReady: false,
+    scoutGigId: job.id,
   });
   await logActivity(id, "note", "Apply clicked — posting opened", "scraper");
 
@@ -181,13 +198,13 @@ export async function applyToScoutJob(
 
 export async function updateApplication(
   id: string,
-  input: ApplicationInput,
+  input: GigInput,
 ): Promise<{ id: string }> {
   const existing = await getRow(id);
-  if (!existing) throw new Error("Application not found.");
-  const company = input.company?.trim();
-  const roleTitle = input.roleTitle?.trim();
-  if (!company || !roleTitle) throw new Error("Company and role are required.");
+  if (!existing) throw new Error("Gig not found.");
+  const client = input.client?.trim();
+  const gigTitle = input.gigTitle?.trim();
+  if (!client || !gigTitle) throw new Error("Company and role are required.");
 
   const now = new Date();
   const status = input.status || existing.status;
@@ -195,24 +212,26 @@ export async function updateApplication(
   const patch = statusChanged ? transitionPatch(status, existing) : {};
 
   await db
-    .update(applications)
+    .update(gigs)
     .set({
-      company,
-      roleTitle,
-      source: input.source || existing.source,
+      client,
+      gigTitle,
+      platform: input.platform || existing.platform,
       fitScore: input.fitScore ?? null,
       fitBand: deriveFitBand(input.fitScore),
-      germanReq: input.germanReq || "unknown",
+      budgetFit: input.budgetFit || "unknown",
       location: input.location || null,
-      workMode: input.workMode || null,
-      seniority: input.seniority || null,
-      salaryRange: input.salaryRange || null,
-      applyUrl: input.applyUrl || null,
-      jdUrl: input.jdUrl || null,
+      engagement: input.engagement || null,
+      scope: input.scope || null,
+      budget: input.budget || null,
+      rateType: input.rateType || null,
+      valueAmount: input.valueAmount ?? null,
+      proposalUrl: input.proposalUrl || null,
+      briefUrl: input.briefUrl || null,
       status,
-      isKitReady: !!input.isKitReady,
-      resumeVariant: input.resumeVariant || null,
-      coverPath: input.coverPath || null,
+      isProposalReady: !!input.isProposalReady,
+      pitchVariant: input.pitchVariant || null,
+      proposalPdfPath: input.proposalPdfPath || null,
       nextAction: input.nextAction || null,
       nextActionDue: input.nextActionDue ? new Date(input.nextActionDue) : null,
       notes: input.notes || null,
@@ -220,7 +239,7 @@ export async function updateApplication(
       updatedAt: now,
       ...patch,
     })
-    .where(eq(applications.id, id))
+    .where(eq(gigs.id, id))
     .run();
 
   if (statusChanged) await logActivity(id, "status_change", `Moved to ${statusMeta(status).label}`);
@@ -234,15 +253,15 @@ export async function moveApplication(
   toStatus: string,
 ): Promise<{ ok: true }> {
   const existing = await getRow(id);
-  if (!existing) throw new Error("Application not found.");
+  if (!existing) throw new Error("Gig not found.");
   if (existing.status === toStatus) return { ok: true };
 
   const now = new Date();
   const patch = transitionPatch(toStatus, existing);
   await db
-    .update(applications)
+    .update(gigs)
     .set({ status: toStatus, lastActivityAt: now, updatedAt: now, snoozedUntil: null, ...patch })
-    .where(eq(applications.id, id))
+    .where(eq(gigs.id, id))
     .run();
 
   await logActivity(id, "status_change", `Moved to ${statusMeta(toStatus).label}`);
@@ -251,30 +270,32 @@ export async function moveApplication(
 }
 
 export async function deleteApplication(id: string): Promise<{ ok: true }> {
-  await db.delete(applications).where(eq(applications.id, id)).run();
+  await db.delete(gigs).where(eq(gigs.id, id)).run();
   revalidateAll();
   return { ok: true };
 }
 
 /** Fields the detail page may inline-edit. */
 const PATCHABLE = [
-  "company",
-  "roleTitle",
-  "source",
+  "client",
+  "gigTitle",
+  "platform",
   "fitScore",
-  "germanReq",
+  "budgetFit",
   "location",
-  "workMode",
-  "seniority",
-  "salaryRange",
-  "applyUrl",
-  "jdUrl",
-  "resumeVariant",
-  "coverPath",
+  "engagement",
+  "scope",
+  "budget",
+  "rateType",
+  "valueAmount",
+  "proposalUrl",
+  "briefUrl",
+  "pitchVariant",
+  "proposalPdfPath",
   "nextAction",
   "nextActionDue",
   "notes",
-  "isKitReady",
+  "isProposalReady",
 ] as const;
 type PatchField = (typeof PATCHABLE)[number];
 
@@ -283,7 +304,7 @@ export async function patchApplication(
   patch: Partial<Record<PatchField, string | number | boolean | null>>,
 ): Promise<{ ok: true }> {
   const existing = await getRow(id);
-  if (!existing) throw new Error("Application not found.");
+  if (!existing) throw new Error("Gig not found.");
 
   const set: Record<string, unknown> = { updatedAt: new Date() };
   for (const [key, raw] of Object.entries(patch)) {
@@ -294,27 +315,27 @@ export async function patchApplication(
       set.fitBand = deriveFitBand(value as number | null);
     }
     if (key === "nextActionDue") value = value == null ? null : new Date(String(value));
-    if (key === "isKitReady") value = !!value;
+    if (key === "isProposalReady") value = !!value;
     set[key] = value;
   }
-  await db.update(applications).set(set).where(eq(applications.id, id)).run();
+  await db.update(gigs).set(set).where(eq(gigs.id, id)).run();
   revalidateAll();
   return { ok: true };
 }
 
 export async function addActivity(
-  applicationId: string,
+  gigId: string,
   input: { type: string; title: string; body?: string },
 ): Promise<{ ok: true }> {
-  const existing = await getRow(applicationId);
-  if (!existing) throw new Error("Application not found.");
+  const existing = await getRow(gigId);
+  if (!existing) throw new Error("Gig not found.");
   if (!input.title?.trim()) throw new Error("A title is required.");
 
-  await logActivity(applicationId, input.type || "note", input.title.trim(), "manual", input.body?.trim() || undefined);
+  await logActivity(gigId, input.type || "note", input.title.trim(), "manual", input.body?.trim() || undefined);
   await db
-    .update(applications)
+    .update(gigs)
     .set({ lastActivityAt: new Date(), updatedAt: new Date() })
-    .where(eq(applications.id, applicationId))
+    .where(eq(gigs.id, gigId))
     .run();
   revalidateAll();
   return { ok: true };
@@ -323,12 +344,12 @@ export async function addActivity(
 /** Action Queue: hide this application's cards until `days` from now. */
 export async function snoozeApplication(id: string, days = 3): Promise<{ ok: true }> {
   const existing = await getRow(id);
-  if (!existing) throw new Error("Application not found.");
+  if (!existing) throw new Error("Gig not found.");
   const until = new Date(Date.now() + days * 86_400_000);
   await db
-    .update(applications)
+    .update(gigs)
     .set({ snoozedUntil: until, updatedAt: new Date() })
-    .where(eq(applications.id, id))
+    .where(eq(gigs.id, id))
     .run();
   await logActivity(id, "reminder", `Snoozed for ${days} days`, "system");
   revalidateAll();
@@ -338,11 +359,11 @@ export async function snoozeApplication(id: string, days = 3): Promise<{ ok: tru
 /** Action Queue: record that a follow-up was sent (clears the overdue alert). */
 export async function logFollowUp(id: string): Promise<{ ok: true }> {
   const existing = await getRow(id);
-  if (!existing) throw new Error("Application not found.");
+  if (!existing) throw new Error("Gig not found.");
   const now = new Date();
   await logActivity(id, "follow_up", "Follow-up sent", "manual");
   await db
-    .update(applications)
+    .update(gigs)
     .set({
       lastActivityAt: now,
       updatedAt: now,
@@ -350,7 +371,7 @@ export async function logFollowUp(id: string): Promise<{ ok: true }> {
       nextActionDue: null,
       snoozedUntil: null,
     })
-    .where(eq(applications.id, id))
+    .where(eq(gigs.id, id))
     .run();
   revalidateAll();
   return { ok: true };
@@ -359,21 +380,21 @@ export async function logFollowUp(id: string): Promise<{ ok: true }> {
 /** Detail page: clear the next action once done. */
 export async function completeNextAction(id: string): Promise<{ ok: true }> {
   const existing = await getRow(id);
-  if (!existing) throw new Error("Application not found.");
+  if (!existing) throw new Error("Gig not found.");
   const now = new Date();
   if (existing.nextAction)
     await logActivity(id, "note", `Done: ${existing.nextAction}`, "manual");
   await db
-    .update(applications)
+    .update(gigs)
     .set({ nextAction: null, nextActionDue: null, lastActivityAt: now, updatedAt: now })
-    .where(eq(applications.id, id))
+    .where(eq(gigs.id, id))
     .run();
   revalidateAll();
   return { ok: true };
 }
 
 /** Load a row for the edit sheet (returns serializable Dates). */
-export async function loadApplication(id: string): Promise<Application | null> {
+export async function loadApplication(id: string): Promise<Gig | null> {
   return (await getRow(id)) ?? null;
 }
 

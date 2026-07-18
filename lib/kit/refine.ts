@@ -4,7 +4,7 @@ import { cp, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "../db";
-import { activities, applications } from "../db/schema";
+import { activities, gigs } from "../db/schema";
 import { generateKit, kitDir, type KitResult } from "./generate";
 import { persistGrade } from "./grade";
 
@@ -106,15 +106,15 @@ export async function generateKitToTarget(
   if (!reachedTarget && keptOverall != null) {
     const now = new Date();
     await db
-      .update(applications)
-      .set({ isKitReady: false, updatedAt: now })
-      .where(eq(applications.id, appId))
+      .update(gigs)
+      .set({ isProposalReady: false, updatedAt: now })
+      .where(eq(gigs.id, appId))
       .run();
     await db
       .insert(activities)
       .values({
         id: randomUUID(),
-        applicationId: appId,
+        gigId: appId,
         type: "note",
         title: `Kit below the ${target} bar (${keptOverall}/100) — not marked ready`,
         body: kept.grade?.verdict ?? null,

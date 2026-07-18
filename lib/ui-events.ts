@@ -4,17 +4,17 @@
  * shortcuts dispatch. Keeps the shell decoupled from feature components.
  */
 
-export type NewApplicationPrefill = {
-  company?: string;
-  roleTitle?: string;
-  source?: string;
+export type NewGigPrefill = {
+  client?: string;
+  gigTitle?: string;
+  platform?: string;
   fitScore?: number;
-  germanReq?: string;
-  jdUrl?: string;
-  applyUrl?: string;
+  budgetFit?: string;
+  briefUrl?: string;
+  proposalUrl?: string;
   notes?: string;
   status?: string;
-  scoutJobId?: string;
+  scoutGigId?: string;
 };
 
 export const SCOUT_EVENTS = {
@@ -23,7 +23,7 @@ export const SCOUT_EVENTS = {
   openSearch: "scout:open-search",
 } as const;
 
-export function openNewApplication(prefill?: NewApplicationPrefill) {
+export function openNewApplication(prefill?: NewGigPrefill) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(
     new CustomEvent(SCOUT_EVENTS.newApplication, { detail: prefill ?? {} }),

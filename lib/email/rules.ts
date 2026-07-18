@@ -67,7 +67,7 @@ function base(
   evidence: string,
   sentiment: Classification["decision_sentiment"],
   sender: string,
-): Omit<Classification, "company" | "role_title"> {
+): Omit<Classification, "client" | "gig_title"> {
   return {
     is_job_related: category !== "other_not_relevant",
     category,
@@ -92,7 +92,7 @@ function evidenceFor(pattern: RegExp, text: string): string {
 
 /**
  * Returns a Classification when a rule resolves the email, else null (→ LLM).
- * company/role extraction is left to the LLM except for noise (never needed).
+ * client/role extraction is left to the LLM except for noise (never needed).
  */
 export function classifyByRules(email: RawEmail): Classification | null {
   const text = [email.subject, email.snippet, email.body ?? ""].join("\n");
@@ -102,8 +102,8 @@ export function classifyByRules(email: RawEmail): Classification | null {
     return {
       ...base("other_not_relevant", "", "neutral", email.sender),
       is_job_related: false,
-      company: null,
-      role_title: null,
+      client: null,
+      gig_title: null,
       rationale: "sender is on the hard noise-list",
     };
   }
@@ -113,29 +113,29 @@ export function classifyByRules(email: RawEmail): Classification | null {
     if (REJECTION.test(text)) {
       return {
         ...base("rejection", evidenceFor(REJECTION, text), "negative", email.sender),
-        company: null,
-        role_title: null,
+        client: null,
+        gig_title: null,
       };
     }
     if (INTERVIEW.test(text)) {
       return {
         ...base("interview_invite", evidenceFor(INTERVIEW, text), "positive", email.sender),
-        company: null,
-        role_title: null,
+        client: null,
+        gig_title: null,
       };
     }
     if (ASSESSMENT.test(text)) {
       return {
         ...base("assessment_task", evidenceFor(ASSESSMENT, text), "positive", email.sender),
-        company: null,
-        role_title: null,
+        client: null,
+        gig_title: null,
       };
     }
     if (OFFER.test(text)) {
       return {
         ...base("offer", evidenceFor(OFFER, text), "positive", email.sender),
-        company: null,
-        role_title: null,
+        client: null,
+        gig_title: null,
       };
     }
     if (CONFIRMATION.test(text) && !DECISION_UNDERWAY.test(text)) {
@@ -146,8 +146,8 @@ export function classifyByRules(email: RawEmail): Classification | null {
           "neutral",
           email.sender,
         ),
-        company: null,
-        role_title: null,
+        client: null,
+        gig_title: null,
       };
     }
   }

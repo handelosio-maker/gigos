@@ -17,7 +17,7 @@ import { VelocityChart } from "@/components/charts/velocity-chart";
 import { FitOutcomeChart } from "@/components/charts/fit-outcome-chart";
 import { RateBars } from "@/components/charts/rate-bars";
 import { SourceTable } from "@/components/charts/source-table";
-import { sourceLabel } from "@/lib/constants";
+import { platformLabel } from "@/lib/constants";
 import { FitChip } from "@/components/chips";
 
 const OUTCOME_LABEL: Record<string, string> = {
@@ -72,7 +72,7 @@ export default async function AnalyticsPage() {
                   href={`/a/${m.id}`}
                   className="text-[13px] font-medium text-foreground hover:text-accent-hi"
                 >
-                  {m.company}
+                  {m.client}
                 </Link>
                 <span className="truncate text-[12px] text-ink-3">{m.role}</span>
                 <span className="ml-auto flex shrink-0 items-center gap-2">
@@ -152,7 +152,7 @@ export default async function AnalyticsPage() {
           meaning="Does higher fit actually win for you? Each dot is one gig."
           table={{
             headers: ["Client", "Fit", "Outcome"],
-            rows: a.fitOutcome.map((p) => [p.company, p.fit, OUTCOME_LABEL[p.outcome]]),
+            rows: a.fitOutcome.map((p) => [p.client, p.fit, OUTCOME_LABEL[p.outcome]]),
           }}
         >
           <FitOutcomeChart data={a.fitOutcome} />
@@ -172,13 +172,13 @@ export default async function AnalyticsPage() {
         </ChartCard>
 
         <ChartCard
-          title="Source performance"
+          title="Platform performance"
           meaning="Which platforms actually win work — sent, reply rate, win rate."
           className="lg:col-span-2"
           table={{
             headers: ["Platform", "Sent", "Reply rate", "Win rate"],
             rows: a.sources.map((s) => [
-              sourceLabel(s.source),
+              platformLabel(s.platform),
               s.sent,
               `${s.responseRate}%`,
               `${s.interviewRate}%`,

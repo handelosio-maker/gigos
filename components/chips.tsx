@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils";
 import {
   FIT_BAND_META,
-  GERMAN_REQ_META,
+  BUDGET_FIT_META,
   fitBandFor,
-  sourceLabel,
+  platformLabel,
   statusMeta,
-  type GermanReq,
+  type BudgetFit,
 } from "@/lib/constants";
 
 function tint(hex: string, alpha: number) {
@@ -96,8 +96,8 @@ export function GermanReqDot({
   withLabel?: boolean;
   className?: string;
 }) {
-  const key = (req ?? "unknown") as GermanReq;
-  const meta = GERMAN_REQ_META[key] ?? GERMAN_REQ_META.unknown;
+  const key = (req ?? "unknown") as BudgetFit;
+  const meta = BUDGET_FIT_META[key] ?? BUDGET_FIT_META.unknown;
   return (
     <span
       className={cn("inline-flex items-center gap-1.5", className)}
@@ -124,7 +124,7 @@ export function SourceTag({
         className,
       )}
     >
-      {sourceLabel(source)}
+      {platformLabel(source)}
     </span>
   );
 }

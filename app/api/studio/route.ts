@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, eq, notInArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { applications, scoutJobs } from "@/lib/db/schema";
+import { gigs, scoutGigs } from "@/lib/db/schema";
 import { createApplication } from "@/lib/actions";
 import { resolveJd } from "@/lib/kit/generate";
 import { generateKitToTarget } from "@/lib/kit/refine";
@@ -14,12 +14,12 @@ import { generateKitToTarget } from "@/lib/kit/refine";
  */
 
 interface StudioBody {
-  scoutJobId?: string;
+  scoutGigId?: string;
   manual?: {
-    company?: string;
-    roleTitle?: string;
+    client?: string;
+    gigTitle?: string;
     jd?: string;
-    applyUrl?: string;
+    proposalUrl?: string;
   };
   target?: number;
   maxRounds?: number;
@@ -41,70 +41,70 @@ export async function POST(req: Request) {
   }
 
   try {
-    let applicationId: string;
+    let gigId: string;
 
-    if (body.scoutJobId) {
+    if (body.scoutGigId) {
       const job = await db
         .select()
-        .from(scoutJobs)
-        .where(eq(scoutJobs.id, body.scoutJobId))
+        .from(scoutGigs)
+        .where(eq(scoutGigs.id, body.scoutGigId))
         .get();
       if (!job) return NextResponse.json({ ok: false, error: "Scout job not found." }, { status: 404 });
-      if (job.status === "promoted" && job.promotedApplicationId) {
-        applicationId = job.promotedApplicationId; // already on the board — reuse the card
+      if (job.status === "promoted" && job.promotedGigId) {
+        gigId = job.promotedGigId; // already on the board — reuse the card
       } else {
         // fail BEFORE creating a card if the posting URL yields no JD text
-        await resolveJd({ jdUrl: null, applyUrl: job.url, notes: null });
+        await resolveJd({ briefUrl: null, proposalUrl: job.url, notes: null });
         const created = await createApplication({
-          company: job.company ?? "Unknown",
-          roleTitle: job.title ?? "Unknown role",
-          source: "scraper",
+          client: job.client ?? "Unknown",
+          gigTitle: job.title ?? "Unknown role",
+          platform: "scraper",
           fitScore: job.score ?? null,
-          germanReq: "unknown",
-          isKitReady: false,
-          applyUrl: job.url ?? "",
-          status: "to_apply",
-          scoutJobId: job.id,
+          budgetFit: "unknown",
+          isProposalReady: false,
+          proposalUrl: job.url ?? "",
+          status: "to_bid",
+          scoutGigId: job.id,
         });
-        applicationId = created.id;
+        gigId = created.id;
       }
     } else if (body.manual) {
-      const { company, roleTitle, jd, applyUrl } = body.manual;
-      if (!company?.trim() || !roleTitle?.trim() || !jd?.trim()) {
+      const { client, gigTitle, jd, proposalUrl } = body.manual;
+      if (!client?.trim() || !gigTitle?.trim() || !jd?.trim()) {
         return NextResponse.json(
           { ok: false, error: "Company, role, and JD text are required for a pasted job." },
           { status: 422 },
         );
       }
-      // Idempotent re-runs: reuse an existing open card for the same company+role
+      // Idempotent re-runs: reuse an existing open card for the same client+role
       // (e.g. after a timed-out attempt) instead of duplicating it.
       const existing = await db
-        .select({ id: applications.id })
-        .from(applications)
+        .select({ id: gigs.id })
+        .from(gigs)
         .where(
           and(
-            sql`lower(${applications.company}) = lower(${company.trim()})`,
-            sql`lower(${applications.roleTitle}) = lower(${roleTitle.trim()})`,
-            notInArray(applications.status, ["rejected", "withdrawn", "expired_missed"]),
+            sql`lower(${gigs.client}) = lower(${client.trim()})`,
+            sql`lower(${gigs.gigTitle}) = lower(${gigTitle.trim()})`,
+            notInArray(gigs.status, ["lost", "withdrawn", "ghosted"]),
           ),
         )
         .get();
       if (existing) {
-        applicationId = existing.id;
+        gigId = existing.id;
       } else {
         // Pasted JD goes into notes — resolveJd() falls back to notes when no URL resolves.
         const created = await createApplication({
-          company,
-          roleTitle,
-          source: "cold-email",
+          client,
+          gigTitle,
+          platform: "cold-email",
           fitScore: null,
-          germanReq: "unknown",
-          isKitReady: false,
-          applyUrl: applyUrl || "",
-          status: "to_apply",
+          budgetFit: "unknown",
+          isProposalReady: false,
+          proposalUrl: proposalUrl || "",
+          status: "to_bid",
           notes: jd,
         });
-        applicationId = created.id;
+        gigId = created.id;
       }
     } else {
       return NextResponse.json(
@@ -113,19 +113,19 @@ export async function POST(req: Request) {
       );
     }
 
-    const result = await generateKitToTarget(applicationId, {
+    const result = await generateKitToTarget(gigId, {
       target: body.target,
       maxRounds: body.maxRounds,
     });
 
     return NextResponse.json({
       ok: true,
-      applicationId,
+      gigId,
       rounds: result.rounds,
       keptRound: result.keptRound,
       reachedTarget: result.reachedTarget,
       grade: result.final.grade,
-      resumeVariant: result.final.resumeVariant,
+      pitchVariant: result.final.pitchVariant,
       files: result.final.files,
     });
   } catch (err) {

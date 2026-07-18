@@ -1,13 +1,13 @@
-import { ACTIVE_STATUSES, roleBucket, type Status } from "@/lib/constants";
-import type { Application } from "@/lib/db/schema";
+import { ACTIVE_STATUSES, gigBucket, type Status } from "@/lib/constants";
+import type { Gig } from "@/lib/db/schema";
 
 /**
  * JOBDASH-006 §5 — "what I'm doing now" as data. Pure: the affinity profile is
- * counted from the ACTIVE_STATUSES applications passed in, nothing inferred.
+ * counted from the ACTIVE_STATUSES gigs passed in, nothing inferred.
  */
 
 export interface AffinityProfile {
-  /** how many active applications the profile is built from */
+  /** how many active gigs the profile is built from */
   sampleSize: number;
   /** role buckets by share of the active pipeline, desc */
   buckets: { key: string; label: string; weight: number }[];
@@ -36,7 +36,7 @@ export function titleTokens(title: string | null | undefined): string[] {
     .filter((t) => t.length >= 3 && !STOPWORDS.has(t));
 }
 
-export function buildAffinityProfile(apps: Application[]): AffinityProfile {
+export function buildAffinityProfile(apps: Gig[]): AffinityProfile {
   const active = apps.filter((a) => ACTIVE_STATUSES.includes(a.status as Status));
 
   const bucketCounts = new Map<string, { label: string; n: number }>();
@@ -46,17 +46,17 @@ export function buildAffinityProfile(apps: Application[]): AffinityProfile {
   const fits: number[] = [];
 
   for (const app of active) {
-    const bucket = roleBucket(app.roleTitle);
+    const bucket = gigBucket(app.gigTitle);
     const b = bucketCounts.get(bucket.key) ?? { label: bucket.label, n: 0 };
     b.n += 1;
     bucketCounts.set(bucket.key, b);
 
-    for (const token of new Set(titleTokens(app.roleTitle))) {
+    for (const token of new Set(titleTokens(app.gigTitle))) {
       tokenCounts.set(token, (tokenCounts.get(token) ?? 0) + 1);
     }
-    const german = app.germanReq ?? "unknown";
+    const german = app.budgetFit ?? "unknown";
     germanShare[german] = (germanShare[german] ?? 0) + 1;
-    sourceShare[app.source] = (sourceShare[app.source] ?? 0) + 1;
+    sourceShare[app.platform] = (sourceShare[app.platform] ?? 0) + 1;
     if (app.fitScore != null) fits.push(app.fitScore);
   }
 

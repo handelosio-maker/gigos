@@ -1,7 +1,7 @@
-import { sourceLabel } from "@/lib/constants";
+import { platformLabel } from "@/lib/constants";
 
 interface Row {
-  source: string;
+  platform: string;
   sent: number;
   responseRate: number;
   interviewRate: number;
@@ -22,9 +22,9 @@ export function SourceTable({ data }: { data: Row[] }) {
         </thead>
         <tbody>
           {data.map((r) => (
-            <tr key={r.source} className="border-b border-hairline/50 last:border-0">
+            <tr key={r.platform} className="border-b border-hairline/50 last:border-0">
               <td className="py-2.5 pr-3 font-medium text-foreground">
-                {sourceLabel(r.source)}
+                {platformLabel(r.platform)}
               </td>
               <td className="tnum py-2.5 pr-3 text-ink-2">{r.sent}</td>
               <td className="py-2.5 pr-3">

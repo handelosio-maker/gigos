@@ -19,7 +19,7 @@ import { clampText, htmlToText } from "../kit/text";
 
 export interface JobMeta {
   title: string | null;
-  company: string | null;
+  client: string | null;
   location: string | null;
   salary: string | null;
   description: string | null;
@@ -34,7 +34,7 @@ const FETCH_TIMEOUT_MS = 15_000;
 const MAX_DESCRIPTION_CHARS = 12_000;
 
 // og:site_name is frequently the ATS/board brand, not the employer — never let
-// one of these masquerade as the hiring company.
+// one of these masquerade as the hiring client.
 const ATS_BRANDS = new Set([
   "greenhouse",
   "lever",
@@ -85,7 +85,7 @@ export function parseJobMeta(html: string, _url?: string): JobMeta {
   const posting = findJobPosting(collectJsonLd(html));
 
   let title: string | null = null;
-  let company: string | null = null;
+  let client: string | null = null;
   let location: string | null = null;
   let salary: string | null = null;
   let description: string | null = null;
@@ -94,7 +94,7 @@ export function parseJobMeta(html: string, _url?: string): JobMeta {
   if (posting) {
     via.push("json-ld");
     title = str(posting.title) ?? str(posting.name);
-    company = orgName(posting.hiringOrganization);
+    client = orgName(posting.hiringOrganization);
     location = locationText(posting.jobLocation);
     salary = formatSalary(posting.baseSalary ?? posting.estimatedSalary);
     const jsonDesc = str(posting.description);
@@ -113,16 +113,16 @@ export function parseJobMeta(html: string, _url?: string): JobMeta {
     title = ogTitle ?? docTitle;
     if (title) via.push("opengraph");
   }
-  if (!company) {
+  if (!client) {
     const site = pickMeta(meta, "og:site_name");
     if (site && !isAtsBrand(site)) {
-      company = site;
+      client = site;
       pushOnce(via, "opengraph");
     } else {
-      // last resort: split company out of a "Role at Company | ATS" doc title
+      // last resort: split client out of a "Role at Company | ATS" doc title
       const parsed = companyFromTitle(title ?? docTitle);
       if (parsed) {
-        company = parsed;
+        client = parsed;
         pushOnce(via, "title-parse");
       }
     }
@@ -153,11 +153,11 @@ export function parseJobMeta(html: string, _url?: string): JobMeta {
   }
 
   // Trim a trailing " at/-/| Company" or " (Location)" decoration off the title
-  title = cleanTitle(title, company);
+  title = cleanTitle(title, client);
 
   return {
     title: nullifyBlank(title),
-    company: nullifyBlank(company),
+    client: nullifyBlank(client),
     location: nullifyBlank(location),
     salary: nullifyBlank(salary),
     description: description ? clampText(description, MAX_DESCRIPTION_CHARS) : null,
@@ -369,7 +369,7 @@ function decode(s: string): string {
   return htmlToText(s);
 }
 
-/* ----------------------------------------------------------- title / company */
+/* ----------------------------------------------------------- title / client */
 
 const TITLE_SPLIT = /\s+[-–—|·]\s+|\s+@\s+/;
 
@@ -398,20 +398,20 @@ function tidyCompany(s: string): string | null {
 }
 
 /** Strip a redundant "… at/-/| Company" or "… | ATS" tail from the title. */
-function cleanTitle(title: string | null, company: string | null): string | null {
+function cleanTitle(title: string | null, client: string | null): string | null {
   if (!title) return null;
   const segs = title.split(TITLE_SPLIT).map((s) => s.trim()).filter(Boolean);
-  // peel trailing ATS-brand and company segments (e.g. "Role – Acme | Lever")
+  // peel trailing ATS-brand and client segments (e.g. "Role – Acme | Lever")
   while (segs.length > 1) {
     const last = segs[segs.length - 1];
-    if (isAtsBrand(last) || (company && last.toLowerCase() === company.toLowerCase()))
+    if (isAtsBrand(last) || (client && last.toLowerCase() === client.toLowerCase()))
       segs.pop();
     else break;
   }
   let t = segs.join(" – ");
   // "Role at Company" has no delimiter to split on — strip it explicitly
-  if (company) {
-    const c = company.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (client) {
+    const c = client.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     t = t.replace(new RegExp(`\\s*(?:[-–—|]|\\bat)\\s+${c}\\s*$`, "i"), "").trim();
   }
   return t.trim() || title;

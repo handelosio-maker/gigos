@@ -3,7 +3,7 @@ import { scrapeJobMeta } from "@/lib/scrape/job-meta";
 
 /**
  * POST /api/scrape-meta — free job-posting meta scraper.
- * Body: { url }. Returns { ok, meta } with { title, company, location, salary,
+ * Body: { url }. Returns { ok, meta } with { title, client, location, salary,
  * description, remote, via }. Pure fetch + regex (JSON-LD → OG → body text),
  * no paid API and no Claude CLI, so it runs everywhere including Vercel
  * (NOT behind SYNC_DISABLED). Returns whatever it can extract — a sparse page

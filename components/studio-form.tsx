@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { fetchJson } from "@/lib/fetch-json";
 import { gradeTone, type KitGrade } from "@/lib/kit/grade-schema";
 import { FitChip } from "@/components/chips";
-import type { ScoutJob } from "@/lib/db/schema";
+import type { ScoutGig } from "@/lib/db/schema";
 import type { JobMeta } from "@/lib/scrape/job-meta";
 
 /** Kit Studio form + run state (JOBDASH-005 v1.2). One long request; the
@@ -28,7 +28,7 @@ import type { JobMeta } from "@/lib/scrape/job-meta";
 interface StudioResponse {
   ok: boolean;
   error?: string;
-  applicationId?: string;
+  gigId?: string;
   rounds?: Array<{ overall: number | null; verdict: string | null }>;
   keptRound?: number;
   reachedTarget?: boolean;
@@ -37,14 +37,14 @@ interface StudioResponse {
 
 const TARGETS = [75, 80, 85];
 
-export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
+export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
   const router = useRouter();
   const [mode, setMode] = useState<"scout" | "paste">(jobs.length > 0 ? "scout" : "paste");
-  const [scoutJobId, setScoutJobId] = useState<string | null>(jobs[0]?.id ?? null);
-  const [company, setCompany] = useState("");
-  const [roleTitle, setRoleTitle] = useState("");
+  const [scoutGigId, setScoutJobId] = useState<string | null>(jobs[0]?.id ?? null);
+  const [client, setCompany] = useState("");
+  const [gigTitle, setRoleTitle] = useState("");
   const [jd, setJd] = useState("");
-  const [applyUrl, setApplyUrl] = useState("");
+  const [proposalUrl, setApplyUrl] = useState("");
   const [target, setTarget] = useState(80);
   const [scraping, setScraping] = useState(false);
   const [scraped, setScraped] = useState<Pick<
@@ -75,8 +75,8 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
     try {
       const payload =
         mode === "scout"
-          ? { scoutJobId, target }
-          : { manual: { company, roleTitle, jd, applyUrl }, target };
+          ? { scoutGigId, target }
+          : { manual: { client, gigTitle, jd, proposalUrl }, target };
       const body = await fetchJson<StudioResponse>("/api/studio", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -100,7 +100,7 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
 
   /** Free meta scraper — paste a posting URL, auto-fill the form from JSON-LD/OG. */
   async function scrapeMeta() {
-    const url = applyUrl.trim();
+    const url = proposalUrl.trim();
     if (!url || scraping) return;
     setScraping(true);
     try {
@@ -114,12 +114,12 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
       );
       if (!body.ok || !body.meta) throw new Error(body.error ?? "Couldn't read that brief.");
       const m = body.meta;
-      if (m.company) setCompany(m.company);
+      if (m.client) setCompany(m.client);
       if (m.title) setRoleTitle(m.title);
       if (m.description) setJd(m.description);
       setScraped({ location: m.location, salary: m.salary, remote: m.remote });
       const filled = [
-        m.company && "company",
+        m.client && "client",
         m.title && "gig",
         m.description && "description",
       ].filter(Boolean);
@@ -138,8 +138,8 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
 
   const canRun =
     mode === "scout"
-      ? !!scoutJobId
-      : company.trim().length > 0 && roleTitle.trim().length > 0 && jd.trim().length > 50;
+      ? !!scoutGigId
+      : client.trim().length > 0 && gigTitle.trim().length > 0 && jd.trim().length > 50;
 
   return (
     <div className="space-y-4">
@@ -172,7 +172,7 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
                   key={job.id}
                   className={cn(
                     "flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors",
-                    scoutJobId === job.id
+                    scoutGigId === job.id
                       ? "border-[rgba(155,140,255,0.45)] bg-primary/[0.07]"
                       : "border-hairline hover:border-white/15",
                   )}
@@ -181,22 +181,22 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
                     type="radio"
                     name="scout-job"
                     className="sr-only"
-                    checked={scoutJobId === job.id}
+                    checked={scoutGigId === job.id}
                     onChange={() => setScoutJobId(job.id)}
                   />
                   <span
                     className={cn(
                       "grid size-4 shrink-0 place-items-center rounded-full border",
-                      scoutJobId === job.id ? "border-accent-hi" : "border-white/20",
+                      scoutGigId === job.id ? "border-accent-hi" : "border-white/20",
                     )}
                   >
-                    {scoutJobId === job.id && (
+                    {scoutGigId === job.id && (
                       <span className="size-2 rounded-full bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)]" />
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] font-semibold text-foreground">
-                      {job.company} <span className="font-normal text-ink-2">— {job.title}</span>
+                      {job.client} <span className="font-normal text-ink-2">— {job.title}</span>
                     </span>
                     <span className="block truncate text-[11.5px] text-ink-3">
                       {job.reason ?? job.url ?? ""}
@@ -209,15 +209,15 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
           )
         ) : (
           <div className="grid gap-2.5 sm:grid-cols-2">
-            <StudioInput label="Client" value={company} onChange={setCompany} placeholder="e.g. Nordic Skincare" />
-            <StudioInput label="Gig title" value={roleTitle} onChange={setRoleTitle} placeholder="e.g. Shopify Plus rebuild" />
+            <StudioInput label="Client" value={client} onChange={setCompany} placeholder="e.g. Nordic Skincare" />
+            <StudioInput label="Gig title" value={gigTitle} onChange={setRoleTitle} placeholder="e.g. Shopify Plus rebuild" />
             <div className="sm:col-span-2">
               <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-3">
                 Posting URL (optional)
               </span>
               <div className="flex gap-2">
                 <input
-                  value={applyUrl}
+                  value={proposalUrl}
                   onChange={(e) => setApplyUrl(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
@@ -231,7 +231,7 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
                 <button
                   type="button"
                   onClick={() => void scrapeMeta()}
-                  disabled={!applyUrl.trim() || scraping}
+                  disabled={!proposalUrl.trim() || scraping}
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-hairline px-3 text-[12px] font-semibold text-ink-2 transition-colors hover:border-white/15 hover:text-foreground disabled:opacity-50"
                   title="Auto-fill client, gig and brief from the link"
                 >
@@ -352,12 +352,12 @@ export function StudioForm({ jobs }: { jobs: ScoutJob[] }) {
             </div>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <ResultLink href={`/api/kit/${result.applicationId}/resume.pdf`}>CV (PDF)</ResultLink>
-            <ResultLink href={`/api/kit/${result.applicationId}/cover-letter.pdf`}>
+            <ResultLink href={`/api/kit/${result.gigId}/resume.pdf`}>CV (PDF)</ResultLink>
+            <ResultLink href={`/api/kit/${result.gigId}/cover-letter.pdf`}>
               Cover letter (PDF)
             </ResultLink>
             <Link
-              href={`/a/${result.applicationId}`}
+              href={`/a/${result.gigId}`}
               className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold text-accent-hi hover:underline"
             >
               Open application card <ArrowUpRight className="size-3.5" />

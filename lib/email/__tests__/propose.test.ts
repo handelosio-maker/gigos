@@ -3,11 +3,11 @@ import { buildProposals } from "../propose";
 import type { MatchResult } from "../match";
 import { makeApp, makeClassification, makeEvent } from "./fixtures";
 
-const HIGH_MATCH: MatchResult = { applicationId: "app-1", confidence: 0.9, method: "company" };
+const HIGH_MATCH: MatchResult = { gigId: "app-1", confidence: 0.9, method: "client" };
 
 describe("buildProposals", () => {
   it("proposes a pending set_status rejection for a rejection on a matched active app (never auto-apply)", () => {
-    const app = makeApp({ id: "app-1", status: "interview" });
+    const app = makeApp({ id: "app-1", status: "in_discussion" });
     const c = makeClassification({ category: "rejection", confidence: 0.9 });
     const event = makeEvent();
 
@@ -15,13 +15,13 @@ describe("buildProposals", () => {
 
     const statusDraft = drafts.find((d) => d.type === "set_status");
     expect(statusDraft).toBeDefined();
-    expect(statusDraft!.payload.toStatus).toBe("rejected");
+    expect(statusDraft!.payload.toStatus).toBe("lost");
     expect(statusDraft!.autoApply).toBe(false);
   });
 
   it("suppresses a backwards set_status proposal for a historical confirmation email", () => {
     const lastActivityAt = new Date("2026-03-01T00:00:00Z");
-    const app = makeApp({ id: "app-1", status: "interview", lastActivityAt });
+    const app = makeApp({ id: "app-1", status: "in_discussion", lastActivityAt });
     const c = makeClassification({ category: "application_confirmation", confidence: 0.9 });
     // older than lastActivityAt
     const event = makeEvent({ receivedAt: new Date("2026-01-01T00:00:00Z") });
@@ -35,7 +35,7 @@ describe("buildProposals", () => {
 
   it("flags a non-historical backwards confirmation as a downgrade instead of silently applying it", () => {
     const lastActivityAt = new Date("2026-01-01T00:00:00Z");
-    const app = makeApp({ id: "app-1", status: "interview", lastActivityAt });
+    const app = makeApp({ id: "app-1", status: "in_discussion", lastActivityAt });
     const c = makeClassification({ category: "application_confirmation", confidence: 0.9 });
     // newer than lastActivityAt
     const event = makeEvent({ receivedAt: new Date("2026-03-01T00:00:00Z") });
@@ -49,9 +49,9 @@ describe("buildProposals", () => {
   });
 
   it("marks low combined confidence as low-confidence and non-auto-appliable", () => {
-    const app = makeApp({ id: "app-1", status: "applied" });
+    const app = makeApp({ id: "app-1", status: "proposal_sent" });
     const c = makeClassification({ category: "interview_invite", confidence: 0.7 });
-    const lowMatch: MatchResult = { applicationId: "app-1", confidence: 0.7, method: "company" }; // 0.7*0.7=0.49 < 0.6
+    const lowMatch: MatchResult = { gigId: "app-1", confidence: 0.7, method: "client" }; // 0.7*0.7=0.49 < 0.6
 
     const drafts = buildProposals(makeEvent(), c, { app, match: lowMatch });
 
@@ -61,14 +61,14 @@ describe("buildProposals", () => {
     expect(activity!.autoApply).toBe(false);
   });
 
-  it("creates an add_application proposal for an unmatched rejection with a company", () => {
-    const c = makeClassification({ category: "rejection", company: "NewCo", confidence: 0.9 });
+  it("creates an add_gig proposal for an unmatched rejection with a client", () => {
+    const c = makeClassification({ category: "rejection", client: "NewCo", confidence: 0.9 });
 
     const drafts = buildProposals(makeEvent(), c, null);
 
     expect(drafts).toHaveLength(1);
-    expect(drafts[0].type).toBe("add_application");
-    expect(drafts[0].payload.initialStatus).toBe("rejected");
+    expect(drafts[0].type).toBe("add_gig");
+    expect(drafts[0].payload.initialStatus).toBe("lost");
     expect(drafts[0].payload.flags.unmatched).toBe(true);
   });
 

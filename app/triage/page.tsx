@@ -1,6 +1,6 @@
 import { count, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { scoutJobs } from "@/lib/db/schema";
+import { scoutGigs } from "@/lib/db/schema";
 import { getAllApplications, getScoutJobs } from "@/lib/queries";
 import { analyzeRejections, highRejectRoleBuckets } from "@/lib/analysis/rejections";
 import { buildAffinityProfile } from "@/lib/reco/profile";
@@ -27,7 +27,7 @@ export default async function DiscoverPage({
         await Promise.all(
           (["new", "dismissed", "promoted"] as Tab[]).map(async (s): Promise<[Tab, number]> => [
             s,
-            (await db.select({ n: count() }).from(scoutJobs).where(eq(scoutJobs.status, s)).get())?.n ?? 0,
+            (await db.select({ n: count() }).from(scoutGigs).where(eq(scoutGigs.status, s)).get())?.n ?? 0,
           ]),
         ),
       ) as Record<Tab, number>)(),

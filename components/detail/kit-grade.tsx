@@ -18,7 +18,7 @@ import { fetchJson } from "@/lib/fetch-json";
 const SUBSCORE_LABELS: Array<{ key: keyof KitGrade["subscores"]; label: string }> = [
   { key: "keywords", label: "Brief coverage" },
   { key: "experience", label: "Relevant work shown" },
-  { key: "seniority", label: "Scope & pricing fit" },
+  { key: "scope", label: "Scope & pricing fit" },
   { key: "evidence", label: "Proof / results" },
 ];
 

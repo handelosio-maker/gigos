@@ -8,48 +8,53 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 /**
- * Scout Control data model — JOBDASH-001 §4/§5.
+ * Gigos Control data model — GIGOS-001 §3a.
  * Datetimes are stored as unix-epoch integers (`{ mode: "timestamp" }`) so
  * Drizzle hands JS `Date` objects back and date math in analytics is exact.
  */
 
-export const applications = sqliteTable(
-  "applications",
+export const gigs = sqliteTable(
+  "gigs",
   {
     id: text("id").primaryKey(),
-    company: text("company").notNull(),
-    roleTitle: text("role_title").notNull(),
-    // indeed | join | cherry | smartrecruiters | ashby | greenhouse |
-    // wellfound | cold-email | scraper | referral
-    source: text("source").notNull().default("scraper"),
-    fitScore: integer("fit_score"), // 0..100
+    client: text("client").notNull(),
+    gigTitle: text("gig_title").notNull(),
+    // upwork | fiverr | freelancer | contra | toptal | linkedin |
+    // cold-outreach | referral | repeat-client | scraper (Discover promote)
+    platform: text("platform").notNull().default("scraper"),
+    fitScore: integer("fit_score"), // 0..100 profile match
     fitBand: text("fit_band"), // strong | stretch | skip
-    germanReq: text("german_req").notNull().default("unknown"), // none | bonus | de_en | native | unknown
+    budgetFit: text("budget_fit").notNull().default("unknown"), // below | in_range | above | unknown
+    budget: text("budget"), // raw budget text as posted, e.g. "$3–5k fixed"
+    rateType: text("rate_type"), // fixed | hourly | milestone
+    valueAmount: integer("value_amount"), // numeric value ($) — pipeline value, earnings charts
     location: text("location"),
-    workMode: text("work_mode"), // remote | hybrid | onsite
-    seniority: text("seniority"), // intern | early | mid | senior
-    applyUrl: text("apply_url"),
-    jdUrl: text("jd_url"),
-    // sourced | to_apply | applied | screening | interview | offer
-    //   | rejected | withdrawn | expired_missed
-    status: text("status").notNull().default("to_apply"),
-    isKitReady: integer("is_kit_ready", { mode: "boolean" })
+    engagement: text("engagement"), // one_off | retainer | part_time | contract
+    scope: text("scope"), // micro | small | medium | large
+    proposalUrl: text("proposal_url"),
+    briefUrl: text("brief_url"),
+    // sourced | to_bid | proposal_sent | in_discussion | won | in_progress
+    //   | delivered | paid | lost | withdrawn | ghosted
+    status: text("status").notNull().default("to_bid"),
+    isProposalReady: integer("is_proposal_ready", { mode: "boolean" })
       .notNull()
       .default(false),
-    resumeVariant: text("resume_variant"),
-    coverPath: text("cover_path"),
-    salaryRange: text("salary_range"),
-    appliedAt: integer("applied_at", { mode: "timestamp" }),
-    firstResponseAt: integer("first_response_at", { mode: "timestamp" }), // first genuine human reply (not auto-ack, not a rejection)
+    pitchVariant: text("pitch_variant"),
+    proposalPdfPath: text("proposal_pdf_path"),
+    proposalSentAt: integer("proposal_sent_at", { mode: "timestamp" }), // §6 — the denominator for every rate
+    firstResponseAt: integer("first_response_at", { mode: "timestamp" }), // first genuine client reply (not auto-ack, not a decline)
+    wonAt: integer("won_at", { mode: "timestamp" }),
+    deliveredAt: integer("delivered_at", { mode: "timestamp" }),
+    paidAt: integer("paid_at", { mode: "timestamp" }),
     lastActivityAt: integer("last_activity_at", { mode: "timestamp" }),
     nextAction: text("next_action"),
     nextActionDue: integer("next_action_due", { mode: "timestamp" }),
     snoozedUntil: integer("snoozed_until", { mode: "timestamp" }), // hides Action Queue cards until this passes
-    kitGrade: text("kit_grade", { mode: "json" }), // JOBDASH-005 grader output (KitGrade)
-    kitGradedAt: integer("kit_graded_at", { mode: "timestamp" }),
-    // rejected | withdrawn | expired_missed | offer_declined | hired
+    proposalGrade: text("proposal_grade", { mode: "json" }), // grader output (ProposalGrade)
+    proposalGradedAt: integer("proposal_graded_at", { mode: "timestamp" }),
+    // price | scope_mismatch | timing | chose_other | ghosted | withdrawn
     closedReason: text("closed_reason"),
-    closedAt: integer("closed_at", { mode: "timestamp" }), // §4 addition — makes time-to-rejection computable
+    closedAt: integer("closed_at", { mode: "timestamp" }), // makes time-to-loss computable
     notes: text("notes"),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
@@ -59,8 +64,8 @@ export const applications = sqliteTable(
       .default(sql`(unixepoch())`),
   },
   (t) => [
-    index("app_status_idx").on(t.status),
-    index("app_source_idx").on(t.source),
+    index("gig_status_idx").on(t.status),
+    index("gig_platform_idx").on(t.platform),
   ],
 );
 
@@ -68,48 +73,48 @@ export const activities = sqliteTable(
   "activities",
   {
     id: text("id").primaryKey(),
-    applicationId: text("application_id")
+    gigId: text("gig_id")
       .notNull()
-      .references(() => applications.id, { onDelete: "cascade" }),
-    // status_change | note | email_in | email_out | interview | follow_up | reminder
+      .references(() => gigs.id, { onDelete: "cascade" }),
+    // status_change | note | email_in | email_out | call | follow_up | reminder
     type: text("type").notNull(),
     title: text("title"),
     body: text("body"),
     occurredAt: integer("occurred_at", { mode: "timestamp" }).notNull(),
     source: text("source").notNull().default("manual"), // manual | gmail | scraper | system
   },
-  (t) => [index("act_app_idx").on(t.applicationId)],
+  (t) => [index("act_gig_idx").on(t.gigId)],
 );
 
 export const contacts = sqliteTable("contacts", {
   id: text("id").primaryKey(),
-  applicationId: text("application_id")
+  gigId: text("gig_id")
     .notNull()
-    .references(() => applications.id, { onDelete: "cascade" }),
+    .references(() => gigs.id, { onDelete: "cascade" }),
   name: text("name"),
   role: text("role"),
   email: text("email"),
   linkedin: text("linkedin"),
 });
 
-export const scoutJobs = sqliteTable("scout_jobs", {
+export const scoutGigs = sqliteTable("scout_gigs", {
   id: text("id").primaryKey(),
-  source: text("source"),
+  platform: text("platform"),
   title: text("title"),
-  company: text("company"),
+  client: text("client"),
   url: text("url").unique(),
   score: integer("score"),
   reason: text("reason"),
-  languageFlag: text("language_flag"),
+  budgetFlag: text("budget_flag"), // scraper's read on budget fit, pre-promote
   firstSeen: integer("first_seen", { mode: "timestamp" }),
   status: text("status").notNull().default("new"), // new | dismissed | promoted
-  promotedApplicationId: text("promoted_application_id"),
-  jdText: text("jd_text"), // JOBDASH-006 §2 — cached plain-text JD from `url`
-  jdFetchedAt: integer("jd_fetched_at", { mode: "timestamp" }),
+  promotedGigId: text("promoted_gig_id"),
+  briefText: text("brief_text"), // cached plain-text brief from `url`
+  briefFetchedAt: integer("brief_fetched_at", { mode: "timestamp" }),
 });
 
 /* ==========================================================================
-   JOBDASH-002 — Gmail → status sync engine (§8).
+   Gmail → gig-status sync engine (Client Inbox).
    Privacy: subject + snippet + classification only; full bodies are never
    persisted (they live transiently in .gmail-staging for classification).
    ========================================================================== */
@@ -125,8 +130,8 @@ export const emailEvents = sqliteTable(
     snippet: text("snippet"),
     receivedAt: integer("received_at", { mode: "timestamp" }).notNull(),
     direction: text("direction").notNull().default("inbound"), // inbound | outbound
-    classification: text("classification", { mode: "json" }), // §5 output schema
-    matchedApplicationId: text("matched_application_id"),
+    classification: text("classification", { mode: "json" }),
+    matchedGigId: text("matched_gig_id"),
     processedAt: integer("processed_at", { mode: "timestamp" }), // null = awaiting classify/match
   },
   (t) => [index("email_thread_idx").on(t.threadId)],
@@ -136,9 +141,9 @@ export const proposals = sqliteTable(
   "proposals",
   {
     id: text("id").primaryKey(),
-    // add_application | set_status | log_activity | set_first_response
+    // add_gig | set_status | log_activity | set_first_response
     type: text("type").notNull(),
-    applicationId: text("application_id"),
+    gigId: text("gig_id"),
     payload: text("payload", { mode: "json" }).notNull(),
     sourceEmailEventId: text("source_email_event_id")
       .notNull()
@@ -163,10 +168,10 @@ export const syncState = sqliteTable("sync_state", {
 export type EmailEvent = typeof emailEvents.$inferSelect;
 export type Proposal = typeof proposals.$inferSelect;
 
-export type Application = typeof applications.$inferSelect;
-export type NewApplication = typeof applications.$inferInsert;
+export type Gig = typeof gigs.$inferSelect;
+export type NewGig = typeof gigs.$inferInsert;
 export type Activity = typeof activities.$inferSelect;
 export type NewActivity = typeof activities.$inferInsert;
 export type Contact = typeof contacts.$inferSelect;
-export type ScoutJob = typeof scoutJobs.$inferSelect;
-export type NewScoutJob = typeof scoutJobs.$inferInsert;
+export type ScoutGig = typeof scoutGigs.$inferSelect;
+export type NewScoutGig = typeof scoutGigs.$inferInsert;

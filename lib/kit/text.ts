@@ -50,6 +50,6 @@ export function extractHtmlDocument(reply: string): string {
   return candidate.slice(start).trim();
 }
 
-export function companySlug(company: string): string {
-  return company.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "") || "company";
+export function companySlug(client: string): string {
+  return client.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "") || "client";
 }

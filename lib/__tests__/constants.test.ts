@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { deriveFitBand, fitBandFor, roleBucket } from "../constants";
+import { deriveFitBand, fitBandFor, gigBucket } from "../constants";
 
-describe("roleBucket (gig types)", () => {
+describe("gigBucket (gig types)", () => {
   it("matches an SEO blog brief to the Content / SEO bucket", () => {
-    expect(roleBucket("SEO blog content refresh + newsletter").key).toBe("content");
+    expect(gigBucket("SEO blog content refresh + newsletter").key).toBe("content");
   });
 
   it("matches a Next.js build to the Web / app build bucket", () => {
-    expect(roleBucket("Next.js marketing site build").key).toBe("web");
+    expect(gigBucket("Next.js marketing site build").key).toBe("web");
   });
 
   it("matches an AI agent integration to the Automation / AI bucket", () => {
-    expect(roleBucket("Zapier → custom AI agent integration").key).toBe("automation");
+    expect(gigBucket("Zapier → custom AI agent integration").key).toBe("automation");
   });
 
   it("falls back to other for unrecognised titles", () => {
-    expect(roleBucket("Virtual assistant, data entry").key).toBe("other");
+    expect(gigBucket("Virtual assistant, data entry").key).toBe("other");
   });
 });
 

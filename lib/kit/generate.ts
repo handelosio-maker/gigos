@@ -4,8 +4,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "../db";
-import { activities, applications, type Application } from "../db/schema";
-import { GERMAN_REQ_META, type GermanReq } from "../constants";
+import { activities, gigs, type Gig } from "../db/schema";
+import { BUDGET_FIT_META, type BudgetFit } from "../constants";
 import { claudePrompt } from "../llm-cli";
 import type { KitGrade } from "./grade-schema";
 import { fetchJobDescription } from "./jd";
@@ -41,10 +41,10 @@ const RESUME_SYSTEM = `You tailor an existing HTML resume to a specific job post
 const COVER_SYSTEM = `You write a one-page cover letter as a complete HTML document. Hard rules:
 - Output ONLY a complete HTML document (doctype to </html>). No prose around it, no markdown fences.
 - Use the exact <style> skeleton provided in the prompt (A4 @page, same typography family as the resume).
-- 250–320 words of body text. Direct, specific, zero clichés ("I am writing to express…" is banned). Open with a concrete hook tying the candidate's strongest relevant result to what the company is building; close with a plain call to action.
+- 250–320 words of body text. Direct, specific, zero clichés ("I am writing to express…" is banned). Open with a concrete hook tying the candidate's strongest relevant result to what the client is building; close with a plain call to action.
 - Humanize the voice: contractions are welcome, one idea per sentence, varied sentence length, no three-part parallel flourishes, no em-dash chains. Banned words: leverage(d), spearheaded, passionate, dynamic, synergy, results-driven, proven track record, utilize, delve, showcase, cutting-edge, thrilled, excited.
 - Ground EVERY claim in the resume facts provided. Never invent experience, employers, metrics, or language skills. German level is A2 (basic) — never overstate it.
-- Sign off "Pranav Patil" with the contact line from the resume facts. Address the hiring team of the given company; use today's date and the location line "Berlin, Germany".`;
+- Sign off "Pranav Patil" with the contact line from the resume facts. Address the hiring team of the given client; use today's date and the location line "Berlin, Germany".`;
 
 function resumePrompt(baseHtml: string, jd: string, target: string): string {
   return `TARGET ROLE
@@ -95,29 +95,29 @@ Write the cover letter HTML now.`;
 
 export interface KitResult {
   dir: string;
-  resumeVariant: string;
+  pitchVariant: string;
   resumePages: number;
   warnings: string[];
   files: string[];
   grade: KitGrade | null;
 }
 
-async function loadApp(appId: string): Promise<Application> {
+async function loadApp(appId: string): Promise<Gig> {
   const app = await db
     .select()
-    .from(applications)
-    .where(eq(applications.id, appId))
+    .from(gigs)
+    .where(eq(gigs.id, appId))
     .get();
-  if (!app) throw new Error("Application not found");
+  if (!app) throw new Error("Gig not found");
   return app;
 }
 
 /** JD text: the live posting, falling back to the card's notes (shared with the grader). */
 export async function resolveJd(
-  app: Pick<Application, "jdUrl" | "applyUrl" | "notes">,
+  app: Pick<Gig, "briefUrl" | "proposalUrl" | "notes">,
 ): Promise<string> {
   let jd = "";
-  const jdSource = app.jdUrl || app.applyUrl;
+  const jdSource = app.briefUrl || app.proposalUrl;
   if (jdSource) {
     try {
       jd = await fetchJobDescription(jdSource);
@@ -139,16 +139,16 @@ export async function generateKit(appId: string): Promise<KitResult> {
   const baseHtml = await readFile(basePath, "utf-8");
   const jd = await resolveJd(app);
 
-  const german = GERMAN_REQ_META[app.germanReq as GermanReq]?.label ?? app.germanReq;
+  const german = BUDGET_FIT_META[app.budgetFit as BudgetFit]?.label ?? app.budgetFit;
   // Feedback loop (v1.1): the previous grade's improvements steer this run.
-  const prior = app.kitGrade as KitGrade | null;
+  const prior = app.proposalGrade as KitGrade | null;
   const feedback = prior?.improvements?.length
     ? `\n\nPRIOR GRADER FEEDBACK on the last version of this kit — address each point truthfully where possible (reframe/reorder/emphasize existing facts only, never fabricate):\n${prior.improvements.map((s, i) => `${i + 1}. ${s}`).join("\n")}`
     : "";
   const target =
     [
-      `Company: ${app.company}`,
-      `Role: ${app.roleTitle}`,
+      `Company: ${app.client}`,
+      `Role: ${app.gigTitle}`,
       app.location ? `Location: ${app.location}` : null,
       `German requirement: ${german} (candidate is A2 — position accordingly, never overstate)`,
     ]
@@ -206,24 +206,24 @@ export async function generateKit(appId: string): Promise<KitResult> {
   await writeFile(path.join(dir, "cover-letter.html"), coverHtml);
   await writeFile(path.join(dir, "cover-letter.pdf"), coverPdf);
 
-  const resumeVariant = `${companySlug(app.company)}-${new Date().toISOString().slice(0, 10)}`;
+  const pitchVariant = `${companySlug(app.client)}-${new Date().toISOString().slice(0, 10)}`;
   const now = new Date();
   await db
-    .update(applications)
+    .update(gigs)
     .set({
-      resumeVariant,
-      coverPath: `kits/${app.id}/cover-letter.pdf`,
-      isKitReady: true,
+      pitchVariant,
+      proposalPdfPath: `kits/${app.id}/cover-letter.pdf`,
+      isProposalReady: true,
       lastActivityAt: now,
       updatedAt: now,
     })
-    .where(eq(applications.id, app.id))
+    .where(eq(gigs.id, app.id))
     .run();
   await db
     .insert(activities)
     .values({
       id: randomUUID(),
-      applicationId: app.id,
+      gigId: app.id,
       type: "note",
       title: "Kit generated — tailored CV + cover letter",
       body: warnings.length ? warnings.join("; ") : null,
@@ -243,7 +243,7 @@ export async function generateKit(appId: string): Promise<KitResult> {
 
   return {
     dir,
-    resumeVariant,
+    pitchVariant,
     resumePages,
     warnings,
     files: ["resume.pdf", "resume.html", "cover-letter.pdf", "cover-letter.html"],

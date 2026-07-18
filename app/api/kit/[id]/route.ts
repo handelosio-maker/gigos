@@ -42,7 +42,7 @@ export async function POST(
       keptRound: result.keptRound,
       reachedTarget: result.reachedTarget,
       grade: result.final.grade,
-      resumeVariant: result.final.resumeVariant,
+      pitchVariant: result.final.pitchVariant,
       resumePages: result.final.resumePages,
       warnings: result.final.warnings,
       files: result.final.files,

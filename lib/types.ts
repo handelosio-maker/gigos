@@ -1,24 +1,26 @@
-/** Serializable input for create/update application server actions. */
-export interface ApplicationInput {
-  company: string;
-  roleTitle: string;
-  source: string;
+/** Serializable input for create/update gig server actions. */
+export interface GigInput {
+  client: string;
+  gigTitle: string;
+  platform: string;
   status: string;
   fitScore: number | null;
-  germanReq: string;
+  budgetFit: string;
   location?: string | null;
-  workMode?: string | null;
-  seniority?: string | null;
-  salaryRange?: string | null;
-  applyUrl?: string | null;
-  jdUrl?: string | null;
-  isKitReady: boolean;
-  resumeVariant?: string | null;
-  coverPath?: string | null;
+  engagement?: string | null;
+  scope?: string | null;
+  budget?: string | null;
+  rateType?: string | null;
+  valueAmount?: number | null;
+  proposalUrl?: string | null;
+  briefUrl?: string | null;
+  isProposalReady: boolean;
+  pitchVariant?: string | null;
+  proposalPdfPath?: string | null;
   nextAction?: string | null;
   /** yyyy-MM-dd from a <input type="date">, or null. */
   nextActionDue?: string | null;
   notes?: string | null;
-  /** when set, creating the application promotes this scout_jobs row (§8). */
-  scoutJobId?: string | null;
+  /** when set, creating the application promotes this scout_gigs row. */
+  scoutGigId?: string | null;
 }

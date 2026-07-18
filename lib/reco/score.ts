@@ -1,4 +1,4 @@
-import { roleBucket } from "@/lib/constants";
+import { gigBucket } from "@/lib/constants";
 import { titleTokens, type AffinityProfile } from "./profile";
 
 /**
@@ -10,8 +10,8 @@ import { titleTokens, type AffinityProfile } from "./profile";
 
 export interface ScoutJobLike {
   title: string | null;
-  languageFlag: string | null;
-  source: string | null;
+  budgetFlag: string | null;
+  platform: string | null;
   score: number | null;
 }
 
@@ -39,7 +39,7 @@ export function scoreScoutJob(
   profile: AffinityProfile,
   excludeBuckets: string[] = [],
 ): Recommendation {
-  const bucket = roleBucket(job.title ?? "");
+  const bucket = gigBucket(job.title ?? "");
   const maxWeight = profile.buckets[0]?.weight ?? 0;
   const bucketWeight = profile.buckets.find((b) => b.key === bucket.key)?.weight ?? 0;
   const bucketPts =
@@ -49,7 +49,7 @@ export function scoreScoutJob(
   const matched = profile.keywords.filter((k) => tokens.has(k));
   const keywordPts = RECO_WEIGHTS.keywords * (Math.min(matched.length, 3) / 3);
 
-  const languagePts = LANGUAGE_POINTS[job.languageFlag ?? "unknown"] ?? LANGUAGE_POINTS.unknown;
+  const languagePts = LANGUAGE_POINTS[job.budgetFlag ?? "unknown"] ?? LANGUAGE_POINTS.unknown;
 
   const fitBase = job.score ?? profile.medianFit ?? 50;
   const clampedFit = Math.max(0, Math.min(100, fitBase));

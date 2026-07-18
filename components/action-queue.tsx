@@ -98,7 +98,7 @@ export function ActionQueue({ items }: { items: ActionItem[] }) {
                   href={`/a/${a.id}`}
                   className="truncate text-[14px] font-semibold text-foreground hover:text-accent-hi"
                 >
-                  {a.company}
+                  {a.client}
                 </Link>
                 <span
                   className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
@@ -112,7 +112,7 @@ export function ActionQueue({ items }: { items: ActionItem[] }) {
                 <FitChip score={a.fitScore} band={a.fitBand} />
               </div>
               <p className="mt-0.5 truncate text-[12px] text-ink-2">
-                {a.roleTitle} · {item.detail}
+                {a.gigTitle} · {item.detail}
               </p>
             </div>
 
@@ -121,10 +121,10 @@ export function ActionQueue({ items }: { items: ActionItem[] }) {
                 item.kind === "closing" ||
                 item.kind === "next_send") && (
                 <>
-                  {a.applyUrl && (
+                  {a.proposalUrl && (
                     <QueueButton
                       title="Open apply link"
-                      onClick={() => window.open(a.applyUrl!, "_blank")}
+                      onClick={() => window.open(a.proposalUrl!, "_blank")}
                     >
                       <ExternalLink className="size-3.5" /> Apply
                     </QueueButton>
@@ -132,12 +132,12 @@ export function ActionQueue({ items }: { items: ActionItem[] }) {
                   <QueueButton
                     primary
                     disabled={pending}
-                    title="Move to Applied"
+                    title="Move to Proposal sent"
                     onClick={() =>
-                      run(() => moveApplication(a.id, "applied"), `${a.company} marked applied`)
+                      run(() => moveApplication(a.id, "proposal_sent"), `${a.client} — proposal sent`)
                     }
                   >
-                    <CircleCheckBig className="size-3.5" /> Mark applied
+                    <CircleCheckBig className="size-3.5" /> Mark sent
                   </QueueButton>
                 </>
               )}
@@ -146,7 +146,7 @@ export function ActionQueue({ items }: { items: ActionItem[] }) {
                   primary
                   disabled={pending}
                   title="Record that you sent a follow-up"
-                  onClick={() => run(() => logFollowUp(a.id), `Follow-up logged for ${a.company}`)}
+                  onClick={() => run(() => logFollowUp(a.id), `Follow-up logged for ${a.client}`)}
                 >
                   <MailPlus className="size-3.5" /> Log follow-up
                 </QueueButton>
@@ -154,7 +154,7 @@ export function ActionQueue({ items }: { items: ActionItem[] }) {
               <QueueButton
                 disabled={pending}
                 title="Hide for 3 days"
-                onClick={() => run(() => snoozeApplication(a.id, 3), `${a.company} snoozed 3d`)}
+                onClick={() => run(() => snoozeApplication(a.id, 3), `${a.client} snoozed 3d`)}
               >
                 <Moon className="size-3.5" /> Snooze
               </QueueButton>

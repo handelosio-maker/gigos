@@ -21,63 +21,72 @@ import { FitChip } from "@/components/chips";
 import {
   BOARD_COLUMNS,
   CLOSED_STATUSES,
-  GERMAN_REQ_META,
-  SENIORITY,
-  SOURCES,
+  DONE_STATUSES,
+  BUDGET_FIT_META,
+  SCOPES,
+  SCOPE_META,
+  PLATFORMS,
+  RATE_TYPES,
+  RATE_TYPE_META,
   STATUS_META,
-  WORK_MODES,
-  type GermanReq,
+  ENGAGEMENTS,
+  ENGAGEMENT_META,
+  type BudgetFit,
 } from "@/lib/constants";
-import { SCOUT_EVENTS, type NewApplicationPrefill } from "@/lib/ui-events";
+import { SCOUT_EVENTS, type NewGigPrefill } from "@/lib/ui-events";
 import { createApplication, loadApplication, updateApplication } from "@/lib/actions";
-import type { ApplicationInput } from "@/lib/types";
-import type { Application } from "@/lib/db/schema";
+import type { GigInput } from "@/lib/types";
+import type { Gig } from "@/lib/db/schema";
 
-const EMPTY: ApplicationInput = {
-  company: "",
-  roleTitle: "",
-  source: "scraper",
-  status: "to_apply",
+const EMPTY: GigInput = {
+  client: "",
+  gigTitle: "",
+  platform: "scraper",
+  status: "to_bid",
   fitScore: null,
-  germanReq: "none",
+  budgetFit: "unknown",
   location: "",
-  workMode: "remote",
-  seniority: "",
-  salaryRange: "",
-  applyUrl: "",
-  jdUrl: "",
-  isKitReady: false,
-  resumeVariant: "",
-  coverPath: "",
+  engagement: "",
+  scope: "",
+  budget: "",
+  rateType: "",
+  valueAmount: null,
+  proposalUrl: "",
+  briefUrl: "",
+  isProposalReady: false,
+  pitchVariant: "",
+  proposalPdfPath: "",
   nextAction: "",
   nextActionDue: "",
   notes: "",
 };
 
-function appToInput(a: Application): ApplicationInput {
+function appToInput(a: Gig): GigInput {
   return {
-    company: a.company,
-    roleTitle: a.roleTitle,
-    source: a.source,
+    client: a.client,
+    gigTitle: a.gigTitle,
+    platform: a.platform,
     status: a.status,
     fitScore: a.fitScore,
-    germanReq: a.germanReq,
+    budgetFit: a.budgetFit,
     location: a.location ?? "",
-    workMode: a.workMode ?? "",
-    seniority: a.seniority ?? "",
-    salaryRange: a.salaryRange ?? "",
-    applyUrl: a.applyUrl ?? "",
-    jdUrl: a.jdUrl ?? "",
-    isKitReady: a.isKitReady,
-    resumeVariant: a.resumeVariant ?? "",
-    coverPath: a.coverPath ?? "",
+    engagement: a.engagement ?? "",
+    scope: a.scope ?? "",
+    budget: a.budget ?? "",
+    rateType: a.rateType ?? "",
+    valueAmount: a.valueAmount,
+    proposalUrl: a.proposalUrl ?? "",
+    briefUrl: a.briefUrl ?? "",
+    isProposalReady: a.isProposalReady,
+    pitchVariant: a.pitchVariant ?? "",
+    proposalPdfPath: a.proposalPdfPath ?? "",
     nextAction: a.nextAction ?? "",
     nextActionDue: a.nextActionDue ? format(a.nextActionDue, "yyyy-MM-dd") : "",
     notes: a.notes ?? "",
   };
 }
 
-const STATUS_OPTIONS = [...BOARD_COLUMNS, ...CLOSED_STATUSES];
+const STATUS_OPTIONS = [...BOARD_COLUMNS, ...DONE_STATUSES, ...CLOSED_STATUSES];
 
 export function ApplicationSheet() {
   const router = useRouter();
@@ -85,12 +94,12 @@ export function ApplicationSheet() {
   const [mode, setMode] = useState<"new" | "edit">("new");
   const [editId, setEditId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState<ApplicationInput>(EMPTY);
+  const [form, setForm] = useState<GigInput>(EMPTY);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     function onNew(e: Event) {
-      const prefill = (e as CustomEvent<NewApplicationPrefill>).detail ?? {};
+      const prefill = (e as CustomEvent<NewGigPrefill>).detail ?? {};
       setMode("new");
       setEditId(null);
       setForm({ ...EMPTY, ...cleanPrefill(prefill) });
@@ -117,12 +126,12 @@ export function ApplicationSheet() {
     };
   }, []);
 
-  function set<K extends keyof ApplicationInput>(key: K, value: ApplicationInput[K]) {
+  function set<K extends keyof GigInput>(key: K, value: GigInput[K]) {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
   function submit() {
-    if (!form.company.trim() || !form.roleTitle.trim()) {
+    if (!form.client.trim() || !form.gigTitle.trim()) {
       toast.error("Client and gig title are required.");
       return;
     }
@@ -130,10 +139,10 @@ export function ApplicationSheet() {
       try {
         if (mode === "edit" && editId) {
           await updateApplication(editId, form);
-          toast.success(`Updated ${form.company}`);
+          toast.success(`Updated ${form.client}`);
         } else {
           await createApplication(form);
-          toast.success(`Added ${form.company}`);
+          toast.success(`Added ${form.client}`);
         }
         setOpen(false);
         router.refresh();
@@ -177,24 +186,24 @@ export function ApplicationSheet() {
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
             <Field label="Client" required>
               <Input
-                value={form.company}
-                onChange={(e) => set("company", e.target.value)}
+                value={form.client}
+                onChange={(e) => set("client", e.target.value)}
                 placeholder="e.g. Nordic Skincare"
                 autoFocus
               />
             </Field>
             <Field label="Gig title" required>
               <Input
-                value={form.roleTitle}
-                onChange={(e) => set("roleTitle", e.target.value)}
+                value={form.gigTitle}
+                onChange={(e) => set("gigTitle", e.target.value)}
                 placeholder="e.g. Shopify Plus rebuild"
               />
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Budget / rate">
-                <NativeSelect value={form.source} onChange={(v) => set("source", v)}>
-                  {SOURCES.map((s) => (
+              <Field label="Platform">
+                <NativeSelect value={form.platform} onChange={(v) => set("platform", v)}>
+                  {PLATFORMS.map((s) => (
                     <option key={s.key} value={s.key}>
                       {s.label}
                     </option>
@@ -228,11 +237,11 @@ export function ApplicationSheet() {
                   <FitChip score={form.fitScore} />
                 </div>
               </Field>
-              <Field label="German">
-                <NativeSelect value={form.germanReq} onChange={(v) => set("germanReq", v)}>
-                  {(Object.keys(GERMAN_REQ_META) as GermanReq[]).map((k) => (
+              <Field label="Budget fit">
+                <NativeSelect value={form.budgetFit} onChange={(v) => set("budgetFit", v)}>
+                  {(Object.keys(BUDGET_FIT_META) as BudgetFit[]).map((k) => (
                     <option key={k} value={k}>
-                      {GERMAN_REQ_META[k].label}
+                      {BUDGET_FIT_META[k].label}
                     </option>
                   ))}
                 </NativeSelect>
@@ -247,15 +256,15 @@ export function ApplicationSheet() {
                   placeholder="Berlin / Remote"
                 />
               </Field>
-              <Field label="Work mode">
+              <Field label="Engagement">
                 <NativeSelect
-                  value={form.workMode ?? ""}
-                  onChange={(v) => set("workMode", v)}
+                  value={form.engagement ?? ""}
+                  onChange={(v) => set("engagement", v)}
                 >
                   <option value="">—</option>
-                  {WORK_MODES.map((m) => (
+                  {ENGAGEMENTS.map((m) => (
                     <option key={m} value={m}>
-                      {m[0].toUpperCase() + m.slice(1)}
+                      {ENGAGEMENT_META[m].label}
                     </option>
                   ))}
                 </NativeSelect>
@@ -263,39 +272,66 @@ export function ApplicationSheet() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Seniority">
+              <Field label="Scope">
                 <NativeSelect
-                  value={form.seniority ?? ""}
-                  onChange={(v) => set("seniority", v)}
+                  value={form.scope ?? ""}
+                  onChange={(v) => set("scope", v)}
                 >
                   <option value="">—</option>
-                  {SENIORITY.map((s) => (
+                  {SCOPES.map((s) => (
                     <option key={s} value={s}>
-                      {s[0].toUpperCase() + s.slice(1)}
+                      {SCOPE_META[s].label}
                     </option>
                   ))}
                 </NativeSelect>
               </Field>
-              <Field label="Salary range">
+              <Field label="Budget">
                 <Input
-                  value={form.salaryRange ?? ""}
-                  onChange={(e) => set("salaryRange", e.target.value)}
+                  value={form.budget ?? ""}
+                  onChange={(e) => set("budget", e.target.value)}
                   placeholder="$3–5k / $70·hr"
+                />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Rate type">
+                <NativeSelect
+                  value={form.rateType ?? ""}
+                  onChange={(v) => set("rateType", v)}
+                >
+                  <option value="">—</option>
+                  {RATE_TYPES.map((r) => (
+                    <option key={r} value={r}>
+                      {RATE_TYPE_META[r].label}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field label="Value ($)" hint="agreed / expected">
+                <Input
+                  type="number"
+                  min={0}
+                  value={form.valueAmount ?? ""}
+                  onChange={(e) =>
+                    set("valueAmount", e.target.value === "" ? null : Number(e.target.value))
+                  }
+                  placeholder="—"
                 />
               </Field>
             </div>
 
             <Field label="Proposal URL">
               <Input
-                value={form.applyUrl ?? ""}
-                onChange={(e) => set("applyUrl", e.target.value)}
+                value={form.proposalUrl ?? ""}
+                onChange={(e) => set("proposalUrl", e.target.value)}
                 placeholder="https://…"
               />
             </Field>
             <Field label="Brief URL">
               <Input
-                value={form.jdUrl ?? ""}
-                onChange={(e) => set("jdUrl", e.target.value)}
+                value={form.briefUrl ?? ""}
+                onChange={(e) => set("briefUrl", e.target.value)}
                 placeholder="https://…"
               />
             </Field>
@@ -307,16 +343,16 @@ export function ApplicationSheet() {
                   <div className="text-[11px] text-ink-3">Proposal drafted, not yet sent</div>
                 </div>
                 <Switch
-                  checked={form.isKitReady}
-                  onCheckedChange={(c) => set("isKitReady", c)}
+                  checked={form.isProposalReady}
+                  onCheckedChange={(c) => set("isProposalReady", c)}
                 />
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <Field label="Pitch variant">
                   <Input
                     list="resume-variants"
-                    value={form.resumeVariant ?? ""}
-                    onChange={(e) => set("resumeVariant", e.target.value)}
+                    value={form.pitchVariant ?? ""}
+                    onChange={(e) => set("pitchVariant", e.target.value)}
                     placeholder="build-focused"
                   />
                   <datalist id="resume-variants">
@@ -326,8 +362,8 @@ export function ApplicationSheet() {
                 </Field>
                 <Field label="Proposal PDF">
                   <Input
-                    value={form.coverPath ?? ""}
-                    onChange={(e) => set("coverPath", e.target.value)}
+                    value={form.proposalPdfPath ?? ""}
+                    onChange={(e) => set("proposalPdfPath", e.target.value)}
                     placeholder="proposals/nordic.pdf"
                   />
                 </Field>
@@ -380,17 +416,17 @@ export function ApplicationSheet() {
   );
 }
 
-function cleanPrefill(p: NewApplicationPrefill): Partial<ApplicationInput> {
-  const out: Partial<ApplicationInput> = {};
-  if (p.company) out.company = p.company;
-  if (p.roleTitle) out.roleTitle = p.roleTitle;
-  if (p.source) out.source = p.source;
+function cleanPrefill(p: NewGigPrefill): Partial<GigInput> {
+  const out: Partial<GigInput> = {};
+  if (p.client) out.client = p.client;
+  if (p.gigTitle) out.gigTitle = p.gigTitle;
+  if (p.platform) out.platform = p.platform;
   if (typeof p.fitScore === "number") out.fitScore = p.fitScore;
-  if (p.germanReq) out.germanReq = p.germanReq;
-  if (p.jdUrl) out.jdUrl = p.jdUrl;
-  if (p.applyUrl) out.applyUrl = p.applyUrl;
+  if (p.budgetFit) out.budgetFit = p.budgetFit;
+  if (p.briefUrl) out.briefUrl = p.briefUrl;
+  if (p.proposalUrl) out.proposalUrl = p.proposalUrl;
   if (p.notes) out.notes = p.notes;
   if (p.status) out.status = p.status;
-  if (p.scoutJobId) out.scoutJobId = p.scoutJobId;
+  if (p.scoutGigId) out.scoutGigId = p.scoutGigId;
   return out;
 }

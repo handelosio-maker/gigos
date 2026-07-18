@@ -48,12 +48,13 @@ import { FitChip, GermanReqDot, SourceTag, StatusBadge } from "@/components/chip
 import {
   BOARD_COLUMNS,
   CLOSED_STATUSES,
+  DONE_STATUSES,
   FIT_BAND_META,
   fitBandFor,
-  GERMAN_REQ_META,
-  SOURCES,
+  BUDGET_FIT_META,
+  PLATFORMS,
   statusMeta,
-  WORK_MODES,
+  ENGAGEMENTS,
   type Status,
 } from "@/lib/constants";
 import { deleteApplication, moveApplication } from "@/lib/actions";
@@ -67,12 +68,12 @@ const EMPTY_FILTERS: Filters = { q: "", source: "", band: "", german: "", mode: 
 function matches(a: BoardApplication, f: Filters): boolean {
   if (f.q) {
     const q = f.q.toLowerCase();
-    if (!a.company.toLowerCase().includes(q) && !a.roleTitle.toLowerCase().includes(q))
+    if (!a.client.toLowerCase().includes(q) && !a.gigTitle.toLowerCase().includes(q))
       return false;
   }
-  if (f.source && a.source !== f.source) return false;
-  if (f.german && a.germanReq !== f.german) return false;
-  if (f.mode && a.workMode !== f.mode) return false;
+  if (f.source && a.platform !== f.source) return false;
+  if (f.german && a.budgetFit !== f.german) return false;
+  if (f.mode && a.engagement !== f.mode) return false;
   if (f.band && fitBandFor(a.fitBand, a.fitScore) !== f.band) return false;
   return true;
 }
@@ -93,6 +94,7 @@ export function Board({ initial }: { initial: BoardApplication[] }) {
 
   const filtered = useMemo(() => apps.filter((a) => matches(a, filters)), [apps, filters]);
   const closed = filtered.filter((a) => CLOSED_STATUSES.includes(a.status as Status));
+  const done = filtered.filter((a) => DONE_STATUSES.includes(a.status as Status));
   const activeApp = apps.find((a) => a.id === activeId) ?? null;
   const filterActive = Object.values(filters).some(Boolean);
 
@@ -156,7 +158,7 @@ export function Board({ initial }: { initial: BoardApplication[] }) {
       <FilterBar
         filters={filters}
         setFilters={setFilters}
-        count={filtered.length - closed.length}
+        count={filtered.length - closed.length - done.length}
         onClear={() => setFilters(EMPTY_FILTERS)}
         active={filterActive}
       />
@@ -187,6 +189,7 @@ export function Board({ initial }: { initial: BoardApplication[] }) {
       </DndContext>
 
       <ClosedTray
+        done={done}
         closed={closed}
         open={showClosed}
         toggle={() => setShowClosed((v) => !v)}
@@ -209,7 +212,7 @@ function EmptyBoard() {
         <Layers className="relative size-6 text-accent-hi" />
       </span>
       <h2 className="mt-5 text-lg font-semibold tracking-tight text-foreground">
-        No live applications yet
+        No live gigs yet
       </h2>
       <p className="mt-2 text-sm text-ink-2">
         Import a job from your scout, or add one by hand to start the pipeline.
@@ -279,7 +282,7 @@ function Column({
         {cards.length === 0 && (
           <div className="grid h-28 place-items-center rounded-xl border border-dashed border-hairline/70 text-center">
             <span className="px-4 text-[12px] text-ink-3">
-              {status === "to_apply" ? "Nothing queued to send" : "Empty"}
+              {status === "to_bid" ? "Nothing queued to send" : "Empty"}
             </span>
           </div>
         )}
@@ -326,7 +329,7 @@ function CardInner({
   onDelete?: (id: string) => void;
 }) {
   const days = daysAgo(app.stageEnteredAt);
-  const kit = app.isKitReady && !CLOSED_STATUSES.includes(app.status as Status);
+  const kit = app.isProposalReady && !CLOSED_STATUSES.includes(app.status as Status);
   const stop = (e: React.PointerEvent) => e.stopPropagation();
 
   return (
@@ -346,9 +349,9 @@ function CardInner({
             onPointerDown={stop}
             className="block truncate text-[13px] font-semibold text-foreground hover:text-accent-hi"
           >
-            {app.company}
+            {app.client}
           </Link>
-          <p className="mt-0.5 truncate text-[12px] text-ink-2">{app.roleTitle}</p>
+          <p className="mt-0.5 truncate text-[12px] text-ink-2">{app.gigTitle}</p>
         </div>
         <FitChip score={app.fitScore} band={app.fitBand} />
         {!dragging && (
@@ -368,22 +371,22 @@ function CardInner({
                 <Pencil className="size-4" /> Edit
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              {app.status === "to_apply" && (
-                <DropdownMenuItem onClick={() => onMove?.(app.id, "applied")}>
-                  <SquareCheckBig className="size-4" /> Mark applied
+              {app.status === "to_bid" && (
+                <DropdownMenuItem onClick={() => onMove?.(app.id, "proposal_sent")}>
+                  <SquareCheckBig className="size-4" /> Mark proposal sent
                 </DropdownMenuItem>
               )}
               {!CLOSED_STATUSES.includes(app.status as Status) ? (
                 <>
-                  <DropdownMenuItem onClick={() => onMove?.(app.id, "rejected")}>
-                    <Ban className="size-4" /> Mark rejected
+                  <DropdownMenuItem onClick={() => onMove?.(app.id, "lost")}>
+                    <Ban className="size-4" /> Mark lost
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => onMove?.(app.id, "withdrawn")}>
                     <CircleSlash className="size-4" /> Withdraw
                   </DropdownMenuItem>
                 </>
               ) : (
-                <DropdownMenuItem onClick={() => onMove?.(app.id, "applied")}>
+                <DropdownMenuItem onClick={() => onMove?.(app.id, "proposal_sent")}>
                   <Undo2 className="size-4" /> Reopen
                 </DropdownMenuItem>
               )}
@@ -397,8 +400,8 @@ function CardInner({
       </div>
 
       <div className="mt-3 flex items-center gap-2">
-        <SourceTag source={app.source} />
-        <GermanReqDot req={app.germanReq} />
+        <SourceTag source={app.platform} />
+        <GermanReqDot req={app.budgetFit} />
         {kit && (
           <span className="inline-flex items-center gap-1 rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent-hi">
             KIT
@@ -448,18 +451,21 @@ function CardInner({
 /* ------------------------------------------------------------- closed tray */
 
 function ClosedTray({
+  done,
   closed,
   open,
   toggle,
   onMove,
   onDelete,
 }: {
+  done: BoardApplication[];
   closed: BoardApplication[];
   open: boolean;
   toggle: () => void;
   onMove: (id: string, to: string) => void;
   onDelete: (id: string) => void;
 }) {
+  const rows = [...done, ...closed];
   return (
     <div className="border-t border-hairline bg-background/40 px-4 py-3 md:px-6">
       <button
@@ -469,17 +475,17 @@ function ClosedTray({
       >
         <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />
         <Layers className="size-4 text-ink-3" />
-        Closed
+        Done &amp; closed
         <span className="tnum rounded-full bg-white/[0.05] px-1.5 text-[11px] text-ink-3">
-          {closed.length}
+          {rows.length}
         </span>
       </button>
       {open && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {closed.length === 0 && (
-            <p className="text-[12px] text-ink-3">Nothing closed yet.</p>
+          {rows.length === 0 && (
+            <p className="text-[12px] text-ink-3">Nothing done or closed yet.</p>
           )}
-          {closed.map((app) => (
+          {rows.map((app) => (
             <div
               key={app.id}
               className="flex items-center gap-3 rounded-xl border border-hairline bg-card px-3 py-2.5"
@@ -489,9 +495,9 @@ function ClosedTray({
                   href={`/a/${app.id}`}
                   className="block truncate text-[13px] font-medium text-foreground hover:text-accent-hi"
                 >
-                  {app.company}
+                  {app.client}
                 </Link>
-                <p className="truncate text-[11px] text-ink-3">{app.roleTitle}</p>
+                <p className="truncate text-[11px] text-ink-3">{app.gigTitle}</p>
               </div>
               <StatusBadge status={app.status} size="sm" />
               <DropdownMenu>
@@ -502,7 +508,7 @@ function ClosedTray({
                   <Ellipsis className="size-4" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-40">
-                  <DropdownMenuItem onClick={() => onMove(app.id, "applied")}>
+                  <DropdownMenuItem onClick={() => onMove(app.id, "proposal_sent")}>
                     <Undo2 className="size-4" /> Reopen
                   </DropdownMenuItem>
                   <DropdownMenuItem variant="destructive" onClick={() => onDelete(app.id)}>
@@ -546,8 +552,8 @@ function FilterBar({
           className="h-8 w-44 rounded-lg border border-input bg-white/[0.02] pl-8 pr-2.5 text-[12px] text-foreground outline-none transition-colors placeholder:text-ink-3 hover:border-white/15 focus-visible:border-ring"
         />
       </div>
-      <SelectWrap className={sel} value={filters.source} onChange={(v) => setFilters({ ...filters, source: v })} placeholder="Source">
-        {SOURCES.map((s) => (
+      <SelectWrap className={sel} value={filters.source} onChange={(v) => setFilters({ ...filters, source: v })} placeholder="Platform">
+        {PLATFORMS.map((s) => (
           <option key={s.key} value={s.key}>
             {s.label}
           </option>
@@ -561,14 +567,14 @@ function FilterBar({
         ))}
       </SelectWrap>
       <SelectWrap className={sel} value={filters.german} onChange={(v) => setFilters({ ...filters, german: v })} placeholder="Language">
-        {Object.entries(GERMAN_REQ_META).map(([k, m]) => (
+        {Object.entries(BUDGET_FIT_META).map(([k, m]) => (
           <option key={k} value={k}>
             {m.label}
           </option>
         ))}
       </SelectWrap>
       <SelectWrap className={sel} value={filters.mode} onChange={(v) => setFilters({ ...filters, mode: v })} placeholder="Mode">
-        {WORK_MODES.map((m) => (
+        {ENGAGEMENTS.map((m) => (
           <option key={m} value={m}>
             {m[0].toUpperCase() + m.slice(1)}
           </option>
