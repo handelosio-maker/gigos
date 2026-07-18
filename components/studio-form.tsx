@@ -166,7 +166,7 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
               No new scouted gigs — switch to “Paste a brief” or check Discover later.
             </p>
           ) : (
-            <div className="space-y-1.5" role="radiogroup" aria-label="Scouted job">
+            <div className="space-y-1.5" role="radiogroup" aria-label="Scouted gig">
               {jobs.map((job) => (
                 <label
                   key={job.id}
@@ -179,7 +179,7 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
                 >
                   <input
                     type="radio"
-                    name="scout-job"
+                    name="scout-gig"
                     className="sr-only"
                     checked={scoutGigId === job.id}
                     onChange={() => setScoutJobId(job.id)}

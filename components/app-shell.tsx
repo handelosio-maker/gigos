@@ -243,8 +243,8 @@ export function AppShell({
         <div className="mt-auto px-2">
           <div className="flex items-center gap-2 rounded-lg border border-hairline bg-white/[0.02] px-3 py-2.5">
             <span
-              className="size-1.5 shrink-0 rounded-full shadow-[0_0_8px_1px_var(--status-interview)]"
-              style={{ background: "var(--status-interview)" }}
+              className="size-1.5 shrink-0 rounded-full shadow-[0_0_8px_1px_var(--status-won)]"
+              style={{ background: "var(--status-won)" }}
             />
             <span className="text-[11px] leading-tight text-ink-3">
               Local &amp; private — data never leaves this machine

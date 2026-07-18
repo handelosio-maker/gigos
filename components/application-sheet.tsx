@@ -350,12 +350,12 @@ export function ApplicationSheet() {
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <Field label="Pitch variant">
                   <Input
-                    list="resume-variants"
+                    list="pitch-variants"
                     value={form.pitchVariant ?? ""}
                     onChange={(e) => set("pitchVariant", e.target.value)}
                     placeholder="build-focused"
                   />
-                  <datalist id="resume-variants">
+                  <datalist id="pitch-variants">
                     <option value="build-focused" />
                     <option value="design-led" />
                   </datalist>

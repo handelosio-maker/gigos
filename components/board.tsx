@@ -223,7 +223,7 @@ function EmptyBoard() {
           onClick={() => openNewApplication()}
           className="inline-flex h-9 items-center gap-1.5 rounded-lg border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] px-3.5 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35)] hover:brightness-110"
         >
-          <Plus className="size-4" /> Add application
+          <Plus className="size-4" /> Add gig
         </button>
         <Link
           href="/triage"
