@@ -1,5 +1,14 @@
 # Gmail fetch spec — JOBDASH-002 §4 (connector path A)
 
+> **Provenance — inherited Job Scout spec, not a Gigos ticket.** Gigos was forked
+> from `~/scout-dashboard` (Job Scout) under GIGOS-001 and reuses this engine. The
+> `JOBDASH-*` numbers below belong to Job Scout's ticket series and are kept so the
+> mechanics stay traceable to where they were designed. They do **not** track open
+> Gigos work, and the job-application vocabulary here (apply, CV, cover letter) was
+> remapped to gigs/proposals in the Gigos domain — see `HANDOFF.md` for GIGOS-001
+> and `lib/constants.ts` for the live vocabulary.
+
+
 The Claude Code session runs these Gmail MCP queries and writes the merged,
 deduped results to `.gmail-staging/<date>-sweep.json` as `{ fetchedAt, emails: RawEmail[] }`
 (shape: `lib/email/types.ts`). The app never talks to Gmail directly in v1;

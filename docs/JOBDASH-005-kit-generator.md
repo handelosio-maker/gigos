@@ -1,5 +1,14 @@
 # TICKET JOBDASH-005 — In-dashboard Kit Generator (tailored CV + cover letter)
 
+> **Provenance — inherited Job Scout spec, not a Gigos ticket.** Gigos was forked
+> from `~/scout-dashboard` (Job Scout) under GIGOS-001 and reuses this engine. The
+> `JOBDASH-*` numbers below belong to Job Scout's ticket series and are kept so the
+> mechanics stay traceable to where they were designed. They do **not** track open
+> Gigos work, and the job-application vocabulary here (apply, CV, cover letter) was
+> remapped to gigs/proposals in the Gigos domain — see `HANDOFF.md` for GIGOS-001
+> and `lib/constants.ts` for the live vocabulary.
+
+
 **Confirmed by Pranav 2026-07-13** ("Build it into the dashboard"). Mac-only capability, $0 via
 claude-cli transport (same subscription seam as email sync).
 

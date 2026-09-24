@@ -1,5 +1,14 @@
 # JOBDASH-004 — Apply-Click Lifecycle & Auto-Reconcile (P0-CONFIRMED)
 
+> **Provenance — inherited Job Scout spec, not a Gigos ticket.** Gigos was forked
+> from `~/scout-dashboard` (Job Scout) under GIGOS-001 and reuses this engine. The
+> `JOBDASH-*` numbers below belong to Job Scout's ticket series and are kept so the
+> mechanics stay traceable to where they were designed. They do **not** track open
+> Gigos work, and the job-application vocabulary here (apply, CV, cover letter) was
+> remapped to gigs/proposals in the Gigos domain — see `HANDOFF.md` for GIGOS-001
+> and `lib/constants.ts` for the live vocabulary.
+
+
 > Renumbered from the ticket's "JOBDASH-003" — that number is already taken in-repo
 > by the completed Turso migration (`lib/db/index.ts` cites "JOBDASH-003 §1").
 > Revert to 003 if preferred. Binds JOBDASH-001 (dashboard) + JOBDASH-002 (Gmail sync).

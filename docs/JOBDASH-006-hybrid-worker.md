@@ -1,5 +1,14 @@
 # JOBDASH-006 — Hybrid Mac-Worker Queue (run kit-gen + sync from the deployed app)
 
+> **Provenance — inherited Job Scout spec, not a Gigos ticket.** Gigos was forked
+> from `~/scout-dashboard` (Job Scout) under GIGOS-001 and reuses this engine. The
+> `JOBDASH-*` numbers below belong to Job Scout's ticket series and are kept so the
+> mechanics stay traceable to where they were designed. They do **not** track open
+> Gigos work, and the job-application vocabulary here (apply, CV, cover letter) was
+> remapped to gigs/proposals in the Gigos domain — see `HANDOFF.md` for GIGOS-001
+> and `lib/constants.ts` for the live vocabulary.
+
+
 **Goal (user, 2026-07-14):** tap Generate / Kit Studio / Sync on the **deployed
 Vercel app** (phone, anywhere) and have it actually run — with **$0 LLM cost**,
 so the product markets as a standalone deployed system, not a localhost tool.
