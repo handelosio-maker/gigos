@@ -14,10 +14,10 @@ These are 1440×900 screens (`@2x` = 2880×1800). Use **01-find** as the preview
 
 | File | Screen |
 | --- | --- |
-| `BrainsBots_gigos_01-find_desktop.png` | Find: brief, fit score, why it matches |
-| `BrainsBots_gigos_02-proposal_desktop.png` | Proposal: six parts, grade per rubric line, approve |
-| `BrainsBots_gigos_03-track_desktop.png` | Track: stage bar, timeline, next actions, inbox suggestions |
-| `BrainsBots_gigos_04-connection_desktop.png` | Connection: inbox, gig sources, AI writer |
+| `BrainsBots_gigos-lead-agent-style_01-find_desktop.png` | Find: brief, fit score, why it matches |
+| `BrainsBots_gigos-lead-agent-style_02-proposal_desktop.png` | Proposal: six parts, grade per rubric line, approve |
+| `BrainsBots_gigos-lead-agent-style_03-track_desktop.png` | Track: stage bar, timeline, next actions, inbox suggestions |
+| `BrainsBots_gigos-lead-agent-style_04-connection_desktop.png` | Connection: inbox, gig sources, AI writer |
 
 ## Caption (draft, needs approval before it goes on any page)
 
