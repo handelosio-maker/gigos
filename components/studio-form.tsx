@@ -173,8 +173,8 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
                   className={cn(
                     "flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors",
                     scoutGigId === job.id
-                      ? "border-[rgba(155,140,255,0.45)] bg-primary/[0.07]"
-                      : "border-hairline hover:border-white/15",
+                      ? "border-[rgba(184,150,42,0.45)] bg-primary/[0.07]"
+                      : "border-hairline hover:border-black/15",
                   )}
                 >
                   <input
@@ -187,11 +187,11 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
                   <span
                     className={cn(
                       "grid size-4 shrink-0 place-items-center rounded-full border",
-                      scoutGigId === job.id ? "border-accent-hi" : "border-white/20",
+                      scoutGigId === job.id ? "border-accent-hi" : "border-black/20",
                     )}
                   >
                     {scoutGigId === job.id && (
-                      <span className="size-2 rounded-full bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)]" />
+                      <span className="size-2 rounded-full bg-[linear-gradient(180deg,#E2C04F,#D4AF37)]" />
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -226,13 +226,13 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
                     }
                   }}
                   placeholder="https://… paste a brief link and hit Fetch"
-                  className="h-9 min-w-0 flex-1 rounded-xl border border-hairline bg-white/[0.02] px-3 text-[13px] text-foreground placeholder:text-ink-3 focus:border-white/20 focus:outline-none"
+                  className="h-9 min-w-0 flex-1 rounded-xl border border-hairline bg-black/[0.02] px-3 text-[13px] text-foreground placeholder:text-ink-3 focus:border-black/20 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => void scrapeMeta()}
                   disabled={!proposalUrl.trim() || scraping}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-hairline px-3 text-[12px] font-semibold text-ink-2 transition-colors hover:border-white/15 hover:text-foreground disabled:opacity-50"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-hairline px-3 text-[12px] font-semibold text-ink-2 transition-colors hover:border-black/15 hover:text-foreground disabled:opacity-50"
                   title="Auto-fill client, gig and brief from the link"
                 >
                   {scraping ? (
@@ -269,7 +269,7 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
                 onChange={(e) => setBrief(e.target.value)}
                 rows={7}
                 placeholder="Paste the brief here — goals, deliverables, budget, timeline…"
-                className="w-full rounded-xl border border-hairline bg-white/[0.02] px-3 py-2.5 text-[13px] leading-relaxed text-foreground placeholder:text-ink-3 focus:border-white/20 focus:outline-none"
+                className="w-full rounded-xl border border-hairline bg-black/[0.02] px-3 py-2.5 text-[13px] leading-relaxed text-foreground placeholder:text-ink-3 focus:border-black/20 focus:outline-none"
               />
             </label>
           </div>
@@ -290,8 +290,8 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
               className={cn(
                 "tnum h-8 rounded-lg border px-3 text-[12px] font-semibold transition-colors",
                 target === t
-                  ? "border-[rgba(155,140,255,0.45)] bg-primary/[0.12] text-accent-hi"
-                  : "border-hairline text-ink-2 hover:border-white/15",
+                  ? "border-[rgba(184,150,42,0.45)] bg-primary/[0.12] text-accent-hi"
+                  : "border-hairline text-ink-2 hover:border-black/15",
               )}
             >
               {t}
@@ -309,7 +309,7 @@ export function StudioForm({ jobs }: { jobs: ScoutGig[] }) {
             type="button"
             disabled={!canRun || running}
             onClick={run}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] px-4 text-[13px] font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35),0_8px_24px_-10px_rgba(124,107,245,0.7)] transition-[filter] hover:brightness-110 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] px-4 text-[13px] font-semibold text-[#1F2733] shadow-[0_0_0_1px_rgba(184,150,42,0.35),0_8px_24px_-10px_rgba(212,175,55,0.7)] transition-[filter] hover:brightness-110 disabled:opacity-50"
           >
             {running ? (
               <>
@@ -387,8 +387,8 @@ function ModeTab({
       className={cn(
         "inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12px] font-semibold transition-colors",
         active
-          ? "border-[rgba(155,140,255,0.45)] bg-primary/[0.12] text-accent-hi"
-          : "border-hairline text-ink-2 hover:border-white/15 hover:text-foreground",
+          ? "border-[rgba(184,150,42,0.45)] bg-primary/[0.12] text-accent-hi"
+          : "border-hairline text-ink-2 hover:border-black/15 hover:text-foreground",
       )}
     >
       {icon} {label}
@@ -418,7 +418,7 @@ function StudioInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-9 w-full rounded-xl border border-hairline bg-white/[0.02] px-3 text-[13px] text-foreground placeholder:text-ink-3 focus:border-white/20 focus:outline-none"
+        className="h-9 w-full rounded-xl border border-hairline bg-black/[0.02] px-3 text-[13px] text-foreground placeholder:text-ink-3 focus:border-black/20 focus:outline-none"
       />
     </label>
   );
@@ -426,7 +426,7 @@ function StudioInput({
 
 function MetaChip({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white/[0.02] px-2 py-0.5 text-[11px] font-medium text-ink-2">
+    <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-black/[0.02] px-2 py-0.5 text-[11px] font-medium text-ink-2">
       {icon} {children}
     </span>
   );
@@ -438,7 +438,7 @@ function ResultLink({ href, children }: { href: string; children: React.ReactNod
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline px-2.5 text-[12px] font-semibold text-ink-2 transition-colors hover:border-white/15 hover:text-foreground"
+      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline px-2.5 text-[12px] font-semibold text-ink-2 transition-colors hover:border-black/15 hover:text-foreground"
     >
       <FileText className="size-3.5" /> {children}
     </a>

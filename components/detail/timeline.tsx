@@ -71,7 +71,7 @@ export function Timeline({
         <select
           value={type}
           onChange={(e) => setType(e.target.value)}
-          className="h-8 shrink-0 appearance-none rounded-lg border border-input bg-white/[0.02] px-2 text-[12px] text-ink-2 outline-none hover:border-white/15 focus-visible:border-ring"
+          className="h-8 shrink-0 appearance-none rounded-lg border border-input bg-black/[0.02] px-2 text-[12px] text-ink-2 outline-none hover:border-black/15 focus-visible:border-ring"
           aria-label="Entry type"
         >
           {NOTE_TYPES.map((t) => (
@@ -85,13 +85,13 @@ export function Timeline({
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
           placeholder="Log what happened…"
-          className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-white/[0.02] px-2.5 text-[13px] text-foreground outline-none placeholder:text-ink-3 hover:border-white/15 focus-visible:border-ring"
+          className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-black/[0.02] px-2.5 text-[13px] text-foreground outline-none placeholder:text-ink-3 hover:border-black/15 focus-visible:border-ring"
         />
         <button
           type="button"
           onClick={submit}
           disabled={pending || !title.trim()}
-          className="grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] text-white transition-[filter] hover:brightness-110 disabled:opacity-40"
+          className="grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] text-[#1F2733] transition-[filter] hover:brightness-110 disabled:opacity-40"
           aria-label="Add entry"
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}

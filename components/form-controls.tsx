@@ -48,7 +48,7 @@ export function NativeSelect({
         value={value}
         onChange={(e) => onChange?.(e.target.value)}
         className={cn(
-          "w-full appearance-none rounded-lg border border-input bg-white/[0.02] pr-8 text-sm text-foreground outline-none transition-colors hover:border-white/15 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50",
+          "w-full appearance-none rounded-lg border border-input bg-black/[0.02] pr-8 text-sm text-foreground outline-none transition-colors hover:border-black/15 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-50",
           size === "sm" ? "h-8 pl-2.5" : "h-9 pl-3",
           className,
         )}

@@ -18,8 +18,8 @@ interface Row {
   paid: number;
 }
 
-const WON_COLOR = "#17c08a";
-const PAID_COLOR = "#f4c430";
+const WON_COLOR = "#2E9E6A";
+const PAID_COLOR = "#D4AF37";
 
 function fmtMoney(v: number): string {
   return v >= 1000 ? `$${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : `$${v}`;
@@ -66,7 +66,7 @@ export function EarningsChart({ data }: { data: Row[] }) {
           <Legend
             wrapperStyle={{ fontSize: 11 }}
             formatter={(value: string) => (
-              <span style={{ color: "#a2a6b4" }}>{value === "won" ? "Won" : "Paid"}</span>
+              <span style={{ color: "#6B7686" }}>{value === "won" ? "Won" : "Paid"}</span>
             )}
           />
           <Bar dataKey="won" fill={WON_COLOR} barSize={16} radius={[4, 4, 0, 0]} isAnimationActive={false} />

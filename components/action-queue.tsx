@@ -23,10 +23,10 @@ const KIND_META: Record<
   ActionKind,
   { icon: typeof TriangleAlert; color: string; badge: string }
 > = {
-  kit_ready: { icon: TriangleAlert, color: "#fb5473", badge: "Send it" },
-  overdue: { icon: AlarmClock, color: "#fbb03b", badge: "Nudge" },
-  closing: { icon: Hourglass, color: "#fbb03b", badge: "Expiring" },
-  next_send: { icon: Play, color: "#9b8cff", badge: "Up next" },
+  kit_ready: { icon: TriangleAlert, color: "#C2410C", badge: "Send it" },
+  overdue: { icon: AlarmClock, color: "#B8962A", badge: "Nudge" },
+  closing: { icon: Hourglass, color: "#B8962A", badge: "Expiring" },
+  next_send: { icon: Play, color: "#B8962A", badge: "Up next" },
 };
 
 export function ActionQueue({ items }: { items: ActionItem[] }) {
@@ -48,8 +48,8 @@ export function ActionQueue({ items }: { items: ActionItem[] }) {
   if (items.length === 0) {
     return (
       <div className="flex items-center gap-3 rounded-2xl border border-hairline bg-card px-5 py-6">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#17c08a1f]">
-          <CircleCheckBig className="size-5" style={{ color: "#17c08a" }} />
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#2E9E6A1f]">
+          <CircleCheckBig className="size-5" style={{ color: "#2E9E6A" }} />
         </span>
         <div>
           <p className="text-sm font-semibold text-foreground">Queue clear</p>
@@ -74,8 +74,8 @@ export function ActionQueue({ items }: { items: ActionItem[] }) {
             className={cn(
               "group relative flex flex-wrap items-center gap-x-4 gap-y-3 overflow-hidden rounded-2xl border bg-card p-4 transition-colors animate-in fade-in slide-in-from-bottom-1 duration-300 sm:flex-nowrap motion-reduce:animate-none",
               red
-                ? "border-[#fb547340] hover:border-[#fb547366]"
-                : "border-hairline hover:border-white/12",
+                ? "border-[#C2410C40] hover:border-[#C2410C66]"
+                : "border-hairline hover:border-black/12",
             )}
           >
             {red && (
@@ -188,8 +188,8 @@ function QueueButton({
       className={cn(
         "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-semibold transition-all disabled:opacity-50",
         primary
-          ? "border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] text-white shadow-[0_0_0_1px_rgba(155,140,255,0.3)] hover:brightness-110"
-          : "border border-hairline text-ink-2 hover:border-white/15 hover:text-foreground",
+          ? "border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] text-[#1F2733] shadow-[0_0_0_1px_rgba(184,150,42,0.3)] hover:brightness-110"
+          : "border border-hairline text-ink-2 hover:border-black/15 hover:text-foreground",
       )}
     >
       {children}

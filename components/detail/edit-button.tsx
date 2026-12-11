@@ -8,7 +8,7 @@ export function EditButton({ appId }: { appId: string }) {
     <button
       type="button"
       onClick={() => openEditApplication(appId)}
-      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground"
+      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-medium text-ink-2 transition-colors hover:border-black/15 hover:text-foreground"
     >
       <Pencil className="size-3.5" /> Edit
     </button>

@@ -87,7 +87,7 @@ function NavLinks({
               "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
               active
                 ? "bg-elevated text-foreground"
-                : "text-ink-2 hover:bg-white/[0.03] hover:text-foreground",
+                : "text-ink-2 hover:bg-black/[0.03] hover:text-foreground",
             )}
           >
             {active && (
@@ -109,7 +109,7 @@ function NavLinks({
                   "tnum inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold",
                   item.badgeKey === "actions"
                     ? "bg-primary/15 text-accent-hi"
-                    : "bg-white/[0.06] text-ink-2",
+                    : "bg-black/[0.06] text-ink-2",
                 )}
               >
                 {badge}
@@ -125,8 +125,8 @@ function NavLinks({
 function BrandMark() {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="relative grid size-8 place-items-center rounded-[10px] bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] shadow-[0_4px_16px_-4px_rgba(124,107,245,0.6)]">
-        <Radar className="size-[18px] text-white" strokeWidth={2.25} />
+      <span className="relative grid size-8 place-items-center rounded-[10px] bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] shadow-[0_4px_16px_-4px_rgba(212,175,55,0.6)]">
+        <Radar className="size-[18px] text-[#1F2733]" strokeWidth={2.25} />
       </span>
       <div className="leading-tight">
         <div className="text-[15px] font-semibold tracking-tight text-foreground">
@@ -144,13 +144,13 @@ function SearchTrigger({ className }: { className?: string }) {
       type="button"
       onClick={() => openSearch()}
       className={cn(
-        "group flex h-9 items-center gap-2 rounded-lg border border-hairline bg-white/[0.02] px-3 text-sm text-ink-3 transition-colors hover:border-white/15 hover:text-ink-2",
+        "group flex h-9 items-center gap-2 rounded-lg border border-hairline bg-black/[0.02] px-3 text-sm text-ink-3 transition-colors hover:border-black/15 hover:text-ink-2",
         className,
       )}
     >
       <Search className="size-4" />
       <span className="hidden md:inline">Search gigs, clients…</span>
-      <kbd className="ml-auto hidden rounded border border-hairline bg-white/[0.03] px-1.5 py-0.5 font-mono text-[11px] text-ink-3 md:inline">
+      <kbd className="ml-auto hidden rounded border border-hairline bg-black/[0.03] px-1.5 py-0.5 font-mono text-[11px] text-ink-3 md:inline">
         /
       </kbd>
     </button>
@@ -161,11 +161,11 @@ function NewButton() {
   return (
     <Button
       onClick={() => openNewApplication()}
-      className="h-9 gap-1.5 border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] px-3.5 font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35),0_8px_24px_-10px_rgba(124,107,245,0.7)] transition-[filter] hover:brightness-110"
+      className="h-9 gap-1.5 border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] px-3.5 font-semibold text-[#1F2733] shadow-[0_0_0_1px_rgba(184,150,42,0.35),0_8px_24px_-10px_rgba(212,175,55,0.7)] transition-[filter] hover:brightness-110"
     >
       <Plus className="size-4" strokeWidth={2.5} />
       <span className="hidden sm:inline">New</span>
-      <kbd className="ml-0.5 hidden rounded bg-black/20 px-1.5 py-0.5 font-mono text-[11px] font-normal text-white/70 sm:inline">
+      <kbd className="ml-0.5 hidden rounded bg-black/20 px-1.5 py-0.5 font-mono text-[11px] font-normal text-black/70 sm:inline">
         N
       </kbd>
     </Button>
@@ -230,7 +230,7 @@ export function AppShell({
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
           background:
-            "radial-gradient(720px 340px at 18% -6%, rgba(124,107,245,0.16), transparent 68%), radial-gradient(600px 300px at 96% 0%, rgba(78,125,240,0.08), transparent 70%)",
+            "radial-gradient(720px 340px at 18% -6%, rgba(212,175,55,0.16), transparent 68%), radial-gradient(600px 300px at 96% 0%, rgba(78,125,240,0.08), transparent 70%)",
         }}
       />
 
@@ -241,7 +241,7 @@ export function AppShell({
         </div>
         <NavLinks counts={counts} pathname={pathname} />
         <div className="mt-auto px-2">
-          <div className="flex items-center gap-2 rounded-lg border border-hairline bg-white/[0.02] px-3 py-2.5">
+          <div className="flex items-center gap-2 rounded-lg border border-hairline bg-black/[0.02] px-3 py-2.5">
             <span
               className="size-1.5 shrink-0 rounded-full shadow-[0_0_8px_1px_var(--status-won)]"
               style={{ background: "var(--status-won)" }}
@@ -297,7 +297,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="grid size-8 place-items-center rounded-lg text-ink-2 hover:bg-white/[0.05]"
+                className="grid size-8 place-items-center rounded-lg text-ink-2 hover:bg-black/[0.05]"
                 aria-label="Close"
               >
                 <X className="size-4" />

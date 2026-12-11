@@ -60,12 +60,12 @@ export function VelocityChart({ data, goal }: { data: Row[]; goal: number }) {
           />
           <ReferenceLine
             y={goal}
-            stroke="#a2a6b4"
+            stroke="#6B7686"
             strokeDasharray="5 4"
             label={{
               value: `Goal ${goal}/wk`,
               position: "insideTopRight",
-              fill: "#a2a6b4",
+              fill: "#6B7686",
               fontSize: 11,
             }}
           />

@@ -44,7 +44,7 @@ export function RejectionCard({ analysis }: { analysis: RejectionAnalysis }) {
           type="button"
           onClick={narrate}
           disabled={loading || analysis.rejected === 0}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline px-2.5 text-[12px] font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline px-2.5 text-[12px] font-medium text-ink-2 transition-colors hover:border-black/15 hover:text-foreground disabled:opacity-50"
           title="Runs on the Mac via the Claude CLI"
         >
           {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
@@ -62,11 +62,11 @@ export function RejectionCard({ analysis }: { analysis: RejectionAnalysis }) {
             {analysis.reasons.map((r) => (
               <span
                 key={r.key}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.04] px-2.5 py-1.5 text-[12px] text-ink-2"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-black/[0.04] px-2.5 py-1.5 text-[12px] text-ink-2"
               >
                 <span
                   className="size-1.5 rounded-full"
-                  style={{ background: "var(--status-lost, #fb5473)" }}
+                  style={{ background: "var(--status-lost, #C2410C)" }}
                 />
                 {r.label}
                 <span className="tnum font-semibold text-foreground">{r.count}</span>
@@ -92,12 +92,12 @@ export function RejectionCard({ analysis }: { analysis: RejectionAnalysis }) {
                       <span className="w-28 shrink-0 truncate text-ink-2" title={row.label}>
                         {row.label}
                       </span>
-                      <span className="relative h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
+                      <span className="relative h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-black/[0.05]">
                         <span
                           className="absolute inset-y-0 left-0 rounded-full"
                           style={{
                             width: `${Math.round(row.rate * 100)}%`,
-                            background: "var(--status-lost, #fb5473)",
+                            background: "var(--status-lost, #C2410C)",
                           }}
                         />
                       </span>

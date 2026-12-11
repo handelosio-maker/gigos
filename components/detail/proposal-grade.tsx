@@ -71,7 +71,7 @@ export function ProposalGradeCard({
           type="button"
           disabled={running}
           onClick={regrade}
-          className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-hairline bg-white/[0.02] px-2.5 text-[11px] font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground disabled:opacity-60"
+          className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-hairline bg-black/[0.02] px-2.5 text-[11px] font-medium text-ink-2 transition-colors hover:border-black/15 hover:text-foreground disabled:opacity-60"
         >
           {running ? (
             <>
@@ -111,7 +111,7 @@ export function ProposalGradeCard({
                   <div key={key} className="flex items-center gap-2.5">
                     <span className="w-36 shrink-0 text-[11px] text-ink-3">{label}</span>
                     <span
-                      className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.05]"
+                      className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/[0.05]"
                       role="img"
                       aria-label={`${label}: ${v} of 100`}
                     >
@@ -149,7 +149,7 @@ export function ProposalGradeCard({
             )}
 
             {grade.red_flags.length > 0 && (
-              <p className="text-[12px] leading-snug text-[#fb5473]">
+              <p className="text-[12px] leading-snug text-[#C2410C]">
                 ⚑ {grade.red_flags.join(" · ")}
               </p>
             )}
@@ -179,7 +179,7 @@ function ChipRow({
           key={k}
           className={cn(
             "rounded-full px-2 py-0.5 text-[10.5px] font-medium",
-            tone === "warn" ? "bg-[#fbb03b1f] text-[#fbb03b]" : "bg-white/[0.05] text-ink-2",
+            tone === "warn" ? "bg-[#B8962A1f] text-[#B8962A]" : "bg-black/[0.05] text-ink-2",
           )}
         >
           {k}

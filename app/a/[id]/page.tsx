@@ -77,7 +77,7 @@ export default async function ApplicationDetailPage({
               href={app.proposalUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-medium text-ink-2 transition-colors hover:border-black/15 hover:text-foreground"
             >
               <ExternalLink className="size-3.5" /> Open gig
             </a>
@@ -87,7 +87,7 @@ export default async function ApplicationDetailPage({
               href={app.briefUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm font-medium text-ink-2 transition-colors hover:border-black/15 hover:text-foreground"
             >
               <FileText className="size-3.5" /> Brief
             </a>

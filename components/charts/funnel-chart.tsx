@@ -19,10 +19,10 @@ export function FunnelChart({ data }: { data: Row[] }) {
       {data.map((d) => (
         <div
           key={d.stage}
-          className="group relative grid grid-cols-[78px_1fr_76px] items-center gap-3 rounded-lg px-1 py-1.5 transition-colors hover:bg-white/[0.03]"
+          className="group relative grid grid-cols-[78px_1fr_76px] items-center gap-3 rounded-lg px-1 py-1.5 transition-colors hover:bg-black/[0.03]"
         >
           <span className="text-[11px] text-ink-3">{d.stage}</span>
-          <div className="h-[18px] overflow-hidden rounded-[4px] bg-white/[0.03]">
+          <div className="h-[18px] overflow-hidden rounded-[4px] bg-black/[0.03]">
             <div
               className="h-full rounded-[4px]"
               style={{

@@ -336,7 +336,7 @@ export function ApplicationSheet() {
               />
             </Field>
 
-            <div className="rounded-xl border border-hairline bg-white/[0.02] p-3.5">
+            <div className="rounded-xl border border-hairline bg-black/[0.02] p-3.5">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-[13px] font-medium text-foreground">Proposal ready</div>
@@ -405,7 +405,7 @@ export function ApplicationSheet() {
           <Button
             onClick={submit}
             disabled={busy}
-            className="gap-1.5 border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35)] hover:brightness-110"
+            className="gap-1.5 border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] font-semibold text-[#1F2733] shadow-[0_0_0_1px_rgba(184,150,42,0.35)] hover:brightness-110"
           >
             {pending && <Loader2 className="size-4 animate-spin" />}
             {mode === "edit" ? "Save changes" : "Add gig"}

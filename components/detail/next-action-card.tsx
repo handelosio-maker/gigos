@@ -27,7 +27,7 @@ export function NextActionCard({
     <div
       className={cn(
         "rounded-2xl border bg-card p-4",
-        overdue ? "border-[#fb547340]" : "border-hairline",
+        overdue ? "border-[#C2410C40]" : "border-hairline",
       )}
     >
       <div className="flex items-center justify-between">
@@ -50,7 +50,7 @@ export function NextActionCard({
                 }
               })
             }
-            className="inline-flex h-7 items-center gap-1 rounded-lg border border-hairline px-2 text-[11px] font-semibold text-ink-2 transition-colors hover:border-[#17c08a55] hover:text-[#17c08a] disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1 rounded-lg border border-hairline px-2 text-[11px] font-semibold text-ink-2 transition-colors hover:border-[#2E9E6A55] hover:text-[#2E9E6A] disabled:opacity-50"
           >
             <Check className="size-3.5" /> Done
           </button>
@@ -73,7 +73,7 @@ export function NextActionCard({
           value={nextActionDue ? nextActionDue.toISOString().slice(0, 10) : ""}
           display={
             nextActionDue ? (
-              <span className={cn("tnum", overdue && "font-semibold text-[#fb5473]")}>
+              <span className={cn("tnum", overdue && "font-semibold text-[#C2410C]")}>
                 {fmtDateLong(nextActionDue)}
                 {overdue && ` · ${Math.abs(due!)}d overdue`}
               </span>

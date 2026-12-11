@@ -32,7 +32,7 @@ export function StatTile({
         <div
           aria-hidden
           className="pointer-events-none absolute -right-8 -top-10 size-28 rounded-full opacity-60 blur-2xl"
-          style={{ background: "radial-gradient(circle, rgba(124,107,245,0.35), transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(212,175,55,0.35), transparent 70%)" }}
         />
       )}
       <div className="flex items-start justify-between">
@@ -40,7 +40,7 @@ export function StatTile({
           {label}
         </span>
         {Icon && (
-          <span className="grid size-7 place-items-center rounded-lg border border-hairline bg-white/[0.02] text-ink-2">
+          <span className="grid size-7 place-items-center rounded-lg border border-hairline bg-black/[0.02] text-ink-2">
             <Icon className="size-3.5" />
           </span>
         )}

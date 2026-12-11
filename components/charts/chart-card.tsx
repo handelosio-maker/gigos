@@ -40,7 +40,7 @@ export function ChartCard({
           <button
             type="button"
             onClick={() => setShowTable((v) => !v)}
-            className="grid size-7 shrink-0 place-items-center rounded-lg border border-hairline text-ink-3 transition-colors hover:border-white/15 hover:text-foreground"
+            className="grid size-7 shrink-0 place-items-center rounded-lg border border-hairline text-ink-3 transition-colors hover:border-black/15 hover:text-foreground"
             aria-label={showTable ? "Show chart" : "Show data table"}
             title={showTable ? "Show chart" : "Show data table"}
           >

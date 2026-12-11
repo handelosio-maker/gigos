@@ -65,7 +65,7 @@ export function ProposalGenerator({ appId, hasProposal }: { appId: string; hasPr
         onClick={run}
         className={cn(
           "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-all disabled:opacity-60",
-          "border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] text-white shadow-[0_0_0_1px_rgba(155,140,255,0.3)] hover:brightness-110",
+          "border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] text-[#1F2733] shadow-[0_0_0_1px_rgba(184,150,42,0.3)] hover:brightness-110",
         )}
       >
         {running ? (
@@ -97,7 +97,7 @@ function PitchLink({ href, children }: { href: string; children: React.ReactNode
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline px-2.5 text-[12px] font-semibold text-ink-2 transition-colors hover:border-white/15 hover:text-foreground"
+      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline px-2.5 text-[12px] font-semibold text-ink-2 transition-colors hover:border-black/15 hover:text-foreground"
     >
       <FileText className="size-3.5" /> {children}
     </a>

@@ -71,7 +71,7 @@ export function InlineField({
           type="button"
           onClick={begin}
           className={cn(
-            "-mx-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left text-sm transition-colors hover:bg-white/[0.04]",
+            "-mx-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left text-sm transition-colors hover:bg-black/[0.04]",
             pending && "opacity-50",
           )}
         >
@@ -115,7 +115,7 @@ export function InlineField({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => save()}
-            className="grid size-7 shrink-0 place-items-center rounded-md text-[#17c08a] hover:bg-white/[0.06]"
+            className="grid size-7 shrink-0 place-items-center rounded-md text-[#2E9E6A] hover:bg-black/[0.06]"
             aria-label="Save"
           >
             <Check className="size-4" />
@@ -124,7 +124,7 @@ export function InlineField({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setEditing(false)}
-            className="grid size-7 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-white/[0.06]"
+            className="grid size-7 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-black/[0.06]"
             aria-label="Cancel"
           >
             <X className="size-4" />

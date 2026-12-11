@@ -207,7 +207,7 @@ function EmptyBoard() {
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 rounded-2xl opacity-70 blur-xl"
-          style={{ background: "radial-gradient(circle, rgba(124,107,245,0.25), transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(212,175,55,0.25), transparent 70%)" }}
         />
         <Layers className="relative size-6 text-accent-hi" />
       </span>
@@ -221,7 +221,7 @@ function EmptyBoard() {
         <button
           type="button"
           onClick={() => openNewApplication()}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] px-3.5 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35)] hover:brightness-110"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] px-3.5 text-sm font-semibold text-[#1F2733] shadow-[0_0_0_1px_rgba(184,150,42,0.35)] hover:brightness-110"
         >
           <Plus className="size-4" /> Add gig
         </button>
@@ -259,7 +259,7 @@ function Column({
       <div className="mb-2.5 flex items-center gap-2 px-1">
         <span className="size-2 rounded-full" style={{ background: meta.color }} />
         <span className="text-[13px] font-semibold text-foreground">{meta.label}</span>
-        <span className="tnum ml-auto rounded-full bg-white/[0.05] px-1.5 text-[11px] font-medium text-ink-3">
+        <span className="tnum ml-auto rounded-full bg-black/[0.05] px-1.5 text-[11px] font-medium text-ink-3">
           {cards.length}
         </span>
       </div>
@@ -338,7 +338,7 @@ function CardInner({
         "group/card cursor-grab rounded-xl border border-hairline bg-card p-3 transition-colors active:cursor-grabbing",
         dragging
           ? "rotate-[1.5deg] cursor-grabbing shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)] ring-1 ring-primary/40"
-          : "hover:border-white/12 hover:bg-elevated",
+          : "hover:border-black/12 hover:bg-elevated",
       )}
     >
       <div className="flex items-start gap-2">
@@ -359,7 +359,7 @@ function CardInner({
             <DropdownMenuTrigger
               onPointerDown={stop}
               aria-label="Card actions"
-              className="grid size-6 shrink-0 place-items-center rounded-md text-ink-3 opacity-0 outline-none transition-opacity hover:bg-white/[0.06] hover:text-foreground focus-visible:opacity-100 group-hover/card:opacity-100 data-[popup-open]:opacity-100"
+              className="grid size-6 shrink-0 place-items-center rounded-md text-ink-3 opacity-0 outline-none transition-opacity hover:bg-black/[0.06] hover:text-foreground focus-visible:opacity-100 group-hover/card:opacity-100 data-[popup-open]:opacity-100"
             >
               <Ellipsis className="size-4" />
             </DropdownMenuTrigger>
@@ -417,7 +417,7 @@ function CardInner({
                 onMove(app.id, BOARD_COLUMNS[BOARD_COLUMNS.indexOf(app.status as Status) - 1])
               }
               aria-label={`Move back to ${statusMeta(BOARD_COLUMNS[BOARD_COLUMNS.indexOf(app.status as Status) - 1]).label}`}
-              className="grid size-6 place-items-center rounded-md text-ink-3 opacity-0 transition-opacity hover:bg-white/[0.06] hover:text-foreground focus-visible:opacity-100 group-hover/card:opacity-100"
+              className="grid size-6 place-items-center rounded-md text-ink-3 opacity-0 transition-opacity hover:bg-black/[0.06] hover:text-foreground focus-visible:opacity-100 group-hover/card:opacity-100"
             >
               <ChevronLeft className="size-3.5" />
             </button>
@@ -433,7 +433,7 @@ function CardInner({
                   onMove(app.id, BOARD_COLUMNS[BOARD_COLUMNS.indexOf(app.status as Status) + 1])
                 }
                 aria-label={`Advance to ${statusMeta(BOARD_COLUMNS[BOARD_COLUMNS.indexOf(app.status as Status) + 1]).label}`}
-                className="grid size-6 place-items-center rounded-md text-ink-3 opacity-0 transition-opacity hover:bg-white/[0.06] hover:text-foreground focus-visible:opacity-100 group-hover/card:opacity-100"
+                className="grid size-6 place-items-center rounded-md text-ink-3 opacity-0 transition-opacity hover:bg-black/[0.06] hover:text-foreground focus-visible:opacity-100 group-hover/card:opacity-100"
               >
                 <ChevronRight className="size-3.5" />
               </button>
@@ -476,7 +476,7 @@ function ClosedTray({
         <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />
         <Layers className="size-4 text-ink-3" />
         Done &amp; closed
-        <span className="tnum rounded-full bg-white/[0.05] px-1.5 text-[11px] text-ink-3">
+        <span className="tnum rounded-full bg-black/[0.05] px-1.5 text-[11px] text-ink-3">
           {rows.length}
         </span>
       </button>
@@ -503,7 +503,7 @@ function ClosedTray({
               <DropdownMenu>
                 <DropdownMenuTrigger
                   aria-label="Actions"
-                  className="grid size-6 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-white/[0.06] hover:text-foreground"
+                  className="grid size-6 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-black/[0.06] hover:text-foreground"
                 >
                   <Ellipsis className="size-4" />
                 </DropdownMenuTrigger>
@@ -540,7 +540,7 @@ function FilterBar({
   active: boolean;
 }) {
   const sel =
-    "h-8 appearance-none rounded-lg border border-input bg-white/[0.02] pl-2.5 pr-7 text-[12px] text-ink-2 outline-none transition-colors hover:border-white/15 focus-visible:border-ring";
+    "h-8 appearance-none rounded-lg border border-input bg-black/[0.02] pl-2.5 pr-7 text-[12px] text-ink-2 outline-none transition-colors hover:border-black/15 focus-visible:border-ring";
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 py-4 md:px-6">
       <div className="relative">
@@ -549,7 +549,7 @@ function FilterBar({
           value={filters.q}
           onChange={(e) => setFilters({ ...filters, q: e.target.value })}
           placeholder="Search…"
-          className="h-8 w-44 rounded-lg border border-input bg-white/[0.02] pl-8 pr-2.5 text-[12px] text-foreground outline-none transition-colors placeholder:text-ink-3 hover:border-white/15 focus-visible:border-ring"
+          className="h-8 w-44 rounded-lg border border-input bg-black/[0.02] pl-8 pr-2.5 text-[12px] text-foreground outline-none transition-colors placeholder:text-ink-3 hover:border-black/15 focus-visible:border-ring"
         />
       </div>
       <SelectWrap className={sel} value={filters.source} onChange={(v) => setFilters({ ...filters, source: v })} placeholder="Platform">

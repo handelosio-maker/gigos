@@ -62,70 +62,66 @@
    =========================================================================== */
 :root,
 .dark {
-  --background: #0a0a0f;
-  --foreground: #edeef2;
-  --card: #14151c;
-  --card-foreground: #edeef2;
-  --popover: #16181f;
-  --popover-foreground: #edeef2;
-  --primary: #7c6bf5;
-  --primary-foreground: #ffffff;
-  --secondary: #1e2029;
-  --secondary-foreground: #edeef2;
-  --muted: #191b22;
-  --muted-foreground: #a2a6b4;
-  --accent: #22242e;
-  --accent-foreground: #ffffff;
-  --destructive: #fb5473;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.12);
-  --ring: #7c6bf5;
+  /* Brains&Bots colour scheme (light, gold) — colours only; Gigos layout unchanged */
+  --background: #EDF0F5;
+  --foreground: #1F2733;
+  --card: #FFFFFF;
+  --card-foreground: #1F2733;
+  --popover: #FFFFFF;
+  --popover-foreground: #1F2733;
+  --primary: #D4AF37;
+  --primary-foreground: #1F2733;
+  --secondary: #F4F7FE;
+  --secondary-foreground: #1F2733;
+  --muted: #F4F7FE;
+  --muted-foreground: #6B7686;
+  --accent: #FFF8E1;
+  --accent-foreground: #1F2733;
+  --destructive: #C2410C;
+  --border: #DCE2E9;
+  --input: #DCE2E9;
+  --ring: #D4AF37;
   --radius: 0.875rem;
 
-  /* custom surfaces + ink scale */
-  --elevated: #1b1d26;
-  --hairline: rgba(255, 255, 255, 0.08);
-  --ink-2: #a2a6b4;
-  --ink-3: #666b7d;
-  --accent-hi: #9b8cff;
-  --accent-grad: linear-gradient(135deg, #7c6bf5, #4e7df0);
-  --glow: rgba(124, 107, 245, 0.2);
+  --elevated: #FFFFFF;
+  --hairline: #DCE2E9;
+  --ink-2: #4A5565;
+  --ink-3: #6B7686;
+  --accent-hi: #B8962A;
+  --accent-grad: linear-gradient(180deg, #E2C04F, #D4AF37);
+  --glow: rgba(212, 175, 55, 0.18);
 
-  /* status palette — reserved (state, never a series color) — GIGOS-001 §3b */
-  --status-sourced: #8a8fa3;
-  --status-to_bid: #9b8cff;
-  --status-proposal_sent: #6b7a99;
-  --status-in_discussion: #fbb03b;
-  --status-won: #17c08a;
-  --status-in_progress: #5b8def;
-  --status-delivered: #f4c430;
-  --status-paid: #17c08a;
-  --status-lost: #fb5473;
-  --status-withdrawn: #5b616b;
-  --status-ghosted: #ff5a52;
+  /* status palette — GIGOS-001 §3b, retoned for the light B&B scheme */
+  --status-sourced: #6B7686;
+  --status-to_bid: #B8962A;
+  --status-proposal_sent: #4A5565;
+  --status-in_discussion: #3A5BD9;
+  --status-won: #2E9E6A;
+  --status-in_progress: #3A5BD9;
+  --status-delivered: #6B4FD8;
+  --status-paid: #1F2733;
+  --status-lost: #C2410C;
+  --status-withdrawn: #6B7686;
+  --status-ghosted: #C2410C;
 
-  /* fit bands */
-  --fit-strong: #17c08a;
-  --fit-stretch: #fbb03b;
-  --fit-skip: #6b7a99;
+  --fit-strong: #2E9E6A;
+  --fit-stretch: #B8962A;
+  --fit-skip: #6B7686;
 
-  /* categorical chart ramp — VALIDATED (dataviz validator, dark, vs #14151c and #0a0a0f):
-     lightness band ✓ chroma ✓ CVD ΔE≥22 ✓ contrast ≥3:1 ✓ */
-  --chart-1: #7c6bf5;
-  --chart-2: #0fa39a;
-  --chart-3: #c98317;
-  --chart-4: #d4557c;
-  --chart-5: #5b8def;
+  --chart-1: #D4AF37;
+  --chart-2: #1F2733;
+  --chart-3: #2E9E6A;
+  --chart-4: #3A5BD9;
+  --chart-5: #C2410C;
 
-  /* sidebar */
-  --sidebar: #0c0d13;
-  --sidebar-foreground: #edeef2;
-  --sidebar-primary: #7c6bf5;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1b1d26;
-  --sidebar-accent-foreground: #edeef2;
-  --sidebar-border: rgba(255, 255, 255, 0.07);
-  --sidebar-ring: #7c6bf5;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #1F2733;
+  --sidebar-primary: #D4AF37;
+  --sidebar-primary-foreground: #1F2733;
+  --sidebar-accent: #FFF8E1;
+  --sidebar-accent-foreground: #1F2733;
+  --sidebar-border: #DCE2E9;
+  --sidebar-ring: #D4AF37;
 }
 
 @layer base {
@@ -134,7 +130,7 @@
   }
   html {
     @apply font-sans;
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
     @apply bg-background text-foreground;
@@ -144,7 +140,7 @@
   }
   ::selection {
     background: color-mix(in oklab, var(--primary) 32%, transparent);
-    color: #fff;
+    color: #1F2733;
   }
   /* tabular numerals wherever digits align (tiles, tables, chips) */
   .tnum {
@@ -154,20 +150,20 @@
   /* recessive custom scrollbars for the operator feel */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+    scrollbar-color: rgba(31, 39, 51, 0.18) transparent;
   }
   *::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
   *::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(31, 39, 51, 0.15);
     border-radius: 999px;
     border: 3px solid transparent;
     background-clip: content-box;
   }
   *::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(31, 39, 51, 0.25);
     background-clip: content-box;
   }
   .no-scrollbar {

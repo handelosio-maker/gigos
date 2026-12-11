@@ -113,7 +113,7 @@ function JobRow({
       aria-current={active ? "true" : undefined}
       className={cn(
         "group relative flex w-full items-start gap-3 border-b border-hairline/60 px-4 py-3.5 text-left transition-colors last:border-0",
-        active ? "bg-elevated" : "hover:bg-white/[0.025]",
+        active ? "bg-elevated" : "hover:bg-black/[0.025]",
       )}
     >
       {active && (
@@ -205,7 +205,7 @@ function JdPanel({ job }: { job: ScoutGig }) {
           <button
             type="button"
             onClick={copyJd}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-hairline px-2.5 py-1 text-[11.5px] font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-hairline px-2.5 py-1 text-[11.5px] font-medium text-ink-2 transition-colors hover:border-black/15 hover:text-foreground"
           >
             <Copy className="size-3.5" /> Copy
           </button>
@@ -213,7 +213,7 @@ function JdPanel({ job }: { job: ScoutGig }) {
       </div>
 
       {text ? (
-        <div className="mt-2 max-h-[38dvh] overflow-y-auto rounded-xl border border-hairline bg-white/[0.015] px-4 py-3">
+        <div className="mt-2 max-h-[38dvh] overflow-y-auto rounded-xl border border-hairline bg-black/[0.015] px-4 py-3">
           <pre className="whitespace-pre-wrap font-sans text-[12.5px] leading-relaxed text-ink-2">
             {text}
           </pre>
@@ -221,14 +221,14 @@ function JdPanel({ job }: { job: ScoutGig }) {
       ) : loading ? (
         <div className="mt-2 space-y-2 rounded-xl border border-hairline px-4 py-3.5" aria-label="Loading description">
           {[92, 100, 84, 68].map((w) => (
-            <div key={w} className="h-3 animate-pulse rounded bg-white/[0.06]" style={{ width: `${w}%` }} />
+            <div key={w} className="h-3 animate-pulse rounded bg-black/[0.06]" style={{ width: `${w}%` }} />
           ))}
         </div>
       ) : (
         <button
           type="button"
           onClick={load}
-          className="mt-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-hairline text-[12.5px] font-medium text-ink-2 transition-colors hover:border-white/20 hover:text-foreground"
+          className="mt-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-hairline text-[12.5px] font-medium text-ink-2 transition-colors hover:border-black/20 hover:text-foreground"
         >
           <FileText className="size-4" /> Load description from posting
         </button>
@@ -298,7 +298,7 @@ function JobDetail({
             <div
               aria-hidden
               className="pointer-events-none absolute -right-6 -top-8 size-24 rounded-full opacity-60 blur-2xl"
-              style={{ background: "radial-gradient(circle, rgba(124,107,245,0.4), transparent 70%)" }}
+              style={{ background: "radial-gradient(circle, rgba(212,175,55,0.4), transparent 70%)" }}
             />
             <div className="relative flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent-hi">
               <Sparkles className="size-3.5" />
@@ -320,8 +320,8 @@ function JobDetail({
             className={cn(
               "mt-3 flex items-start gap-2 rounded-lg border px-3 py-2 text-[12px] leading-relaxed",
               reco.excluded
-                ? "border-[#fbb03b40] bg-[#fbb03b12] text-[#fbb03b]"
-                : "border-hairline bg-white/[0.02] text-ink-2",
+                ? "border-[#B8962A40] bg-[#B8962A12] text-[#B8962A]"
+                : "border-hairline bg-black/[0.02] text-ink-2",
             )}
           >
             <Telescope className="mt-0.5 size-3.5 shrink-0" />
@@ -368,7 +368,7 @@ function JobDetail({
                 type="button"
                 onClick={() => onApply(job)}
                 disabled={pending}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] px-4 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35),0_10px_28px_-12px_rgba(124,107,245,0.75)] transition-[filter] hover:brightness-110 disabled:opacity-60"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] px-4 text-sm font-semibold text-[#1F2733] shadow-[0_0_0_1px_rgba(184,150,42,0.35),0_10px_28px_-12px_rgba(212,175,55,0.75)] transition-[filter] hover:brightness-110 disabled:opacity-60"
               >
                 {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUpRight className="size-4" strokeWidth={2.5} />}
                 Bid — opens brief
@@ -377,7 +377,7 @@ function JobDetail({
                 type="button"
                 onClick={() => onDismiss(job)}
                 disabled={pending}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-hairline px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-hairline px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-black/15 hover:text-foreground disabled:opacity-50"
                 title="Not interested"
               >
                 <Ban className="size-4" /> Pass
@@ -397,7 +397,7 @@ function JobDetail({
               type="button"
               onClick={() => onRestore(job)}
               disabled={pending}
-              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-hairline text-sm font-medium text-foreground transition-colors hover:border-white/15 disabled:opacity-50"
+              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-hairline text-sm font-medium text-foreground transition-colors hover:border-black/15 disabled:opacity-50"
             >
               {pending ? <Loader2 className="size-4 animate-spin" /> : <Undo2 className="size-4" />}
               Restore to open gigs
@@ -411,7 +411,7 @@ function JobDetail({
             {job.promotedGigId && (
               <Link
                 href={`/a/${job.promotedGigId}`}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] px-4 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35)] transition-[filter] hover:brightness-110"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] px-4 text-sm font-semibold text-[#1F2733] shadow-[0_0_0_1px_rgba(184,150,42,0.35)] transition-[filter] hover:brightness-110"
               >
                 View on board <ArrowUpRight className="size-4" strokeWidth={2.5} />
               </Link>
@@ -441,7 +441,7 @@ function ViewPostingLink({ url, label = "Brief" }: { url: string; label?: string
       href={url}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-hairline px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground"
+      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-hairline px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-black/15 hover:text-foreground"
     >
       <ExternalLink className="size-4" /> {label}
     </a>
@@ -603,7 +603,7 @@ export function JobBoard({
     <div className="space-y-4">
       {/* tabs + import */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-lg border border-hairline bg-white/[0.02] p-0.5">
+        <div className="flex rounded-lg border border-hairline bg-black/[0.02] p-0.5">
           {TABS.map((t) => (
             <Link
               key={t.key}
@@ -623,7 +623,7 @@ export function JobBoard({
           type="button"
           onClick={runImport}
           disabled={pending}
-          className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] px-3.5 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35)] transition-[filter] hover:brightness-110 disabled:opacity-50"
+          className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] px-3.5 text-sm font-semibold text-[#1F2733] shadow-[0_0_0_1px_rgba(184,150,42,0.35)] transition-[filter] hover:brightness-110 disabled:opacity-50"
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : <DownloadCloud className="size-4" />}
           Import from scout
@@ -637,7 +637,7 @@ export function JobBoard({
           {/* LEFT — filters + list */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-hairline bg-white/[0.02] px-3 text-sm focus-within:border-white/15">
+              <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-hairline bg-black/[0.02] px-3 text-sm focus-within:border-black/15">
                 <Search className="size-4 shrink-0 text-ink-3" />
                 <input
                   value={query}
@@ -654,7 +654,7 @@ export function JobBoard({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <div className="flex rounded-lg border border-hairline bg-white/[0.02] p-0.5">
+              <div className="flex rounded-lg border border-hairline bg-black/[0.02] p-0.5">
                 {FIT_FILTERS.map((f) => (
                   <button
                     key={f.key}
@@ -791,7 +791,7 @@ function NoMatch({ onClear }: { onClear: () => void }) {
       <button
         type="button"
         onClick={onClear}
-        className="mt-3 rounded-lg border border-hairline px-3 py-1.5 text-[12px] font-medium text-ink-2 hover:border-white/15 hover:text-foreground"
+        className="mt-3 rounded-lg border border-hairline px-3 py-1.5 text-[12px] font-medium text-ink-2 hover:border-black/15 hover:text-foreground"
       >
         Clear filters
       </button>
@@ -814,7 +814,7 @@ function EmptyState({ tab, onImport, pending }: { tab: Tab; onImport: () => void
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 rounded-2xl opacity-70 blur-xl"
-          style={{ background: "radial-gradient(circle, rgba(124,107,245,0.25), transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(212,175,55,0.25), transparent 70%)" }}
         />
         <Telescope className="relative size-6 text-accent-hi" />
       </span>
@@ -825,7 +825,7 @@ function EmptyState({ tab, onImport, pending }: { tab: Tab; onImport: () => void
           type="button"
           onClick={onImport}
           disabled={pending}
-          className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-lg border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] px-3.5 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35)] hover:brightness-110 disabled:opacity-50"
+          className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-lg border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] px-3.5 text-sm font-semibold text-[#1F2733] shadow-[0_0_0_1px_rgba(184,150,42,0.35)] hover:brightness-110 disabled:opacity-50"
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : <DownloadCloud className="size-4" />}
           Import from scout

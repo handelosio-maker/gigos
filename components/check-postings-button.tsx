@@ -43,7 +43,7 @@ export function CheckPostingsButton({ compact = false }: { compact?: boolean }) 
       onClick={run}
       title="Verify open gigs are still accepting bids"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white/[0.02] font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground disabled:opacity-60",
+        "inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-black/[0.02] font-medium text-ink-2 transition-colors hover:border-black/15 hover:text-foreground disabled:opacity-60",
         compact ? "h-7 px-2.5 text-[11px]" : "h-9 px-3.5 text-xs",
       )}
     >

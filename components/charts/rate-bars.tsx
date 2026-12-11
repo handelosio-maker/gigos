@@ -26,10 +26,10 @@ export function RateBars({
       {data.map((d) => (
         <div
           key={d.label}
-          className="group relative grid grid-cols-[104px_1fr_84px] items-center gap-3 rounded-lg px-1 py-1.5 transition-colors hover:bg-white/[0.03]"
+          className="group relative grid grid-cols-[104px_1fr_84px] items-center gap-3 rounded-lg px-1 py-1.5 transition-colors hover:bg-black/[0.03]"
         >
           <span className="truncate text-[11px] text-ink-3">{d.label}</span>
-          <div className="h-4 overflow-hidden rounded-[4px] bg-white/[0.03]">
+          <div className="h-4 overflow-hidden rounded-[4px] bg-black/[0.03]">
             <div
               className="h-full rounded-[4px] transition-[width]"
               style={{

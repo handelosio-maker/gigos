@@ -79,5 +79,5 @@ export function extractJsonObject(reply: string): string {
 
 /** Tone for a 0–100 grade — matches the app's fit-band thresholds. */
 export function gradeTone(overall: number): string {
-  return overall >= 75 ? "#17c08a" : overall >= 50 ? "#fbb03b" : "#fb5473";
+  return overall >= 75 ? "#2E9E6A" : overall >= 50 ? "#B8962A" : "#C2410C";
 }

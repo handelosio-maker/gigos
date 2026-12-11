@@ -120,7 +120,7 @@ export function SourceTag({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border border-hairline bg-white/[0.02] px-1.5 py-0.5 text-[11px] font-medium text-ink-2",
+        "inline-flex items-center rounded-md border border-hairline bg-black/[0.02] px-1.5 py-0.5 text-[11px] font-medium text-ink-2",
         className,
       )}
     >

@@ -2,11 +2,11 @@
 
 /** Shared Recharts styling per /dataviz: recessive grid/axes, dark tooltip. */
 
-export const AXIS_TICK = { fill: "#666b7d", fontSize: 11 } as const;
+export const AXIS_TICK = { fill: "#6B7686", fontSize: 11 } as const;
 export const GRID_STROKE = "rgba(255,255,255,0.05)";
-export const ACCENT = "#7c6bf5";
+export const ACCENT = "#B8962A";
 /** Chart surface (card) — used for the 2px gap ring between adjacent fills. */
-export const SURFACE = "#14151c";
+export const SURFACE = "#FFFFFF";
 
 export function ChartTooltip({
   active,

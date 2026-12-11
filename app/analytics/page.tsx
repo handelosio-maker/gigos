@@ -51,14 +51,14 @@ export default async function AnalyticsPage() {
 
       {/* Attention banner (§6) — gigs that aged out in Discover before a bid */}
       {a.missed.count > 0 && (
-        <section className="mb-6 overflow-hidden rounded-2xl border border-[#ff5a5245] bg-card">
+        <section className="mb-6 overflow-hidden rounded-2xl border border-[#C2410C45] bg-card">
           <div className="flex items-center gap-3 px-4 py-3.5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#ff5a5220]">
-              <TriangleAlert className="size-5" style={{ color: "#ff5a52" }} />
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#C2410C20]">
+              <TriangleAlert className="size-5" style={{ color: "#C2410C" }} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-semibold text-foreground">
-                <span className="tnum" style={{ color: "#ff5a52" }}>
+                <span className="tnum" style={{ color: "#C2410C" }}>
                   {a.missed.count} {a.missed.count === 1 ? "gig" : "gigs"}
                 </span>{" "}
                 expired before you bid
@@ -83,7 +83,7 @@ export default async function AnalyticsPage() {
                 <span className="truncate text-[12px] text-ink-3">{m.role}</span>
                 <span className="ml-auto flex shrink-0 items-center gap-2">
                   {m.kitWasReady && (
-                    <span className="rounded-md bg-[#ff5a5220] px-1.5 py-0.5 text-[10px] font-bold text-[#ff5a52]">
+                    <span className="rounded-md bg-[#C2410C20] px-1.5 py-0.5 text-[10px] font-bold text-[#C2410C]">
                       PROPOSAL WAS READY
                     </span>
                   )}
@@ -126,7 +126,7 @@ export default async function AnalyticsPage() {
           }
           icon={DollarSign}
           tone={
-            a.kpi.ghostRate != null && a.kpi.ghostRate >= 25 ? "#ff5a52" : undefined
+            a.kpi.ghostRate != null && a.kpi.ghostRate >= 25 ? "#C2410C" : undefined
           }
         />
       </section>

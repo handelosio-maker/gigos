@@ -69,14 +69,14 @@ export default async function CommandPage() {
           value={`${winRate}%`}
           sub={`${wonPlus.length} won of ${applied.length} sent`}
           icon={Target}
-          tone={wonPlus.length > 0 ? "#17c08a" : "#a2a6b4"}
+          tone={wonPlus.length > 0 ? "#2E9E6A" : "#6B7686"}
         />
         <StatTile
           label="Pipeline value"
           value={fmtValue}
           sub={`Across ${active.length} active gig${active.length === 1 ? "" : "s"}`}
           icon={DollarSign}
-          tone={pipelineValue > 0 ? "#17c08a" : "#a2a6b4"}
+          tone={pipelineValue > 0 ? "#2E9E6A" : "#6B7686"}
         />
         <StatTile
           label="This week"
@@ -84,10 +84,10 @@ export default async function CommandPage() {
           sub={`Goal ${WEEKLY_GOAL} proposals/week`}
           tone={
             thisWeek.length >= WEEKLY_GOAL
-              ? "#17c08a"
+              ? "#2E9E6A"
               : thisWeek.length === 0
-                ? "#fb5473"
-                : "#fbb03b"
+                ? "#C2410C"
+                : "#B8962A"
           }
         />
       </section>
@@ -116,7 +116,7 @@ export default async function CommandPage() {
         {/* Email-sync status strip (JOBDASH-002 P4) */}
         <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-hairline bg-card px-4 py-3">
           <span
-            className={`size-1.5 shrink-0 rounded-full ${sync.pending > 0 ? "bg-[#fbb03b] shadow-[0_0_8px_1px_#fbb03b66]" : "bg-[#17c08a] shadow-[0_0_8px_1px_#17c08a66]"}`}
+            className={`size-1.5 shrink-0 rounded-full ${sync.pending > 0 ? "bg-[#B8962A] shadow-[0_0_8px_1px_#B8962A66]" : "bg-[#2E9E6A] shadow-[0_0_8px_1px_#2E9E6A66]"}`}
           />
           <p className="min-w-0 flex-1 truncate text-[12px] text-ink-2">
             <span className="font-semibold text-foreground">Client inbox</span>
@@ -171,7 +171,7 @@ export default async function CommandPage() {
                   <Link
                     href={`/a/${r.gigId}`}
                     aria-label={`Open ${r.client}`}
-                    className="grid size-6 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-white/[0.05] hover:text-foreground"
+                    className="grid size-6 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-black/[0.05] hover:text-foreground"
                   >
                     <ArrowUpRight className="size-3.5" />
                   </Link>

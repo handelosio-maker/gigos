@@ -107,3 +107,10 @@ first checkpoint each phase.
     but `inF` had captured the old value in a `const`, so every tab showed "6". Caught
     only on the screenshot. **Rule: a predicate reused for counts takes the filter as a
     parameter; and every counter on a demo screen is checked against the list it counts.**
+
+13. **The dev server kept serving the old stylesheet after a token rewrite.** A scripted
+    edit to `app/globals.css` triggered no recompile on the long-running `next dev`
+    (localhub), so the page showed the new component colours on the old dark tokens —
+    half-themed, and easy to mistake for a bad edit. **Rule: after a theme/token change,
+    check the served CSS (`curl` the stylesheet and grep one token) before judging the
+    result; restart `next dev` if it is stale.**

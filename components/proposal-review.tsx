@@ -25,17 +25,17 @@ const TYPE_META: Record<
   string,
   { icon: ComponentType<LucideProps>; label: string; color: string }
 > = {
-  add_gig: { icon: FilePlus2, label: "New gig", color: "#9b8cff" },
-  set_status: { icon: ArrowRightLeft, label: "Status change", color: "#fbb03b" },
-  log_activity: { icon: MessageSquareText, label: "Log activity", color: "#5b8def" },
-  set_first_response: { icon: MailCheck, label: "First response", color: "#17c08a" },
+  add_gig: { icon: FilePlus2, label: "New gig", color: "#B8962A" },
+  set_status: { icon: ArrowRightLeft, label: "Status change", color: "#B8962A" },
+  log_activity: { icon: MessageSquareText, label: "Log activity", color: "#3A5BD9" },
+  set_first_response: { icon: MailCheck, label: "First response", color: "#2E9E6A" },
 };
 
 const FLAG_META: Record<string, { label: string; color: string }> = {
-  lowConfidence: { label: "Low confidence — review", color: "#fbb03b" },
-  downgrade: { label: "Moves status backwards", color: "#fb5473" },
-  reopens: { label: "Reopens closed app", color: "#fb5473" },
-  unmatched: { label: "No matching gig", color: "#8a8fa3" },
+  lowConfidence: { label: "Low confidence — review", color: "#B8962A" },
+  downgrade: { label: "Moves status backwards", color: "#C2410C" },
+  reopens: { label: "Reopens closed app", color: "#C2410C" },
+  unmatched: { label: "No matching gig", color: "#6B7686" },
 };
 
 function tint(hex: string, alpha: number) {
@@ -75,7 +75,7 @@ export function ProposalCard({ item }: { item: PendingProposal }) {
   }
 
   return (
-    <div className="group rounded-2xl border border-hairline bg-card p-4 transition-colors animate-in fade-in slide-in-from-bottom-1 duration-300 hover:border-white/12 motion-reduce:animate-none">
+    <div className="group rounded-2xl border border-hairline bg-card p-4 transition-colors animate-in fade-in slide-in-from-bottom-1 duration-300 hover:border-black/12 motion-reduce:animate-none">
       <div className="flex flex-wrap items-start gap-3">
         <span
           className="grid size-9 shrink-0 place-items-center rounded-xl"
@@ -136,7 +136,7 @@ export function ProposalCard({ item }: { item: PendingProposal }) {
             type="button"
             disabled={pending}
             onClick={() => run("dismiss")}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline px-3 text-xs font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline px-3 text-xs font-medium text-ink-2 transition-colors hover:border-black/15 hover:text-foreground disabled:opacity-50"
           >
             {pending && action === "dismiss" ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -149,7 +149,7 @@ export function ProposalCard({ item }: { item: PendingProposal }) {
             type="button"
             disabled={pending}
             onClick={() => run("accept")}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border-0 bg-[linear-gradient(135deg,#7c6bf5,#4e7df0)] px-3.5 text-xs font-semibold text-white shadow-[0_0_0_1px_rgba(155,140,255,0.35),0_8px_24px_-10px_rgba(124,107,245,0.7)] transition-[filter] hover:brightness-110 disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border-0 bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] px-3.5 text-xs font-semibold text-[#1F2733] shadow-[0_0_0_1px_rgba(184,150,42,0.35),0_8px_24px_-10px_rgba(212,175,55,0.7)] transition-[filter] hover:brightness-110 disabled:opacity-50"
           >
             {pending && action === "accept" ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -198,7 +198,7 @@ export function SyncButton({ compact = false }: { compact?: boolean }) {
       disabled={running}
       onClick={run}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white/[0.02] font-medium text-ink-2 transition-colors hover:border-white/15 hover:text-foreground disabled:opacity-60",
+        "inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-black/[0.02] font-medium text-ink-2 transition-colors hover:border-black/15 hover:text-foreground disabled:opacity-60",
         compact ? "h-7 px-2.5 text-[11px]" : "h-9 px-3.5 text-xs",
       )}
     >

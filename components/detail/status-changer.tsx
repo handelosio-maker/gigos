@@ -40,7 +40,7 @@ export function StatusChanger({ appId, status }: { appId: string; status: string
             }
           });
         }}
-        className="h-9 appearance-none rounded-lg border border-hairline bg-white/[0.03] pl-7 pr-8 text-sm font-medium text-foreground outline-none transition-colors hover:border-white/15 focus-visible:border-ring disabled:opacity-50"
+        className="h-9 appearance-none rounded-lg border border-hairline bg-black/[0.03] pl-7 pr-8 text-sm font-medium text-foreground outline-none transition-colors hover:border-black/15 focus-visible:border-ring disabled:opacity-50"
         style={{ color: meta.color }}
         aria-label="Change status"
       >

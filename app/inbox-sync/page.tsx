@@ -32,7 +32,7 @@ export default async function InboxSyncPage() {
       </header>
 
       {/* §7 non-destructive promise, stated where decisions happen */}
-      <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-hairline bg-white/[0.02] px-4 py-2.5">
+      <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-hairline bg-black/[0.02] px-4 py-2.5">
         <ShieldCheck className="size-4 shrink-0 text-accent-hi" />
         <p className="text-[12px] leading-snug text-ink-2">
           Nothing changes without you — every email becomes a proposal, and only
@@ -43,8 +43,8 @@ export default async function InboxSyncPage() {
 
       {pending.length === 0 ? (
         <div className="flex items-center gap-3 rounded-2xl border border-hairline bg-card px-5 py-8">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#17c08a1f]">
-            <CircleCheckBig className="size-5" style={{ color: "#17c08a" }} />
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#2E9E6A1f]">
+            <CircleCheckBig className="size-5" style={{ color: "#2E9E6A" }} />
           </span>
           <div>
             <p className="text-sm font-semibold text-foreground">All caught up</p>

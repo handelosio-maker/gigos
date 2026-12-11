@@ -9,13 +9,13 @@ import {
 } from "lucide-react";
 
 const MAP: Record<string, { icon: typeof Mail; color: string }> = {
-  status_change: { icon: RefreshCw, color: "#9b8cff" },
-  note: { icon: StickyNote, color: "#8a8fa3" },
-  email_in: { icon: MailOpen, color: "#17c08a" },
-  email_out: { icon: Mail, color: "#5b8def" },
-  interview: { icon: Video, color: "#17c08a" },
-  follow_up: { icon: MailPlus, color: "#fbb03b" },
-  reminder: { icon: BellRing, color: "#fbb03b" },
+  status_change: { icon: RefreshCw, color: "#B8962A" },
+  note: { icon: StickyNote, color: "#6B7686" },
+  email_in: { icon: MailOpen, color: "#2E9E6A" },
+  email_out: { icon: Mail, color: "#3A5BD9" },
+  interview: { icon: Video, color: "#2E9E6A" },
+  follow_up: { icon: MailPlus, color: "#B8962A" },
+  reminder: { icon: BellRing, color: "#B8962A" },
 };
 
 export function ActivityIcon({ type, size = "md" }: { type: string; size?: "sm" | "md" }) {

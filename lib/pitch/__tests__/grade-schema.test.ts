@@ -60,8 +60,8 @@ describe("extractJsonObject", () => {
 
 describe("gradeTone", () => {
   it("matches the app's fit-band thresholds", () => {
-    expect(gradeTone(80)).toBe("#17c08a");
-    expect(gradeTone(60)).toBe("#fbb03b");
-    expect(gradeTone(30)).toBe("#fb5473");
+    expect(gradeTone(80)).toBe("#2E9E6A");
+    expect(gradeTone(60)).toBe("#B8962A");
+    expect(gradeTone(30)).toBe("#C2410C");
   });
 });

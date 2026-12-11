@@ -37,17 +37,17 @@ export interface StatusMeta {
 }
 
 export const STATUS_META: Record<Status, StatusMeta> = {
-  sourced: { key: "sourced", label: "Sourced", color: "#8a8fa3", group: "triage" },
-  to_bid: { key: "to_bid", label: "To bid", color: "#9b8cff", group: "board" },
-  proposal_sent: { key: "proposal_sent", label: "Proposal sent", color: "#6b7a99", group: "board" },
-  in_discussion: { key: "in_discussion", label: "In discussion", color: "#fbb03b", group: "board" },
-  won: { key: "won", label: "Won", color: "#17c08a", group: "board" },
-  in_progress: { key: "in_progress", label: "In progress", color: "#5b8def", group: "board" },
-  delivered: { key: "delivered", label: "Delivered", color: "#f4c430", group: "done" },
-  paid: { key: "paid", label: "Paid", color: "#17c08a", group: "done" },
-  lost: { key: "lost", label: "Lost", color: "#fb5473", group: "closed" },
+  sourced: { key: "sourced", label: "Sourced", color: "#6B7686", group: "triage" },
+  to_bid: { key: "to_bid", label: "To bid", color: "#B8962A", group: "board" },
+  proposal_sent: { key: "proposal_sent", label: "Proposal sent", color: "#4A5565", group: "board" },
+  in_discussion: { key: "in_discussion", label: "In discussion", color: "#B8962A", group: "board" },
+  won: { key: "won", label: "Won", color: "#2E9E6A", group: "board" },
+  in_progress: { key: "in_progress", label: "In progress", color: "#3A5BD9", group: "board" },
+  delivered: { key: "delivered", label: "Delivered", color: "#D4AF37", group: "done" },
+  paid: { key: "paid", label: "Paid", color: "#2E9E6A", group: "done" },
+  lost: { key: "lost", label: "Lost", color: "#C2410C", group: "closed" },
   withdrawn: { key: "withdrawn", label: "Withdrawn", color: "#5b616b", group: "closed" },
-  ghosted: { key: "ghosted", label: "Ghosted", color: "#ff5a52", group: "closed" },
+  ghosted: { key: "ghosted", label: "Ghosted", color: "#C2410C", group: "closed" },
 };
 
 /** The five live board columns, left → right (§3b). */
@@ -119,9 +119,9 @@ export function platformLabel(key: string | null | undefined): string {
  * chips + the board's "In budget" filter — keep tones in sync with job-board.
  */
 export const BUDGET_FIT_META: Record<BudgetFit, { label: string; color: string; tone: string }> = {
-  in_range: { label: "In range", color: "#17c08a", tone: "In range" },
-  above: { label: "Above range", color: "#f4c430", tone: "In range" },
-  below: { label: "Below range", color: "#fb5473", tone: "Below range" },
+  in_range: { label: "In range", color: "#2E9E6A", tone: "In range" },
+  above: { label: "Above range", color: "#D4AF37", tone: "In range" },
+  below: { label: "Below range", color: "#C2410C", tone: "Below range" },
   unknown: { label: "Budget unclear", color: "#666b7d", tone: "Unknown" },
 };
 
@@ -178,9 +178,9 @@ export function deriveFitBand(score: number | null | undefined): FitBand | null 
 }
 
 export const FIT_BAND_META: Record<FitBand, { label: string; color: string }> = {
-  strong: { label: "Strong fit", color: "#17c08a" },
-  stretch: { label: "Stretch", color: "#fbb03b" },
-  skip: { label: "Skip", color: "#6b7a99" },
+  strong: { label: "Strong fit", color: "#2E9E6A" },
+  stretch: { label: "Stretch", color: "#B8962A" },
+  skip: { label: "Skip", color: "#4A5565" },
 };
 
 export function fitBandFor(
@@ -215,7 +215,7 @@ export const WEEKLY_GOAL = 5;
 export const FOLLOWUP_SILENT_DAYS = 7;
 
 /** Categorical chart ramp (identity) — mirrors --chart-1..5. Validator-passed (dark, both surfaces). */
-export const CHART_CATEGORICAL = ["#7c6bf5", "#0fa39a", "#c98317", "#d4557c", "#5b8def"];
+export const CHART_CATEGORICAL = ["#B8962A", "#2E9E6A", "#B8962A", "#C2410C", "#3A5BD9"];
 
 /* ==========================================================================
    The freelance marketplaces / boards the gig-scraper should trawl. The

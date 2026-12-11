@@ -28,10 +28,10 @@ export function SourceTable({ data }: { data: Row[] }) {
               </td>
               <td className="tnum py-2.5 pr-3 text-ink-2">{r.sent}</td>
               <td className="py-2.5 pr-3">
-                <RateCell value={r.replyRate} color="#7c6bf5" />
+                <RateCell value={r.replyRate} color="#B8962A" />
               </td>
               <td className="py-2.5">
-                <RateCell value={r.winRate} color="#0fa39a" />
+                <RateCell value={r.winRate} color="#2E9E6A" />
               </td>
             </tr>
           ))}
@@ -44,7 +44,7 @@ export function SourceTable({ data }: { data: Row[] }) {
 function RateCell({ value, color }: { value: number; color: string }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="h-2 w-24 overflow-hidden rounded-full bg-white/[0.04]">
+      <div className="h-2 w-24 overflow-hidden rounded-full bg-black/[0.04]">
         <div
           className="h-full rounded-full"
           style={{ width: `${value}%`, background: color }}
