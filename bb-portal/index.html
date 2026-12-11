@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GigOS · Proposal bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  GigOS portal in the Brains&Bots portal format (light, three columns, gold stepper).
+  Front-end build: sample data lives in the browser (localStorage). Nothing is sent,
+  no proposal is generated live, no inbox is read. The Next.js app in this repo holds
+  the real engines (lib/reco, lib/pitch, lib/transitions, lib/action-queue, lib/email);
+  wiring them in is the next build (docs/GIGOS-BB-PLAN.md, P2-P6).
+  German copy needs native review.
+  Font: Montserrat stands in for BBMont until the font file is supplied.
+-->
+<style>
+:root{
+  --ink:#1F2733;--ink2:#4A5565;--muted:#6B7686;--line:#DCE2E9;--soft:#F4F7FE;
+  --gold:#D4AF37;--gold2:#B8962A;--goldbg:#FFF8E1;--ok:#2E9E6A;--okbg:#E8F6EF;
+  --page:#EDF0F5;--red:#C2410C;--redbg:#FDEEE6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--page);color:var(--ink);font-family:"BBMont","Montserrat",system-ui,sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,textarea,select{font:inherit;color:var(--ink)}
+.app{min-width:1280px;height:100vh;min-height:860px;display:flex;flex-direction:column}
+
+/* top bar */
+.top{background:#fff;border-bottom:1px solid var(--line);height:62px;display:flex;align-items:center;padding:0 22px;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;white-space:nowrap}
+.mark{width:34px;height:30px;border-radius:7px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:-.5px}
+.prod{font-weight:500;color:var(--ink2);font-size:15px;padding-left:12px;border-left:1px solid var(--line)}
+.pill-gold{background:var(--goldbg);color:var(--gold2);border:1px solid #EEDC9A;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.stepper{flex:1;display:flex;justify-content:center;align-items:center;gap:10px}
+.step{display:flex;align-items:center;gap:7px;color:var(--muted);font-weight:500;padding:4px 6px;border-radius:999px}
+.step .dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--gold2);background:#fff}
+.step.done .dot{background:var(--gold);color:#fff}
+.step.active{color:var(--ink);font-weight:700;background:var(--goldbg);padding:4px 12px 4px 6px}
+.step.active .dot{background:#fff;border-color:var(--gold)}
+.sep{width:22px;height:1px;background:var(--line)}
+.right-tools{display:flex;align-items:center;gap:10px}
+.chip-ok{background:var(--okbg);color:var(--ok);border-radius:999px;padding:6px 12px;font-weight:700;font-size:12px;display:flex;align-items:center;gap:6px;border:1px solid #CDEBDC}
+.chip-ok.off{background:var(--soft);color:var(--muted);border-color:var(--line)}
+.dotg{width:7px;height:7px;border-radius:50%;background:currentColor}
+.lang{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.lang button{padding:7px 11px;font-weight:700;color:var(--muted)}
+.lang button.on{background:var(--soft);color:var(--ink)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;font-weight:600;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.btn:hover{border-color:#C7CFD9}
+.btn.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.gold{background:linear-gradient(180deg,#E2C04F,var(--gold));border-color:var(--gold2);color:#3A2E05}
+.btn.danger{color:var(--red);border-color:#F3C7B3}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+.btn[disabled]{opacity:.45;cursor:default}
+
+/* columns */
+.cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.85fr) minmax(0,.92fr);gap:16px;padding:16px 18px 8px}
+.col{background:#fff;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;min-height:0;overflow:hidden;position:relative}
+.col-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px}
+.num{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px}
+.col-h .tag{margin-left:auto;font-weight:600;font-size:11px;color:var(--ink2);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+.col-b{padding:14px;display:flex;flex-direction:column;gap:12px;overflow:auto;flex:1;min-height:0}
+.qlist{max-height:292px;overflow:auto}
+.card{border:1px solid var(--line);border-radius:12px;background:#fff}
+.card-p{padding:12px 14px}
+.lbl{font-size:10.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:11.5px}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;background:var(--soft);color:var(--ink2);border:1px solid var(--line)}
+.chip.gold{background:var(--goldbg);color:var(--gold2);border-color:#EEDC9A}
+.chip.ok{background:var(--okbg);color:var(--ok);border-color:#CDEBDC}
+.chip.red{background:var(--redbg);color:var(--red);border-color:#F3C7B3}
+.chip.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* left: gigs */
+.filters{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px}
+.filters button{flex:1;padding:7px 4px;border-radius:8px;font-weight:600;color:var(--ink2);font-size:11.5px;white-space:nowrap}
+.filters button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(31,39,51,.08);border:1px solid var(--line)}
+.queue{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.queue-h{background:var(--ink);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.queue-h b{font-size:13px}
+.queue-h .g{color:var(--gold);font-weight:700;font-size:12px}
+.gig{display:flex;gap:10px;padding:9px 12px;border-top:1px solid var(--line);cursor:pointer;align-items:flex-start}
+.gig:first-of-type{border-top:0}
+.gig.sel{background:var(--goldbg);box-shadow:inset 3px 0 0 var(--gold)}
+.av{width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.gig .t{font-weight:700;font-size:13px}
+.gig .s{color:var(--muted);font-size:11.5px;margin:1px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gig .meta{display:flex;gap:5px;flex-wrap:wrap}
+.gig .side{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.status{font-size:10.5px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.st-sourced{background:var(--soft);color:var(--ink2)}
+.st-to_bid,.st-proposal_ready{background:var(--goldbg);color:var(--gold2)}
+.st-proposal_sent,.st-in_discussion{background:#EAF0FF;color:#3A5BD9}
+.st-won,.st-in_progress{background:var(--okbg);color:var(--ok)}
+.st-delivered{background:#F1ECFF;color:#6B4FD8}
+.st-paid{background:var(--ink);color:#fff}
+.st-skipped{background:var(--soft);color:var(--muted);text-decoration:line-through}
+.field{display:flex;flex-direction:column;gap:5px}
+.input{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;width:100%}
+textarea.input{resize:vertical;line-height:1.5}
+.check{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:12px}
+.check input{accent-color:var(--gold2);width:15px;height:15px}
+.toast{background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;margin-top:auto}
+.toast .ic{width:24px;height:24px;border-radius:7px;background:var(--gold);color:var(--ink);display:grid;place-items:center;font-weight:800;flex:none}
+.toast b{display:block;margin-bottom:2px}
+.toast span{color:#C9D0DA;font-size:12px;line-height:1.45}
+
+/* middle shared */
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hero .a{background:var(--goldbg);border:1px solid #EEDC9A;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:14px}
+.hero .big{font-size:28px;font-weight:800;color:var(--gold2);letter-spacing:-.5px}
+.hero .b{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kv{display:grid;grid-template-columns:92px 1fr;gap:9px 10px;font-size:12.5px}
+.kv dt{color:var(--muted)}
+.kv dd{font-weight:600}
+.ring{--v:80;width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--v)*1%),#EFE6C4 0);display:grid;place-items:center;flex:none}
+.ring i{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:17px}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:96px 1fr 34px;gap:8px;align-items:center;font-size:12px}
+.bar .tr{height:7px;background:var(--soft);border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+.bar .fl{height:100%;background:var(--gold);border-radius:9px}
+.bar b{text-align:right}
+.brief{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;line-height:1.6;color:var(--ink2)}
+.actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.note{background:var(--goldbg);border:1px solid #EEDC9A;border-radius:10px;padding:10px 12px;color:#6B5513;font-size:12px;display:flex;gap:8px;line-height:1.45}
+
+/* proposal */
+.parts{display:flex;flex-direction:column;gap:6px}
+.part{display:flex;gap:10px;align-items:center;padding:9px 11px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#fff}
+.part.on{border-color:var(--gold);background:var(--goldbg)}
+.part .n{width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:10px;display:grid;place-items:center;flex:none}
+.part.on .n{background:var(--gold2)}
+.part b{font-size:12.5px}
+.part .muted{font-size:11px}
+.tl{display:flex;flex-direction:column;gap:9px;position:relative}
+.tl div{display:flex;gap:10px;align-items:flex-start;font-size:12px}
+.tl i{width:11px;height:11px;border-radius:50%;border:2px solid var(--gold);margin-top:2px;flex:none;background:#fff}
+.tl .tm{color:var(--muted);width:56px;flex:none}
+
+/* track */
+.stages{display:flex;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+.stages div{flex:1;text-align:center;padding:8px 2px;font-size:11px;font-weight:700;background:var(--ink);color:#fff;border-right:1px solid #2F3846}
+.stages div.cur{background:var(--gold);color:var(--ink)}
+.stages div.todo{background:var(--soft);color:var(--muted);border-right:1px solid var(--line)}
+.na{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.na .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:800;flex:none}
+.sugg{border:1px dashed #D8C27A;background:#FFFCF2;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+
+/* connection */
+.conn{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.conn .lg{width:38px;height:38px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800}
+
+/* right: manage */
+.bot{display:flex;gap:10px;align-items:flex-start}
+.bot .ic{width:38px;height:38px;border-radius:50%;background:var(--goldbg);border:1px solid #EEDC9A;display:grid;place-items:center;color:var(--gold2);font-weight:800;flex:none}
+.toggle{width:40px;height:22px;border-radius:999px;background:var(--ok);position:relative;flex:none;margin-left:auto}
+.toggle::after{content:"";position:absolute;top:3px;left:21px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.toggle.off{background:#C7CFD9}.toggle.off::after{left:3px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.stat b{font-size:17px;display:block}
+.stat span{font-size:10.5px;color:var(--muted)}
+.mcard{border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+[data-col="manage"] .col-b{gap:10px}
+.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mcard.hl{border-color:var(--gold);box-shadow:0 0 0 3px var(--goldbg)}
+.seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{flex:1;padding:7px;border-radius:8px;font-weight:600;color:var(--ink2)}
+.seg button.on{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.foot{display:flex;justify-content:space-between;padding:8px 22px 14px;font-size:11.5px;color:var(--muted)}
+.foot b{color:var(--ink)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+/* ---------- copy (EN + DE; DE needs native review) ---------- */
+const T = {
+  en:{
+    proposalBot:"Proposal bot", steps:["Find","Proposal","Track","Connection"], botActive:"Bot active", botPaused:"Bot paused",
+    testProposal:"Test proposal", done:"Done",
+    gigs:"Gigs", sampleGigs:"Sample gigs", all:"All", toBid:"To bid", sent:"Sent", won:"Won",
+    queue:"Gig queue", queueSub:"Sorted by fit", ready:"ready to bid",
+    addGig:"Add a gig", title:"Title", platform:"Platform", brief:"Brief", briefChecked:"Brief checked by me", addBtn:"Add gig",
+    manage:"Manage this bot", botName:"GigOS proposal bot", botSub:"Finds gigs, drafts proposals, follows up",
+    sentStat:"Proposals sent", winStat:"Win rate", earnedStat:"Earned · Dec",
+    profile:"Profile", editProfile:"Edit profile", saveProfile:"Save profile",
+    style:"Proposal style", short:"Short", detailed:"Detailed", target:"Target score",
+    conn:"Connections", change:"Change", connected:"Connected", recent:"Recent changes",
+    footL:"Sample gigs shown. Proposals are written by your AI connection and approved by you.",
+    footR:"Every bot has its own portal",
+    // find
+    findTitle:"Gig brief", fit:"Fit", strong:"Strong", stretch:"Stretch", skip:"Skip",
+    todayFind:"Today: 9 new briefs, 3 strong fits", todaySub:"Checked across 4 platforms",
+    client:"Client", budget:"Budget", engagement:"Engagement", scope:"Scope", posted:"Posted",
+    why:"Why you match", scoring:"How the fit is scored",
+    sBucket:"Skill match", sKeywords:"Keywords", sBudget:"Budget fit", sPlatform:"Platform", sEng:"Engagement", sFit:"Past results",
+    skipBtn:"Skip", draftBtn:"Draft proposal",
+    // proposal
+    propTitle:"Proposal", editing:"Editing", grade:"Grade", of:"target",
+    parts:["Hook","Approach","Deliverables","Timeline","Investment","Next step"],
+    rubric:["Clarity","Relevance","Pricing","Scope","Call to action"],
+    unsaved:"Changes not saved yet.", saved:"All changes saved.",
+    history:"Versions", refine:"Refine", approve:"Approve", reject:"Reject", save:"Save",
+    approveNote:"Approve marks the proposal ready to send. GigOS never sends on its own: you send it from the platform.",
+    approved:"Approved", checks:"Checks", underWords:"Under 250 words", priceStated:"Price stated", ctaPresent:"Clear next step",
+    // track
+    trackTitle:"Pipeline", stages:["Sourced","Sent","Talking","Won","In progress","Delivered","Paid"],
+    advance:"Move to next stage", timeline:"Gig timeline", nextActions:"Next actions", inbox:"From your inbox",
+    accept:"Accept", dismiss:"Dismiss", pipelineValue:"Pipeline value", activeGigs:"active gigs",
+    inboxNote:"Inbox suggestions are proposed for review. Nothing changes until you accept.",
+    // connection
+    connTitle:"Connections", allGood:"all good", lastCheck:"Last check", runCheck:"Run check", disconnect:"Disconnect", connect:"Connect",
+    cInbox:"Inbox", cInboxSub:"Reads client replies and turns them into status suggestions",
+    cSource:"Gig sources", cSourceSub:"Brings in new briefs from your platforms",
+    cWriter:"AI writer", cWriterSub:"Writes and grades proposals from your profile",
+    keepNote:"Changing a connection never deletes your gigs, proposals or profile.",
+    disconnected:"Disconnected",
+  },
+  de:{
+    proposalBot:"Angebots-Bot", steps:["Finden","Angebot","Verfolgen","Verbindung"], botActive:"Bot aktiv", botPaused:"Bot pausiert",
+    testProposal:"Testangebot", done:"Fertig",
+    gigs:"Aufträge", sampleGigs:"Beispielaufträge", all:"Alle", toBid:"Zu bieten", sent:"Gesendet", won:"Gewonnen",
+    queue:"Auftragsliste", queueSub:"Nach Passung sortiert", ready:"bereit zum Bieten",
+    addGig:"Auftrag hinzufügen", title:"Titel", platform:"Plattform", brief:"Beschreibung", briefChecked:"Beschreibung von mir geprüft", addBtn:"Hinzufügen",
+    manage:"Diesen Bot verwalten", botName:"GigOS Angebots-Bot", botSub:"Findet Aufträge, schreibt Angebote, fasst nach",
+    sentStat:"Angebote gesendet", winStat:"Gewinnquote", earnedStat:"Verdient · Dez",
+    profile:"Profil", editProfile:"Profil bearbeiten", saveProfile:"Profil speichern",
+    style:"Angebotsstil", short:"Kurz", detailed:"Ausführlich", target:"Zielwert",
+    conn:"Verbindungen", change:"Ändern", connected:"Verbunden", recent:"Letzte Änderungen",
+    footL:"Beispielaufträge. Angebote schreibt deine KI-Verbindung, du gibst sie frei.",
+    footR:"Jeder Bot hat sein eigenes Portal",
+    findTitle:"Auftragsbeschreibung", fit:"Passung", strong:"Stark", stretch:"Knapp", skip:"Auslassen",
+    todayFind:"Heute: 9 neue Aufträge, 3 starke Treffer", todaySub:"Auf 4 Plattformen geprüft",
+    client:"Kunde", budget:"Budget", engagement:"Art", scope:"Umfang", posted:"Eingestellt",
+    why:"Warum es passt", scoring:"So wird die Passung bewertet",
+    sBucket:"Skills", sKeywords:"Stichwörter", sBudget:"Budget", sPlatform:"Plattform", sEng:"Art", sFit:"Bisherige Ergebnisse",
+    skipBtn:"Auslassen", draftBtn:"Angebot entwerfen",
+    propTitle:"Angebot", editing:"Bearbeitung", grade:"Bewertung", of:"Ziel",
+    parts:["Einstieg","Vorgehen","Leistungen","Zeitplan","Investition","Nächster Schritt"],
+    rubric:["Klarheit","Relevanz","Preis","Umfang","Handlungsaufruf"],
+    unsaved:"Änderungen noch nicht gespeichert.", saved:"Alle Änderungen gespeichert.",
+    history:"Versionen", refine:"Verbessern", approve:"Freigeben", reject:"Ablehnen", save:"Speichern",
+    approveNote:"Freigeben markiert das Angebot als versandbereit. GigOS sendet nie selbst: du sendest es auf der Plattform.",
+    approved:"Freigegeben", checks:"Prüfungen", underWords:"Unter 250 Wörtern", priceStated:"Preis genannt", ctaPresent:"Klarer nächster Schritt",
+    trackTitle:"Pipeline", stages:["Gefunden","Gesendet","Gespräch","Gewonnen","In Arbeit","Geliefert","Bezahlt"],
+    advance:"Nächste Phase", timeline:"Verlauf", nextActions:"Nächste Schritte", inbox:"Aus deinem Postfach",
+    accept:"Übernehmen", dismiss:"Verwerfen", pipelineValue:"Pipeline-Wert", activeGigs:"aktive Aufträge",
+    inboxNote:"Vorschläge aus dem Postfach werden nur vorgeschlagen. Nichts ändert sich ohne deine Zustimmung.",
+    connTitle:"Verbindungen", allGood:"alles in Ordnung", lastCheck:"Letzte Prüfung", runCheck:"Prüfen", disconnect:"Trennen", connect:"Verbinden",
+    cInbox:"Postfach", cInboxSub:"Liest Kundenantworten und macht daraus Statusvorschläge",
+    cSource:"Auftragsquellen", cSourceSub:"Holt neue Aufträge von deinen Plattformen",
+    cWriter:"KI-Schreiber", cWriterSub:"Schreibt und bewertet Angebote aus deinem Profil",
+    keepNote:"Eine Verbindung zu ändern löscht nie Aufträge, Angebote oder Profil.",
+    disconnected:"Getrennt",
+  }
+};
+
+/* ---------- sample data (anonymised; not real clients or results) ---------- */
+const STATUS_ORDER = ["sourced","proposal_sent","in_discussion","won","in_progress","delivered","paid"];
+const STAGE_INDEX = {sourced:0,to_bid:0,proposal_ready:0,proposal_sent:1,in_discussion:2,won:3,in_progress:4,delivered:5,paid:6};
+const STATUS_LABEL = {
+  en:{sourced:"New",to_bid:"To bid",proposal_ready:"Approved",proposal_sent:"Sent",in_discussion:"Talking",won:"Won",in_progress:"In progress",delivered:"Delivered",paid:"Paid",skipped:"Skipped"},
+  de:{sourced:"Neu",to_bid:"Zu bieten",proposal_ready:"Freigegeben",proposal_sent:"Gesendet",in_discussion:"Gespräch",won:"Gewonnen",in_progress:"In Arbeit",delivered:"Geliefert",paid:"Bezahlt",skipped:"Ausgelassen"}
+};
+const ACTION = {
+  en:{sourced:"Review",to_bid:"Draft",proposal_ready:"Send",proposal_sent:"Follow up",in_discussion:"Reply",won:"Kick off",in_progress:"Update",delivered:"Invoice",paid:"Done",skipped:"Restore"},
+  de:{sourced:"Prüfen",to_bid:"Entwerfen",proposal_ready:"Senden",proposal_sent:"Nachfassen",in_discussion:"Antworten",won:"Starten",in_progress:"Update",delivered:"Rechnung",paid:"Fertig",skipped:"Zurückholen"}
+};
+
+function seed(){
+  return {
+    step:0, lang:"en", filter:"all", sel:"g1", botOn:true, part:0, dirty:false, styleMode:"short", target:80,
+    toast:{title:"New brief scored",body:"Skincare brand scored 88, a strong fit. Draft a proposal or skip it."}, profileEdit:false,
+    profile:{v:3,text:"Full-stack developer. Next.js, Shopify and internal dashboards. 6 years, 40+ shipped projects. Works in EN/DE, remote from Berlin."},
+    conns:{inbox:{on:true,name:"Gmail",check:"14:52"},source:{on:true,name:"4 platforms",check:"14:52"},writer:{on:true,name:"Claude",check:"14:52"}},
+    changes:[["14:31","Proposal approved · Fintech startup"],["13:58","Profile saved · v3"],["11:20","Gig won · Logistics firm"]],
+    gigs:[
+      {id:"g1",label:"Skincare brand",title:"Shopify store rebuild",platform:"Contra",budget:"€9,500 fixed",value:9500,engagement:"One-off",scope:"Large",fit:88,status:"to_bid",posted:"2 h ago",
+        why:["Shopify Plus, 5 shipped stores","Budget in your range","EU client, remote"],
+        score:[33,13,18,8,4,12],
+        brief:"We are moving our skincare store to a faster Shopify setup. Need a new theme, subscription checkout and a clean product filter. Launch before spring. Please share similar work.",
+        tl:[["14:40","Brief scored 88 · Strong"],["14:38","Found on Contra"]]},
+      {id:"g2",label:"Fintech startup",title:"Landing page + waitlist",platform:"Upwork",budget:"€2,400 fixed",value:2400,engagement:"One-off",scope:"Small",fit:81,status:"proposal_sent",posted:"5 d ago",
+        why:["Next.js landing pages","Fast turnaround fits timeline"],score:[30,12,16,9,4,10],
+        brief:"Landing page with a waitlist form for our app launch. Two weeks.",
+        tl:[["Dec 6","Proposal sent · grade 84"],["Dec 6","Proposal approved"],["Dec 5","Brief scored 81"]]},
+      {id:"g3",label:"Design studio",title:"Webflow to Next.js move",platform:"Malt",budget:"€65 / hour",value:5200,engagement:"Contract",scope:"Medium",fit:74,status:"in_discussion",posted:"9 d ago",
+        why:["Next.js migrations","Hourly rate in range"],score:[27,10,15,8,5,9],
+        brief:"Move our studio site and CMS from Webflow to Next.js. Keep every URL.",
+        tl:[["Dec 10","Client replied: wants a call"],["Dec 4","Proposal sent · grade 81"]]},
+      {id:"g4",label:"Logistics firm",title:"Internal operations dashboard",platform:"Freelancer",budget:"€6,000 milestones",value:6000,engagement:"Contract",scope:"Large",fit:79,status:"won",posted:"3 w ago",
+        why:["Dashboards with live data","Milestone payments"],score:[29,11,17,7,5,10],
+        brief:"Dashboard for shipments, delays and driver shifts. Three milestones.",
+        tl:[["Dec 11","Won · contract to send"],["Dec 8","Call held"],["Nov 28","Proposal sent · grade 86"]]},
+      {id:"g5",label:"Coffee roaster",title:"Subscription checkout",platform:"Contra",budget:"€3,200 fixed",value:3200,engagement:"One-off",scope:"Small",fit:85,status:"delivered",posted:"6 w ago",
+        why:["Shopify subscriptions"],score:[32,13,17,8,4,11],
+        brief:"Add coffee subscriptions with pause and skip.",
+        tl:[["Dec 2","Delivered · invoice not sent"],["Nov 14","Work started"],["Nov 10","Won"]]},
+      {id:"g6",label:"Marketing agency",title:"WordPress plugin fixes",platform:"Freelancer",budget:"€300 fixed",value:300,engagement:"One-off",scope:"Micro",fit:42,status:"sourced",posted:"1 h ago",
+        why:["Low budget for scope"],score:[12,6,5,7,3,9],
+        brief:"Fix three plugin conflicts on our client sites. Today if possible.",
+        tl:[["14:44","Brief scored 42 · Skip suggested"]]},
+    ],
+    proposals:{
+      g1:{v:1,grade:[82,90,78,80,86],approved:false,history:[["v1","First draft · grade 83"]],
+        text:[
+          "Your store is losing time on every page load, and spring is close. I rebuild Shopify stores so they load fast and sell on subscription, and I can start next week.",
+          "Week 1: theme and product filter on a copy of your store. Week 2: subscription checkout and testing with real orders. Week 3: launch and two weeks of support.",
+          "New theme built on Shopify 2.0 · subscription checkout with pause and skip · product filter by skin type and ingredient · speed report before and after.",
+          "Three weeks from the kick-off call. Launch date agreed in week 1.",
+          "€9,500 fixed, paid in two parts: half at start, half at launch.",
+          "Shall we book a 20-minute call this week? I will bring two similar stores to look at together."
+        ]},
+      g2:{v:2,grade:[86,84,82,84,85],approved:true,history:[["v2","Approved · grade 84"],["v1","First draft · grade 79"]],text:["","","","","",""]},
+    },
+    inbox:[{id:"s1",gig:"g3",text:{en:"Design studio wrote “let's go ahead”. Move to Won?",de:"Design studio schrieb „legen wir los“. Auf Gewonnen setzen?"},to:"won"},
+           {id:"s2",gig:"g2",text:{en:"No reply from Fintech startup for 5 days. Send follow-up?",de:"Seit 5 Tagen keine Antwort vom Fintech startup. Nachfassen?"},to:null}],
+  };
+}
+
+let S = load();
+function load(){ try{ const s = JSON.parse(localStorage.getItem("gigos-bb")); if(s && s.gigs) return s; }catch(e){} return seed(); }
+function save(){ localStorage.setItem("gigos-bb", JSON.stringify(S)); }
+function set(p){ Object.assign(S,p); save(); render(); }
+const t = k => T[S.lang][k];
+const gig = id => S.gigs.find(g=>g.id===id);
+const initials = s => s.split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+const band = f => f>=78?"strong":f>=60?"stretch":"skip";
+const bandChip = f => `<span class="chip ${band(f)==="strong"?"ok":band(f)==="stretch"?"gold":"red"}">${t(band(f))} ${f}</span>`;
+const now = () => new Date().toTimeString().slice(0,5);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function log(msg){ S.changes.unshift([now(),msg]); S.changes = S.changes.slice(0,5); }
+function toast(title,body){ S.toast={title,body}; }
+function prop(id){ if(!S.proposals[id]) S.proposals[id]={v:0,grade:[0,0,0,0,0],approved:false,history:[],text:["","","","","",""]}; return S.proposals[id]; }
+const avg = a => Math.round(a.reduce((x,y)=>x+y,0)/a.length);
+
+/* ---------- render ---------- */
+function render(){
+  const g = gig(S.sel);
+  document.documentElement.lang = S.lang;
+  document.getElementById("app").innerHTML = `
+  ${topBar()}
+  <div class="cols">
+    <section class="col" data-col="gigs">${left()}</section>
+    <section class="col" data-col="work" data-step="${["find","proposal","track","connection"][S.step]}">${[find,proposal,track,connection][S.step](g)}</section>
+    <section class="col" data-col="manage">${manage()}</section>
+  </div>
+  <div class="foot"><span>${t("footL")} ${t("profile")} v${S.profile.v} · ${t("style")} ${t(S.styleMode)}.</span><span><b>${t("footR")}</b> · GigOS</span></div>`;
+}
+
+function topBar(){
+  return `<header class="top">
+    <div class="brand"><div class="mark">B&amp;B</div>Brains&amp;Bots<span class="prod">GigOS</span><span class="pill-gold">${t("proposalBot")}</span></div>
+    <nav class="stepper">${t("steps").map((s,i)=>`${i?'<span class="sep"></span>':''}<button class="step ${i===S.step?'active':i<S.step?'done':''}" data-act="step" data-v="${i}"><span class="dot">${i<S.step?'✓':i+1}</span>${s}</button>`).join("")}</nav>
+    <div class="right-tools">
+      <span class="chip-ok ${S.botOn?'':'off'}"><span class="dotg"></span>${S.botOn?t("botActive"):t("botPaused")}</span>
+      <div class="lang"><button class="${S.lang==='de'?'on':''}" data-act="lang" data-v="de">DE</button><button class="${S.lang==='en'?'on':''}" data-act="lang" data-v="en">EN</button></div>
+      <button class="btn" data-act="test">✎ ${t("testProposal")}</button>
+      <button class="btn dark" data-act="done">✓ ${t("done")}</button>
+    </div></header>`;
+}
+
+function left(){
+  const f = S.filter;
+  const inF = (g,k=f) => k==="all" ? g.status!=="skipped" : k==="bid" ? ["sourced","to_bid","proposal_ready"].includes(g.status) : k==="sent" ? ["proposal_sent","in_discussion"].includes(g.status) : ["won","in_progress","delivered","paid"].includes(g.status);
+  const cnt = k => S.gigs.filter(g=>inF(g,k)).length;
+  const list = S.gigs.filter(g=>inF(g)).sort((a,b)=>b.fit-a.fit);
+  const ready = S.gigs.filter(g=>["to_bid","proposal_ready"].includes(g.status)).length;
+  const L = S.lang;
+  return `<div class="col-h"><span class="num">1</span>${t("gigs")}<span class="tag">${t("sampleGigs")}</span></div>
+  <div class="col-b">
+    <div class="filters">
+      ${[["all",t("all")],["bid",t("toBid")],["sent",t("sent")],["won",t("won")]].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="filter" data-v="${k}">${l} ${cnt(k)}</button>`).join("")}
+    </div>
+    <div class="queue">
+      <div class="queue-h"><div><b>${t("queue")}</b><div class="small" style="color:#C9D0DA">${t("queueSub")}</div></div><span class="g">${ready} ${t("ready")}</span></div>
+      <div class="qlist">${list.map(g=>`<div class="gig ${g.id===S.sel?'sel':''}" data-act="sel" data-v="${g.id}">
+        <div class="av">${initials(g.label)}</div>
+        <div style="min-width:0"><div class="t">${esc(g.label)}</div><div class="s">${esc(g.title)} · ${g.platform}</div>
+          <div class="meta">${bandChip(g.fit)}<span class="chip">${esc(g.budget)}</span></div></div>
+        <div class="side"><span class="status st-${g.status}">${STATUS_LABEL[L][g.status]}</span>
+          <button class="btn sm" data-act="rowaction" data-v="${g.id}">${ACTION[L][g.status]}</button></div>
+      </div>`).join("") || `<div class="gig muted">—</div>`}</div>
+    </div>
+    <div class="card card-p" style="display:flex;flex-direction:column;gap:10px">
+      <b style="font-size:14px">${t("addGig")}</b>
+      <div class="grid2">
+        <div class="field"><span class="lbl">${t("title")}</span><input class="input" name="gigTitle" id="nTitle" placeholder="Booking app"></div>
+        <div class="field"><span class="lbl">${t("platform")}</span><select class="input" name="gigPlatform" id="nPlat"><option>Contra</option><option>Upwork</option><option>Malt</option><option>Freelancer</option></select></div>
+      </div>
+      <div class="field"><span class="lbl">${t("brief")}</span><textarea class="input" name="gigBrief" id="nBrief" rows="1" placeholder="Paste the brief"></textarea></div>
+      <label class="check"><input type="checkbox" name="briefChecked" id="nChk" checked> ${t("briefChecked")}</label>
+      <button class="btn gold" style="justify-content:center" data-act="add">＋ ${t("addBtn")}</button>
+    </div>
+    ${S.toast?`<div class="toast"><div class="ic">✓</div><div><b>${esc(S.toast.title)}</b><span>${esc(S.toast.body)}</span></div></div>`:""}
+  </div>`;
+}
+
+function manage(){
+  const sent = 14 + S.gigs.filter(g=>g.status==="proposal_sent").length - 1;
+  const earned = S.gigs.filter(g=>g.status==="paid").reduce((a,g)=>a+g.value,0) + 4800;
+  const hl = i => S.step===i ? "hl" : "";
+  const c = S.conns;
+  return `<div class="col-h"><span class="num">3</span>${t("manage")}<span class="tag">GigOS</span></div>
+  <div class="col-b">
+    <div class="mcard">
+      <div class="bot"><div class="ic">G</div><div><b style="font-size:14px">${t("botName")}</b><div class="muted small">${t("botSub")}</div></div>
+        <button class="toggle ${S.botOn?'':'off'}" data-act="bot" aria-label="toggle bot"></button></div>
+      <div class="stats" style="margin-top:12px">
+        <div class="stat"><b>${sent}</b><span>${t("sentStat")}</span></div>
+        <div class="stat"><b>36%</b><span>${t("winStat")}</span></div>
+        <div class="stat"><b>€${(earned/1000).toFixed(1)}k</b><span>${t("earnedStat")}</span></div>
+      </div>
+    </div>
+    <div class="mcard ${hl(1)}">
+      <div class="row between"><div class="row"><b>${t("profile")}</b><span class="chip gold">v${S.profile.v}</span></div>
+        <button class="btn sm" data-act="${S.profileEdit?'saveprofile':'editprofile'}">✎ ${S.profileEdit?t("saveProfile"):t("editProfile")}</button></div>
+      ${S.profileEdit?`<textarea class="input" id="profTxt" name="profile" rows="4" style="margin-top:10px">${esc(S.profile.text)}</textarea>`
+        :`<div class="brief small" style="margin-top:8px;padding:9px 11px"><span class="clamp">${esc(S.profile.text)}</span></div>`}
+    </div>
+    <div class="mcard ${hl(1)}">
+      <div class="row between"><b>${t("style")}</b><span class="chip gold">${t(S.styleMode)}</span></div>
+      <div class="seg" style="margin-top:10px"><button class="${S.styleMode==='short'?'on':''}" data-act="style" data-v="short">${t("short")}</button><button class="${S.styleMode==='detailed'?'on':''}" data-act="style" data-v="detailed">${t("detailed")}</button></div>
+      <div class="row between" style="margin-top:10px"><span class="muted small">${t("target")}</span>
+        <div class="row">${[75,80,85].map(v=>`<button class="chip ${S.target===v?'dark':''}" data-act="target" data-v="${v}">${v}</button>`).join("")}</div></div>
+    </div>
+    <div class="mcard ${hl(3)}">
+      <div class="row between"><b>${t("conn")}</b><button class="btn sm" data-act="step" data-v="3">⇄ ${t("change")}</button></div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
+        ${[["inbox",t("cInbox")],["source",t("cSource")],["writer",t("cWriter")]].map(([k,l])=>`<div class="row between small"><span>${l} · <span class="muted">${c[k].name.split(" ·")[0]}</span></span><span class="chip ${c[k].on?'ok':'red'}">${c[k].on?t("connected"):t("disconnected")}</span></div>`).join("")}
+      </div>
+    </div>
+    <div>
+      <div class="lbl" style="margin-bottom:8px">${t("recent")}</div>
+      <div class="tl">${S.changes.map(([tm,m])=>`<div><i></i><span class="tm">${tm}</span><span>${esc(m)}</span></div>`).join("")}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- step 1: find ---------- */
+function find(g){
+  const labels = [t("sBucket"),t("sKeywords"),t("sBudget"),t("sPlatform"),t("sEng"),t("sFit")];
+  const max = [35,15,20,10,5,15];
+  return `<div class="col-h"><span class="num">2</span>${t("findTitle")}<span class="tag">${g.platform}</span></div>
+  <div class="col-b">
+    <div class="hero">
+      <div class="a"><div class="ring" style="--v:${g.fit}"><i>${g.fit}</i></div><div><b style="font-size:14px">${t("fit")}: ${t(band(g.fit))}</b><div class="muted small">${esc(g.label)} · ${esc(g.title)}</div></div></div>
+      <div class="b"><b>${t("todayFind")}</b><div class="muted small">${t("todaySub")}</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card card-p">
+        <div class="row" style="margin-bottom:12px"><div class="av">${initials(g.label)}</div><div><b style="font-size:14px">${esc(g.label)}</b><div class="muted small">${esc(g.title)}</div></div></div>
+        <dl class="kv">
+          <dt>${t("platform")}</dt><dd>${g.platform}</dd>
+          <dt>${t("budget")}</dt><dd>${esc(g.budget)}</dd>
+          <dt>${t("engagement")}</dt><dd>${g.engagement}</dd>
+          <dt>${t("scope")}</dt><dd>${g.scope}</dd>
+          <dt>${t("posted")}</dt><dd>${g.posted}</dd>
+        </dl>
+      </div>
+      <div class="card card-p">
+        <div class="lbl" style="margin-bottom:10px">${t("why")}</div>
+        <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:14px">${g.why.map(w=>`<span class="chip ${band(g.fit)==='skip'?'red':'ok'}">＋ ${esc(w)}</span>`).join("")}</div>
+        <div class="lbl" style="margin-bottom:10px">${t("scoring")}</div>
+        <div class="bars">${g.score.map((v,i)=>`<div class="bar"><span>${labels[i]}</span><div class="tr"><div class="fl" style="width:${v/max[i]*100}%"></div></div><b>${v}/${max[i]}</b></div>`).join("")}</div>
+      </div>
+    </div>
+    <div><div class="lbl" style="margin-bottom:8px">${t("brief")}</div><div class="brief">${esc(g.brief)}</div></div>
+    <div><div class="lbl" style="margin-bottom:8px">${t("timeline")}</div><div class="tl">${g.tl.map(([tm,m])=>`<div><i></i><span class="tm">${tm}</span><span>${esc(m)}</span></div>`).join("")}</div></div>
+    <div class="actions" style="margin-top:auto">
+      <button class="btn" data-act="skip">✕ ${t("skipBtn")}</button>
+      <button class="btn gold" data-act="draft">✎ ${t("draftBtn")}</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- step 2: proposal ---------- */
+function proposal(g){
+  const p = prop(g.id);
+  const P = t("parts"), R = t("rubric");
+  const grade = avg(p.grade);
+  const words = p.text.join(" ").split(/\s+/).filter(Boolean).length;
+  const has = p.v>0;
+  return `<div class="col-h"><span class="num">2</span>${t("propTitle")} · ${esc(g.label)}<span class="tag">${has?`${p.approved?t("approved"):t("editing")} v${p.v}`:"v0"}</span></div>
+  <div class="col-b">
+    <div class="hero">
+      <div class="a"><span class="big">${has?grade:"—"}</span><div><b>${t("grade")}</b><div class="muted small">${t("of")} ${S.target} · ${t(S.styleMode)}</div></div>
+        ${has?`<span class="chip ${grade>=S.target?'ok':'red'}" style="margin-left:auto">${grade>=S.target?'✓':'↓'} ${grade-S.target>=0?'+':''}${grade-S.target}</span>`:""}</div>
+      <div class="b"><b>${S.dirty?t("unsaved"):t("saved")}</b><div class="muted small">${t("approveNote")}</div></div>
+    </div>
+    ${!has?`<div class="note">✎ <span>${t("draftBtn")}: ${esc(g.title)} · ${t("profile")} v${S.profile.v}</span></div>
+      <div class="actions"><button class="btn gold" data-act="draft">✎ ${t("draftBtn")}</button></div>`:`
+    <div style="display:grid;grid-template-columns:.8fr 1.4fr;gap:12px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="parts">${P.map((n,i)=>`<div class="part ${S.part===i?'on':''}" data-act="part" data-v="${i}"><span class="n">${i+1}</span><div><b>${n}</b><div class="muted">${esc((p.text[i]||"").slice(0,34))}…</div></div></div>`).join("")}</div>
+        <div><div class="lbl" style="margin-bottom:8px">${t("history")}</div><div class="tl">${p.history.map(([v,m])=>`<div><i></i><span class="tm">${v}</span><span>${esc(m)}</span></div>`).join("")}</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card card-p">
+          <div class="row between" style="margin-bottom:8px"><b>${S.part+1}. ${P[S.part]}</b><span class="chip">${words} words</span></div>
+          <textarea class="input" id="partTxt" name="proposalPart" rows="5" ${p.approved?"disabled":""}>${esc(p.text[S.part]||"")}</textarea>
+        </div>
+        <div class="card card-p">
+          <div class="lbl" style="margin-bottom:10px">${t("grade")}</div>
+          <div class="bars">${R.map((n,i)=>`<div class="bar"><span>${n}</span><div class="tr"><div class="fl" style="width:${p.grade[i]}%"></div></div><b>${p.grade[i]}</b></div>`).join("")}</div>
+          <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:12px">
+            <span class="chip ${words<250?'ok':'red'}">✓ ${t("underWords")}</span>
+            <span class="chip ok">✓ ${t("priceStated")}</span>
+            <span class="chip ok">✓ ${t("ctaPresent")}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="actions" style="margin-top:auto">
+      <button class="btn danger" data-act="reject" ${p.approved?"disabled":""}>✕ ${t("reject")}</button>
+      <button class="btn" data-act="savepart" ${!S.dirty?"disabled":""}>${t("save")}</button>
+      <button class="btn" data-act="refine" ${p.approved?"disabled":""}>↻ ${t("refine")}</button>
+      <button class="btn gold" data-act="approve" ${p.approved?"disabled":""}>✓ ${p.approved?t("approved"):t("approve")}</button>
+    </div>`}
+  </div>`;
+}
+
+/* ---------- step 3: track ---------- */
+function track(g){
+  const si = STAGE_INDEX[g.status] ?? 0;
+  const active = S.gigs.filter(x=>!["paid","skipped","sourced"].includes(x.status));
+  const value = active.reduce((a,x)=>a+x.value,0);
+  const L = S.lang;
+  const na = [];
+  S.gigs.forEach(x=>{
+    if(x.status==="proposal_sent") na.push(["↺","#EAF0FF","#3A5BD9",`${x.label}: ${L==="en"?"no reply for 5 days, follow up":"seit 5 Tagen keine Antwort, nachfassen"}`,x.id]);
+    if(x.status==="won") na.push(["✎","var(--okbg)","var(--ok)",`${x.label}: ${L==="en"?"contract promised, not sent yet":"Vertrag zugesagt, noch nicht gesendet"}`,x.id]);
+    if(x.status==="delivered") na.push(["€","var(--goldbg)","var(--gold2)",`${x.label}: ${L==="en"?"delivered 9 days ago, invoice not sent":"vor 9 Tagen geliefert, Rechnung fehlt"}`,x.id]);
+    if(x.status==="proposal_ready") na.push(["➤","var(--goldbg)","var(--gold2)",`${x.label}: ${L==="en"?"approved proposal waiting to be sent":"freigegebenes Angebot wartet auf Versand"}`,x.id]);
+  });
+  return `<div class="col-h"><span class="num">2</span>${t("trackTitle")} · ${esc(g.label)}<span class="tag">${STATUS_LABEL[L][g.status]}</span></div>
+  <div class="col-b">
+    <div class="hero">
+      <div class="a"><span class="big">€${(value/1000).toFixed(1)}k</span><div><b>${t("pipelineValue")}</b><div class="muted small">${active.length} ${t("activeGigs")}</div></div></div>
+      <div class="b"><b>${esc(g.title)}</b><div class="muted small">${esc(g.budget)} · ${g.platform}</div></div>
+    </div>
+    <div class="stages">${t("stages").map((s,i)=>`<div class="${i===si?'cur':i>si?'todo':''}">${s}</div>`).join("")}</div>
+    <div class="actions"><button class="btn gold" data-act="advance" ${si>=6||g.status==="skipped"?"disabled":""}>→ ${t("advance")}</button></div>
+    <div class="grid2">
+      <div class="card card-p"><div class="lbl" style="margin-bottom:10px">${t("timeline")}</div>
+        <div class="tl">${g.tl.map(([tm,m])=>`<div><i></i><span class="tm">${tm}</span><span>${esc(m)}</span></div>`).join("")}</div></div>
+      <div class="card card-p"><div class="lbl" style="margin-bottom:10px">${t("nextActions")}</div>
+        <div style="display:flex;flex-direction:column;gap:8px">${na.map(([ic,bg,fg,m,id])=>`<div class="na" data-act="sel" data-v="${id}" style="cursor:pointer"><span class="ic" style="background:${bg};color:${fg}">${ic}</span><span class="small">${esc(m)}</span></div>`).join("")||`<span class="muted small">—</span>`}</div></div>
+    </div>
+    <div><div class="lbl" style="margin-bottom:8px">${t("inbox")}</div>
+      <div style="display:flex;flex-direction:column;gap:8px">${S.inbox.map(s=>`<div class="sugg"><span class="small" style="flex:1">${esc(s.text[L])}</span><button class="btn sm" data-act="dismiss" data-v="${s.id}">${t("dismiss")}</button><button class="btn sm gold" data-act="accept" data-v="${s.id}">${t("accept")}</button></div>`).join("")||`<span class="muted small">—</span>`}</div>
+    </div>
+    <div class="note" style="margin-top:auto">ⓘ <span>${t("inboxNote")}</span></div>
+  </div>`;
+}
+
+/* ---------- step 4: connection ---------- */
+function connection(){
+  const c = S.conns;
+  const card = (k,lg,title,sub) => `<div class="conn">
+      <div class="lg">${lg}</div>
+      <div style="flex:1"><div class="row"><b style="font-size:14px">${title}</b><span class="muted small">· ${esc(c[k].name)}</span></div><div class="muted small">${sub}</div>
+        <div class="small" style="margin-top:4px">${c[k].on?`${t("lastCheck")} ${c[k].check} · ${t("allGood")}`:`<span style="color:var(--red)">${t("disconnected")}</span>`}</div></div>
+      <span class="chip ${c[k].on?'ok':'red'}">${c[k].on?t("connected"):t("disconnected")}</span>
+      <div class="row">${c[k].on?`<button class="btn sm" data-act="check" data-v="${k}">${t("runCheck")}</button><button class="btn sm danger" data-act="disc" data-v="${k}">${t("disconnect")}</button>`
+        :`<button class="btn sm gold" data-act="conn" data-v="${k}">${t("connect")}</button>`}</div>
+    </div>`;
+  const allOn = c.inbox.on && c.source.on && c.writer.on;
+  return `<div class="col-h"><span class="num">2</span>${t("connTitle")}<span class="tag">3</span></div>
+  <div class="col-b">
+    <div class="hero">
+      <div class="a"><span class="big">${[c.inbox,c.source,c.writer].filter(x=>x.on).length}/3</span><div><b>${t("connected")}</b><div class="muted small">${allOn?t("allGood"):"—"}</div></div></div>
+      <div class="b"><b>${t("lastCheck")} ${c.writer.check}</b><div class="muted small">${t("keepNote")}</div></div>
+    </div>
+    ${card("inbox","✉",t("cInbox"),t("cInboxSub"))}
+    ${card("source","⌕",t("cSource"),t("cSourceSub"))}
+    ${card("writer","✎",t("cWriter"),t("cWriterSub"))}
+  </div>`;
+}
+
+/* ---------- actions ---------- */
+document.addEventListener("input", e=>{
+  if(e.target.id==="partTxt"){ const p=prop(S.sel); p.text[S.part]=e.target.value; S.dirty=true; save();
+    const b=document.querySelector('[data-act="savepart"]'); if(b) b.disabled=false; }
+});
+document.addEventListener("click", e=>{
+  const el = e.target.closest("[data-act]"); if(!el) return;
+  const a = el.dataset.act, v = el.dataset.v, L = S.lang;
+  const g = gig(S.sel);
+  e.stopPropagation();
+  switch(a){
+    case "step": return set({step:+v});
+    case "lang": return set({lang:v});
+    case "filter": return set({filter:v});
+    case "sel": return set({sel:v,part:0,dirty:false});
+    case "bot": S.botOn=!S.botOn; log(S.botOn?"Bot switched on":"Bot paused"); return set({});
+    case "style": log(`Style set to ${v}`); return set({styleMode:v});
+    case "target": log(`Target score set to ${v}`); return set({target:+v});
+    case "editprofile": return set({profileEdit:true});
+    case "saveprofile": { const tx=document.getElementById("profTxt").value; S.profile={v:S.profile.v+1,text:tx}; log(`Profile saved · v${S.profile.v}`);
+      toast(L==="en"?"Profile saved":"Profil gespeichert", L==="en"?"New proposals use this profile.":"Neue Angebote nutzen dieses Profil."); return set({profileEdit:false}); }
+    case "rowaction": {
+      S.sel=v; const x=gig(v);
+      const to = {sourced:0,to_bid:1,proposal_ready:2,proposal_sent:2,in_discussion:2,won:2,in_progress:2,delivered:2,paid:2,skipped:0}[x.status];
+      if(x.status==="skipped"){ x.status="sourced"; log(`Restored · ${x.label}`); }
+      return set({step:to,part:0,dirty:false});
+    }
+    case "skip": g.status="skipped"; g.tl.unshift([now(),"Skipped"]); log(`Skipped · ${g.label}`);
+      toast(L==="en"?"Gig skipped":"Auftrag ausgelassen", L==="en"?"It stays in the list under All. Restore it any time.":"Er bleibt in der Liste. Jederzeit zurückholbar."); return set({});
+    case "draft": { const p=prop(g.id); if(p.v===0){ p.v=1; p.grade=[80,86,77,82,84];
+        p.text=[`You need ${g.title.toLowerCase()} done right, and soon. I have shipped this kind of work before and can start next week.`,
+          "Week 1: plan and first build on a copy. Week 2: finish, test with real data. Week 3: launch and support.",
+          `${g.title} · testing on real data · short handover video.`, "Three weeks from kick-off.", `${g.budget}.`, "Shall we book a 20-minute call this week?"];
+        p.history=[["v1",`First draft · grade ${avg(p.grade)}`]]; g.tl.unshift([now(),`Proposal drafted · grade ${avg(p.grade)}`]); log(`Proposal drafted · ${g.label}`); }
+      if(["sourced"].includes(g.status)) g.status="to_bid";
+      toast(L==="en"?"Proposal drafted":"Angebot entworfen", L==="en"?`Written from profile v${S.profile.v}. Review each part, then approve.`:`Aus Profil v${S.profile.v}. Teile prüfen, dann freigeben.`);
+      return set({step:1,part:0,dirty:false}); }
+    case "part": return set({part:+v});
+    case "savepart": { const p=prop(g.id); p.v++; p.history.unshift([`v${p.v}`,`${t("parts")[S.part]} edited`]); log(`Proposal saved · v${p.v}`);
+      toast(L==="en"?"Saved":"Gespeichert", L==="en"?`Version ${p.v} saved.`:`Version ${p.v} gespeichert.`); return set({dirty:false}); }
+    case "refine": { const p=prop(g.id); p.v++; p.grade=p.grade.map(x=>Math.min(96,x+2+Math.round(Math.random()*2)));
+      p.history.unshift([`v${p.v}`,`Refined · grade ${avg(p.grade)}`]); log(`Proposal refined · grade ${avg(p.grade)}`);
+      toast(L==="en"?"Refined":"Verbessert", L==="en"?"The weakest parts were rewritten. The better version is kept.":"Die schwächsten Teile wurden neu geschrieben. Die bessere Version bleibt."); return set({dirty:false}); }
+    case "reject": { delete S.proposals[g.id]; g.tl.unshift([now(),"Proposal rejected"]); log(`Proposal rejected · ${g.label}`);
+      toast(L==="en"?"Proposal rejected":"Angebot abgelehnt", L==="en"?"Nothing was sent. Draft again any time.":"Nichts wurde gesendet. Jederzeit neu entwerfen."); return set({dirty:false}); }
+    case "approve": { const p=prop(g.id); p.approved=true; p.history.unshift([`v${p.v}`,`Approved · grade ${avg(p.grade)}`]);
+      if(["to_bid","sourced"].includes(g.status)) g.status="proposal_ready"; g.tl.unshift([now(),`Proposal approved · grade ${avg(p.grade)}`]); log(`Proposal approved · ${g.label}`);
+      toast(L==="en"?"Approved, ready to send":"Freigegeben, versandbereit", L==="en"?"Send it from the platform. GigOS never sends on its own.":"Auf der Plattform senden. GigOS sendet nie selbst."); return set({dirty:false}); }
+    case "advance": { const seq=["proposal_ready","proposal_sent","in_discussion","won","in_progress","delivered","paid"];
+      let i=seq.indexOf(g.status); if(i<0) i=0; const nx=seq[Math.min(i+1,seq.length-1)]; g.status=nx;
+      g.tl.unshift([now(),STATUS_LABEL.en[nx]]); log(`${g.label} → ${STATUS_LABEL.en[nx]}`);
+      toast(STATUS_LABEL[L][nx], `${g.label} · ${g.title}`); return set({}); }
+    case "accept": { const s=S.inbox.find(x=>x.id===v); const x=gig(s.gig);
+      if(s.to){ x.status=s.to; x.tl.unshift([now(),`${STATUS_LABEL.en[s.to]} (from inbox)`]); log(`${x.label} → ${STATUS_LABEL.en[s.to]}`); }
+      else { x.tl.unshift([now(),"Follow-up drafted"]); log(`Follow-up drafted · ${x.label}`); }
+      S.inbox=S.inbox.filter(y=>y.id!==v); toast(L==="en"?"Accepted":"Übernommen", s.text[L]); return set({sel:x.id}); }
+    case "dismiss": S.inbox=S.inbox.filter(y=>y.id!==v); return set({});
+    case "check": S.conns[v].check=now(); log(`Check passed · ${S.conns[v].name.split(" ·")[0]}`);
+      toast(t("runCheck"), `${t("lastCheck")} ${now()} · ${t("allGood")}`); return set({});
+    case "disc": S.conns[v].on=false; log(`Disconnected · ${S.conns[v].name.split(" ·")[0]}`);
+      toast(t("disconnected"), t("keepNote")); return set({});
+    case "conn": S.conns[v].on=true; S.conns[v].check=now(); log(`Connected · ${S.conns[v].name.split(" ·")[0]}`); return set({});
+    case "add": { const title=document.getElementById("nTitle").value.trim(); if(!title) return document.getElementById("nTitle").focus();
+      const id="g"+Date.now(); const brief=document.getElementById("nBrief").value.trim()||title;
+      S.gigs.push({id,label:L==="en"?"New client":"Neuer Kunde",title,platform:document.getElementById("nPlat").value,budget:"—",value:0,engagement:"One-off",scope:"Small",fit:70,status:"sourced",posted:"now",
+        why:["Added by you"],score:[25,10,12,8,4,11],brief,tl:[[now(),"Added by you · scored 70"]]});
+      log(`Gig added · ${title}`); toast(L==="en"?"Gig added":"Auftrag hinzugefügt", L==="en"?"Scored and added to the queue.":"Bewertet und zur Liste hinzugefügt."); return set({sel:id,step:0,filter:"all"}); }
+    case "test": toast(t("testProposal"), L==="en"?"Test draft written from profile in 3.1 s · grade 83. Nothing sent.":"Testentwurf aus dem Profil in 3,1 s · Bewertung 83. Nichts gesendet."); return set({});
+    case "done": if(confirm(L==="en"?"Reset the sample data and start over?":"Beispieldaten zurücksetzen?")){ localStorage.removeItem("gigos-bb"); const l=S.lang; S=seed(); S.lang=l; save(); render(); } return;
+  }
+});
+render();
+</script>
+</body>
+</html>

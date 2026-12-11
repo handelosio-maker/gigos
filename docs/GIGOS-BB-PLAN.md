@@ -122,3 +122,9 @@ Each phase ends at a gate. The gate is `tsc --noEmit` with exit code 0, plus vit
 - No prices for the B&B service, no real names (clients or people), no university marks.
 - Sample stats are never presented as results.
 - Nothing is deployed, sent or published from this plan.
+
+## 11 Dec cut: the 6 pm hand-over
+
+Pranav needed this today by 18:00, so P2–P6 were cut down to the step B&B itself took first with SalesOS: **a front-end portal on sample data**, with every control working on screen.
+- **Built:** `bb-portal/index.html`, a single self-contained page with all four steps, DE/EN, and sample data in localStorage. In `bb-pack/`: the four screens at 1x and @2x, `DEMO.md` (the click path), and `CONTENTS.md`.
+- **Not built yet:** wiring to the real engines (reco, pitch, transitions, action queue, Gmail), the demo DB (P1), the action-queue engine fix (P5) and real connection checks (P6). The full plan above still stands for those. The portal's structure (`data-col`, `data-step`, input names) is ready for the HTTP smoke in P2.

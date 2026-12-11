@@ -92,3 +92,18 @@ first checkpoint each phase.
     Action Queue rule that can fire on it — otherwise the deadline is
     decorative. Logged as the next engine ticket, NOT fixed here (engine change
     is outside a data refresh and needs its own tests + gate).**
+
+## 2026-12-11 — B&B-format portal (6 pm hand-over)
+
+11. **A global named `top` silently blanked the page.** `function top()` collided with
+    `window.top` (non-configurable), so the whole script threw at parse time and the
+    portal rendered empty. The file:// preview showed it as "no content", not as an error;
+    only serving over http surfaced the SyntaxError in the console.
+    **Rule: in inline browser scripts never name globals after `window` properties
+    (top, name, status, parent, length, self, origin); and always smoke a static page over
+    http with console capture, not as a file preview.**
+
+12. **Filter counts read the closure, not the argument.** `cnt(k)` swapped `S.filter`
+    but `inF` had captured the old value in a `const`, so every tab showed "6". Caught
+    only on the screenshot. **Rule: a predicate reused for counts takes the filter as a
+    parameter; and every counter on a demo screen is checked against the list it counts.**

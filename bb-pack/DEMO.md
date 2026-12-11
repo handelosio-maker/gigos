@@ -1,0 +1,24 @@
+# GigOS: 3-minute demo
+
+**GigOS is a proposal bot for freelancers.** It finds gigs, drafts proposals, follows up, and tracks each gig until it is paid. The freelancer approves every proposal.
+
+**Open it:** double-click `portal/index.html` (Chrome, at 1440×900 or larger). Everything runs in the browser on sample data. Nothing is sent, and no account is needed. **Done** resets the sample data.
+
+## Click path
+
+| # | Do | Say |
+|---|---|---|
+| 1 | **Find.** Skincare brand is selected. Point at the fit ring (88, Strong) and at "How the fit is scored". | "Every new brief is scored against your skills, budget, platform and past results, so you only bid where you can win." |
+| 2 | Click **Draft proposal**. | "The bot writes a one-page proposal in six parts from your profile and the brief." |
+| 3 | **Proposal.** Click part 1, Hook, and edit a word. Click **Save**, then **Refine**. | "Each part is graded on clarity, relevance, pricing, scope and call to action. Refine rewrites the weakest parts and keeps the better version." |
+| 4 | Click **Approve**. Read the toast aloud. | "Nothing goes out on its own. You approve it and send it from the platform." |
+| 5 | **Track.** Click **Logistics firm** in the list. | "After the bid, the bot keeps watching the gig: talking, won, in progress, delivered, paid." |
+| 6 | Point at **Next actions**. | "It flags what is overdue: a follow-up with no reply, a contract not sent, an invoice not sent." |
+| 7 | Under **From your inbox**, click **Accept** on "Design studio wrote 'let's go ahead'". | "It reads client replies and proposes the status change. You accept it, or it does not happen." |
+| 8 | **Connection.** Click **Run check** on AI writer. | "Inbox, gig sources and AI writer are all swappable. Changing one never deletes your gigs or proposals." |
+| 9 | Switch **DE**. | "German and English throughout." |
+
+## What is real and what is sample
+
+- **Sample:** every client (anonymised labels), every number on the screen (14 sent, 36%, €4.8k, pipeline value, grades), the connection checks, and the drafted proposal text.
+- **Real, in the GigOS app (Next.js, same repo):** fit scoring (`lib/reco`), proposal writing and grading with a refine loop (`lib/pitch`), status stamping (`lib/transitions`), the action queue (`lib/action-queue`), and Gmail-to-status suggestions (`lib/email`). Wiring this portal to those engines is the next build (`docs/GIGOS-BB-PLAN.md`, P2–P6).
