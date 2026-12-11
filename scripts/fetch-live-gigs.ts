@@ -126,6 +126,11 @@ async function main() {
       });
       added += r.rowsAffected;
     }
+    // Live briefs replace the seeded ones, whose links are made up and would 404.
+    if (ranked.length && !REAL) {
+      await client.execute("DELETE FROM scout_gigs WHERE status = 'new' AND url NOT LIKE 'https://www.freelancer.com/projects/%'");
+      await client.execute("UPDATE gigs SET brief_url = NULL WHERE brief_url IS NOT NULL");
+    }
   } finally {
     client.close();
   }
