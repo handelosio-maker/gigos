@@ -20,7 +20,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Gigos — Freelance OS",
+  title: "Gigos · Brains&Bots",
   description:
     "Run your freelance pipeline: gig board, action queue, proposal studio, and win-rate analytics.",
 };

@@ -124,15 +124,20 @@ function NavLinks({
 
 function BrandMark() {
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="relative grid size-8 place-items-center rounded-[10px] bg-[linear-gradient(180deg,#E2C04F,#D4AF37)] shadow-[0_4px_16px_-4px_rgba(212,175,55,0.6)]">
-        <Radar className="size-[18px] text-[#1F2733]" strokeWidth={2.25} />
-      </span>
-      <div className="leading-tight">
-        <div className="text-[15px] font-semibold tracking-tight text-foreground">
-          Gigos
-        </div>
-        <div className="text-[11px] font-medium text-ink-3">Freelance OS</div>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <span className="grid h-[26px] w-[30px] place-items-center rounded-[7px] bg-[#1F2733] text-[11px] font-extrabold tracking-tight text-white">
+          B&amp;B
+        </span>
+        <span className="text-[14px] font-bold tracking-tight text-foreground">
+          Brains&amp;Bots
+        </span>
+      </div>
+      <div className="flex items-center gap-2 pl-0.5">
+        <span className="text-[15px] font-semibold tracking-tight text-ink-2">Gigos</span>
+        <span className="rounded-full border border-[#EEDC9A] bg-[#FFF8E1] px-2 py-[2px] text-[10px] font-bold uppercase tracking-[0.06em] text-[#B8962A]">
+          Proposal bot
+        </span>
       </div>
     </div>
   );
@@ -247,7 +252,7 @@ export function AppShell({
               style={{ background: "var(--status-won)" }}
             />
             <span className="text-[11px] leading-tight text-ink-3">
-              Local &amp; private — data never leaves this machine
+              <b className="text-foreground">Every bot has its own portal</b> · Gigos by Brains&amp;Bots
             </span>
           </div>
         </div>
