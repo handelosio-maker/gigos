@@ -13,7 +13,8 @@
     "db:studio": "drizzle-kit studio",
     "test": "vitest run",
     "demo": "bash scripts/demo.sh",
-    "demo:seed": "bash scripts/demo.sh --seed-only"
+    "demo:seed": "bash scripts/demo.sh --seed-only",
+    "demo:live": "DATABASE_URL=file:/Users/pranavpatil/gigos/demo.db tsx scripts/fetch-live-gigs.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.111.0",

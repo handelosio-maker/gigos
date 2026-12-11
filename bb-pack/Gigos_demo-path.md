@@ -25,10 +25,11 @@
 
 ## Live app demo (the real Gigos, fictional data)
 
-**Start it:** in the gigos folder, run `npm run demo`, then open http://localhost:3314. Each start resets the demo to a fresh state: 12 fictional gigs, dated up to yesterday. Your real data (`gigos.db`, port 3313) is never touched.
+**Start it:** in the gigos folder, run `npm run demo`, then open http://localhost:3314. Each start resets the demo to a fresh state: 12 fictional pipeline gigs, plus about 10 live Freelancer.com projects in Discover (pulled at start; skipped if offline). Your real data (`gigos.db`, port 3313) is never touched.
 
 | # | Do | Say |
 |---|---|---|
+| 0 | **Discover.** Point at the Freelancer gigs posted hours ago. | "These are real projects posted on Freelancer.com today. Gigos pulled them and scored each one for my stack and budget." |
 | 1 | **Command.** | "One screen tells you what to do now: send the ready proposals, chase the unpaid invoice, nudge the silent clients." |
 | 2 | Point at **Atlas Journal · Delivered, not paid**. | "Gigos watches the gig all the way to payment, not just to the bid." |
 | 3 | **Board.** | "Every live gig, from to bid to won. Done and closed are in the tray below." |
