@@ -1,6 +1,6 @@
-# GigOS: 3-minute demo
+# Gigos: 3-minute demo
 
-**GigOS is a proposal bot for freelancers.** It finds gigs, drafts proposals, follows up, and tracks each gig until it is paid. The freelancer approves every proposal.
+**Gigos is a proposal bot for freelancers.** It finds gigs, drafts proposals, follows up, and tracks each gig until it is paid. The freelancer approves every proposal.
 
 **Open it:** double-click `portal/index.html` (Chrome, at 1440×900 or larger). Everything runs in the browser on sample data. Nothing is sent, and no account is needed. **Done** resets the sample data.
 
@@ -21,4 +21,4 @@
 ## What is real and what is sample
 
 - **Sample:** every client (anonymised labels), every number on the screen (14 sent, 36%, €4.8k, pipeline value, grades), the connection checks, and the drafted proposal text.
-- **Real, in the GigOS app (Next.js, same repo):** fit scoring (`lib/reco`), proposal writing and grading with a refine loop (`lib/pitch`), status stamping (`lib/transitions`), the action queue (`lib/action-queue`), and Gmail-to-status suggestions (`lib/email`). Wiring this portal to those engines is the next build (`docs/GIGOS-BB-PLAN.md`, P2–P6).
+- **Real, in the Gigos app (Next.js, same repo):** fit scoring (`lib/reco`), proposal writing and grading with a refine loop (`lib/pitch`), status stamping (`lib/transitions`), the action queue (`lib/action-queue`), and Gmail-to-status suggestions (`lib/email`). Wiring this portal to those engines is the next build (`docs/GIGOS-BB-PLAN.md`, P2–P6).

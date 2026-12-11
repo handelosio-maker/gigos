@@ -1,6 +1,6 @@
-# GigOS: Brains&Bots pack
+# Gigos: Brains&Bots pack
 
-GigOS in the Brains&Bots portal format: a light three-column portal under a white top bar, with a gold stepper. Nothing in this folder has been published or sent.
+Gigos in the Brains&Bots portal format: a light three-column portal under a white top bar, with a gold stepper. Nothing in this folder has been published or sent.
 
 ## portal/
 
@@ -28,4 +28,4 @@ These are 1440×900 screens (`@2x` = 2880×1800). Use **01-find** as the preview
 - **Font:** Montserrat stands in for BBMont until the font file is supplied.
 - **Logo:** the logo is a text mark ("B&B"); the logo file is not in this pack.
 - **German copy:** it needs native review, and some sample text (the activity log, engagement labels) is English only.
-- **Product or case:** it is still open whether GigOS is a Brains&Bots product or Pranav's own product shown as a case.
+- **Product or case:** it is still open whether Gigos is a Brains&Bots product or Pranav's own product shown as a case.
