@@ -66,3 +66,29 @@ first checkpoint each phase.
    lived in lib/actions.ts (imports ./db → server-only) and vitest failed at
    import time. **Rule: keep pure decision logic in pure modules (now
    lib/transitions.ts) so the §3b stamping rules stay directly testable.**
+
+## 2026-09-25 — Real data refresh (Gmail sweep, 10 weeks after the last fill)
+
+9. **The typecheck gate was red on committed code.** `scripts/fill-real.ts`
+   shipped in `83e21b2` with a TS2339: its `timeline` literals are
+   heterogeneous (some entries carry `body`, some don't), so TS widened them to
+   a union without the key and `ev.body` stopped type-checking. It went in
+   because the phase gate was run before that script was written, and never
+   re-run after. Fixed here by narrowing with `"body" in ev`.
+   **Rule: the gate runs on the tree you are about to commit, not on the tree
+   you gated an hour ago — re-run `tsc --noEmit` after the last file lands.
+   And read tsc's exit code, never `| tail`'s.**
+
+10. **The Action Queue goes blind the moment a gig is won.** `buildActionQueue`
+    inherits Job Scout's apply-centric lifecycle: its four rules only cover
+    `sourced`/`to_bid` (kit_ready, closing) and `proposal_sent`/`in_discussion`
+    (overdue). Gigos' pipeline runs four statuses further — `won → in_progress
+    → delivered → paid` — so a `won` gig with an overdue `next_action` surfaces
+    nowhere on /command. This refresh added exactly that case (WAYUP: contract
+    promised 2026-09-14, still unsent) plus a 10-week-stalled `in_progress`
+    card (Stone Galleriem), and neither produces an action card. The delivery
+    and getting-paid half of "brief to paid" has no watchdog.
+    **Rule: a pipeline status that can carry `next_action_due` must have an
+    Action Queue rule that can fire on it — otherwise the deadline is
+    decorative. Logged as the next engine ticket, NOT fixed here (engine change
+    is outside a data refresh and needs its own tests + gate).**

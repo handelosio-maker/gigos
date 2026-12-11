@@ -202,7 +202,9 @@ async function main(): Promise<void> {
               gigId: id,
               type: ev.type,
               title: ev.title,
-              body: ev.body ?? null,
+              // Not every timeline entry carries a body, so the literals widen
+              // to a union without the key — narrow before reading it.
+              body: "body" in ev ? ev.body : null,
               occurredAt: ev.at,
               source: ev.source,
             })

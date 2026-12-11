@@ -9,3 +9,4 @@ gigos.db*
 pitches/
 tsconfig.tsbuildinfo
 scoutdash.db*
+.DS_Store

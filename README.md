@@ -27,6 +27,7 @@ Port 3313 is Gigos. Job Scout owns 3312 — both can run side by side.
 | `npm run db:generate` | Generate a Drizzle migration from schema changes |
 | `npm run db:migrate` | Apply migrations |
 | `npm run db:seed` | Seed sample data |
+| `npm run db:refresh` | Apply the latest real-data sweep (idempotent) |
 | `npm run db:studio` | Drizzle Studio |
 
 ## The pipeline
@@ -80,7 +81,7 @@ lib/          domain logic — constants, transitions, queries, analytics,
               reco/ (fit scoring), pitch/ (proposal generation), email/,
               scrape/, analysis/, posting-check
 drizzle/      migrations
-scripts/      migrate + seed
+scripts/      migrate, seed, refresh-real (dated real-data sweeps)
 docs/         build specs (see the note below)
 ```
 
@@ -99,6 +100,26 @@ docs/         build specs (see the note below)
   reuses (apply lifecycle, kit generator, hybrid worker, Gmail fetch). The Gigos
   spec itself is `GIGOS-001`, recorded in `HANDOFF.md`. Read a JOBDASH doc for the
   engine's mechanics, not for current Gigos vocabulary.
+
+## Keeping the data real
+
+`scripts/seed.ts` is demo data. The live pipeline is filled by dated,
+facts-only sweep scripts instead:
+
+- `fill-real.ts` — the original one-shot (Gmail sweep 2026-07-18). It **wipes**
+  gigs/activities/scout_gigs before writing, so it is a fresh-start tool only.
+- `refresh-real.ts` — the incremental successor (Gmail sweep 2026-09-25), run
+  with `npm run db:refresh`. Surgical and **idempotent**: it drops dead leads,
+  closes what aged out, re-dates what stalled, and adds what the sweep found,
+  while preserving real history (closed gigs and their graded proposals). A
+  second run prints `Already up to date`.
+
+Both follow one invariant: **facts only**. Unknown budgets and values stay
+null rather than being estimated, and a claim that could not be verified is
+written down as unverified. Freelancer.com serves a login wall to
+unauthenticated fetches, so `posting-check` returns `unknown` — never `expired`
+— for its URLs; a lead dropped for staleness is dropped on age and
+never-actioned, not on a probed 404.
 
 `HANDOFF.md` records build state and what is verified true; `EVOLUTION.md` records
 the deltas that came out of each bug or misstep.
