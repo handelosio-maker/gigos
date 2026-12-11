@@ -11,7 +11,9 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:refresh": "tsx scripts/refresh-real.ts",
     "db:studio": "drizzle-kit studio",
-    "test": "vitest run"
+    "test": "vitest run",
+    "demo": "bash scripts/demo.sh",
+    "demo:seed": "bash scripts/demo.sh --seed-only"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.111.0",

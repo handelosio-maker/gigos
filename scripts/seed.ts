@@ -24,7 +24,13 @@ const authToken =
 
 type Db = LibSQLDatabase<typeof schema>;
 
-const d = (iso: string) => new Date(iso);
+// SEED_SHIFT_TO_NOW=1 (npm run demo) slides every seeded date forward so the
+// latest seeded event (2026-07-20) lands ~1 day ago: the demo always looks current.
+const SHIFT_MS =
+  process.env.SEED_SHIFT_TO_NOW === "1"
+    ? Date.now() - 86_400_000 - Date.parse("2026-07-20T12:00:00Z")
+    : 0;
+const d = (iso: string) => new Date(Date.parse(iso) + SHIFT_MS);
 
 interface SeedGig {
   client: string;

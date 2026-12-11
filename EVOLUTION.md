@@ -114,3 +114,14 @@ first checkpoint each phase.
     half-themed, and easy to mistake for a bad edit. **Rule: after a theme/token change,
     check the served CSS (`curl` the stylesheet and grep one token) before judging the
     result; restart `next dev` if it is stale.**
+
+14. **Next 16 refuses a second `next dev` in the same folder.** The demo server on :3314
+    exited with "Another next dev server is already running" because it shared `.next`
+    with the real one on :3313. **Rule: any second dev instance of an app gets its own
+    `distDir` (here `NEXT_DIST_DIR=.next-demo`), and a background server's exit status is
+    read before its screenshots are trusted. The first demo screenshots were silently
+    of :3313.**
+
+15. **Demo artifacts must not share real storage.** Demo Studio runs wrote proposals into
+    the real `pitches/` folder. **Rule: demo mode isolates every write target (DB,
+    artifact dir, build dir) through env, and its reset script clears each of them.**

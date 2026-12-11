@@ -8,6 +8,8 @@ import {
   CircleCheckBig,
   ExternalLink,
   Hourglass,
+  Receipt,
+  Rocket,
   MailPlus,
   Moon,
   Play,
@@ -25,6 +27,9 @@ const KIND_META: Record<
 > = {
   kit_ready: { icon: TriangleAlert, color: "#C2410C", badge: "Send it" },
   overdue: { icon: AlarmClock, color: "#B8962A", badge: "Nudge" },
+  unpaid: { icon: Receipt, color: "#C2410C", badge: "Get paid" },
+  kickoff: { icon: Rocket, color: "#2E9E6A", badge: "Kick off" },
+  stalled: { icon: Hourglass, color: "#B8962A", badge: "Stalled" },
   closing: { icon: Hourglass, color: "#B8962A", badge: "Expiring" },
   next_send: { icon: Play, color: "#B8962A", badge: "Up next" },
 };
@@ -140,6 +145,36 @@ export function ActionQueue({ items }: { items: ActionItem[] }) {
                     <CircleCheckBig className="size-3.5" /> Mark sent
                   </QueueButton>
                 </>
+              )}
+              {item.kind === "unpaid" && (
+                <QueueButton
+                  primary
+                  disabled={pending}
+                  title="Payment received: move to Paid"
+                  onClick={() => run(() => moveApplication(a.id, "paid"), `${a.client} marked paid`)}
+                >
+                  <CircleCheckBig className="size-3.5" /> Mark paid
+                </QueueButton>
+              )}
+              {item.kind === "kickoff" && (
+                <QueueButton
+                  primary
+                  disabled={pending}
+                  title="Work has started: move to In progress"
+                  onClick={() => run(() => moveApplication(a.id, "in_progress"), `${a.client} started`)}
+                >
+                  <Rocket className="size-3.5" /> Start work
+                </QueueButton>
+              )}
+              {item.kind === "stalled" && (
+                <QueueButton
+                  primary
+                  disabled={pending}
+                  title="Record a client update"
+                  onClick={() => run(() => logFollowUp(a.id), `Update logged for ${a.client}`)}
+                >
+                  <MailPlus className="size-3.5" /> Log update
+                </QueueButton>
               )}
               {item.kind === "overdue" && (
                 <QueueButton

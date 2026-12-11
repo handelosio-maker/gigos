@@ -10,3 +10,7 @@ pitches/
 tsconfig.tsbuildinfo
 scoutdash.db*
 .DS_Store
+demo.db
+demo.db-*
+.next-demo/
+pitches-demo/

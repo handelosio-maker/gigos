@@ -22,3 +22,15 @@
 
 - **Sample:** every client (anonymised labels), every number on the screen (14 sent, 36%, €4.8k, pipeline value, grades), the connection checks, and the drafted proposal text.
 - **Real, in the Gigos app (Next.js, same repo):** fit scoring (`lib/reco`), proposal writing and grading with a refine loop (`lib/pitch`), status stamping (`lib/transitions`), the action queue (`lib/action-queue`), and Gmail-to-status suggestions (`lib/email`). Wiring this portal to those engines is the next build (`docs/GIGOS-BB-PLAN.md`, P2–P6).
+
+## Live app demo (the real Gigos, fictional data)
+
+**Start it:** in the gigos folder, run `npm run demo`, then open http://localhost:3314. Each start resets the demo to a fresh state: 12 fictional gigs, dated up to yesterday. Your real data (`gigos.db`, port 3313) is never touched.
+
+| # | Do | Say |
+|---|---|---|
+| 1 | **Command.** | "One screen tells you what to do now: send the ready proposals, chase the unpaid invoice, nudge the silent clients." |
+| 2 | Point at **Atlas Journal · Delivered, not paid**. | "Gigos watches the gig all the way to payment, not just to the bid." |
+| 3 | **Board.** | "Every live gig, from to bid to won. Done and closed are in the tray below." |
+| 4 | **Proposal Studio.** Pick a scouted gig and press **Build kit**. | "A graded one-page proposal in about a second, saved to the gig card." (In demo mode it's a template; the live version writes it with Claude in 4–9 minutes.) |
+| 5 | **Insights.** | "Reply rate, win rate, earnings and where you win. This is what actually wins work." |

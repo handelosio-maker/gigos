@@ -15,7 +15,14 @@ import type { Gig } from "./db/schema";
  * a real task deadline — a future deadline must NOT hide a kit-ready alert.)
  */
 
-export type ActionKind = "kit_ready" | "overdue" | "closing" | "next_send";
+export type ActionKind =
+  | "kit_ready"
+  | "overdue"
+  | "unpaid"
+  | "kickoff"
+  | "stalled"
+  | "closing"
+  | "next_send";
 
 export interface ActionItem {
   kind: ActionKind;
@@ -27,6 +34,13 @@ export interface ActionItem {
   /** lower = more urgent (stable sort key) */
   rank: number;
 }
+
+/** Delivered and still unpaid after this many days: chase the invoice. */
+export const UNPAID_DAYS = 7;
+/** Won but not started after this many days (or past next_action_due): kick off. */
+export const KICKOFF_DAYS = 3;
+/** In progress with no activity for this many days: stalled. */
+export const STALLED_DAYS = 10;
 
 /** A posting waiting in to_apply this long is at risk of closing (heuristic). */
 const CLOSING_AGE_DAYS = 10;
@@ -74,6 +88,53 @@ export function buildActionQueue(apps: Gig[], now = new Date()): ActionItem[] {
       title: "Follow-up overdue",
       detail: `Client silent ${silent}d in ${app.status === "in_discussion" ? "discussion" : "proposal"}${app.nextAction ? ` · ${app.nextAction}` : ""}`,
       rank: 200 - silent,
+    });
+    claimed.add(app.id);
+  }
+
+  // 2b Delivered, not paid: the getting-paid half of the pipeline (EVOLUTION #10).
+  for (const app of apps) {
+    if (claimed.has(app.id) || app.status !== "delivered" || snoozed(app, now)) continue;
+    const days = differenceInCalendarDays(now, app.deliveredAt ?? app.lastActivityAt ?? app.createdAt);
+    if (days < UNPAID_DAYS) continue;
+    items.push({
+      kind: "unpaid",
+      app,
+      title: "Delivered, not paid",
+      detail: `Delivered ${days}d ago${app.valueAmount ? ` · $${app.valueAmount.toLocaleString("en-US")} outstanding` : ""}${app.nextAction ? ` · ${app.nextAction}` : ""}`,
+      rank: 150 - days,
+    });
+    claimed.add(app.id);
+  }
+
+  // 2c Won, not started: contract / kickoff overdue.
+  for (const app of apps) {
+    if (claimed.has(app.id) || app.status !== "won" || snoozed(app, now)) continue;
+    const days = differenceInCalendarDays(now, app.wonAt ?? app.lastActivityAt ?? app.createdAt);
+    const pastDue = !!app.nextActionDue && app.nextActionDue < now;
+    if (!pastDue && days < KICKOFF_DAYS) continue;
+    items.push({
+      kind: "kickoff",
+      app,
+      title: "Won, kick off",
+      detail: `Won ${days}d ago, not started${app.nextAction ? ` · ${app.nextAction}` : ""}`,
+      rank: 250 - days,
+    });
+    claimed.add(app.id);
+  }
+
+  // 2d In progress but quiet: stalled delivery.
+  for (const app of apps) {
+    if (claimed.has(app.id) || app.status !== "in_progress" || snoozed(app, now)) continue;
+    const silent = silentDays(app, now);
+    const pastDue = !!app.nextActionDue && app.nextActionDue < now;
+    if (!pastDue && silent < STALLED_DAYS) continue;
+    items.push({
+      kind: "stalled",
+      app,
+      title: "Delivery stalled",
+      detail: `No update for ${silent}d${app.nextAction ? ` · ${app.nextAction}` : ""}`,
+      rank: 260 - silent,
     });
     claimed.add(app.id);
   }

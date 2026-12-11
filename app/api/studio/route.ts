@@ -54,7 +54,8 @@ export async function POST(req: Request) {
         gigId = gig.promotedGigId; // already on the board — reuse the card
       } else {
         // fail BEFORE creating a card if the posting URL yields no brief text
-        await resolveBrief({ briefUrl: null, proposalUrl: gig.url, notes: null });
+        if (process.env.PITCH_DEMO !== "1")
+          await resolveBrief({ briefUrl: null, proposalUrl: gig.url, notes: null });
         const created = await createApplication({
           client: gig.client ?? "Unknown",
           gigTitle: gig.title ?? "Untitled gig",
@@ -111,6 +112,22 @@ export async function POST(req: Request) {
         { ok: false, error: "Pick a scouted gig or paste a brief." },
         { status: 422 },
       );
+    }
+
+    // Demo mode (npm run demo): instant templated proposal — Studio never stalls on stage.
+    if (process.env.PITCH_DEMO === "1") {
+      const { generateDemoProposal } = await import("@/lib/pitch/demo");
+      const demo = await generateDemoProposal(gigId);
+      return NextResponse.json({
+        ok: true,
+        gigId,
+        rounds: [{ overall: demo.grade.overall, verdict: demo.grade.verdict }],
+        keptRound: 1,
+        reachedTarget: demo.grade.overall >= (body.target ?? 80),
+        grade: demo.grade,
+        pitchVariant: demo.pitchVariant,
+        files: demo.files,
+      });
     }
 
     const result = await generateProposalToTarget(gigId, {

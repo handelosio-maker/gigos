@@ -35,7 +35,8 @@ const DEFAULT_BASE_PROFILE =
   "/Users/pranavpatil/Downloads/pranav-essentials/C--Users-Pranav/linkedin-improvement/Pranav-Resume-2026-07-12.html";
 
 export function pitchDir(gigId: string): string {
-  return path.join(process.cwd(), "pitches", gigId);
+  // PITCH_DIR=pitches-demo in demo mode keeps demo artifacts out of the real pitches/.
+  return path.join(process.cwd(), process.env.PITCH_DIR || "pitches", gigId);
 }
 
 const PROPOSAL_SYSTEM = `You write a one-page client proposal for a freelance gig as a complete HTML document. Hard rules:
