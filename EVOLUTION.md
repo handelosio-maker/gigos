@@ -149,3 +149,26 @@ first checkpoint each phase.
     in code, so the "works for any freelancer" claim was not true. Moved to
     `gigos.profile.json`. **Rule: anything a second user would change lives in a
     profile file, never in a script constant.**
+
+## 2026-12-22 — Setup & Market, Phase A (engine + terminal door)
+
+20. **A rename that shadows an import passes `tsc`.** Replacing the local `bidder`
+    object with the imported `bidder()` function left two `bidder.name` reads; TypeScript
+    accepted them because every function has a `.name`, so proposals would have been
+    signed "bidder". Caught by grepping the old identifier after the edit. **Rule: after
+    renaming or removing a local that an import now shadows, grep the old identifier
+    before trusting the typecheck.**
+
+21. **Piped answers were lost while the CLI awaited the network.** `readline/promises`
+    only captures a line while a `question()` is pending; answers piped in all at once
+    arrived during `await fetchMarket()` and were dropped, so the walk-through hung at
+    "Pick 3". Replaced with a line-buffering prompter that also fails cleanly on EOF.
+    **Rule: an interactive CLI that must also run from a script buffers its input; test
+    it once with `printf … |` before calling the interactive path done.**
+
+22. **The plan asserted a numeric identity that did not hold.** "Reproduces today's
+    numbers exactly" was wrong once the confirmed default budget weight (25) replaced the
+    old 20; the reco goldens moved by one or two points. The spec's decision won and the
+    goldens were re-derived with their arithmetic in comments. **Rule: a plan that claims
+    old and new formulas agree names the inputs that make them agree, or the gate
+    re-derives the goldens from the spec instead of patching the code to match them.**
