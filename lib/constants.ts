@@ -9,6 +9,8 @@
  * delivered/paid are terminal success ("done").
  */
 
+import { DEFAULT_CUTOFFS, type FitCutoffs } from "./fit";
+
 export type Status =
   | "sourced"
   | "to_bid"
@@ -169,11 +171,14 @@ export const LOSS_REASON_META: Record<LossReason, { label: string }> = {
   withdrawn: { label: "Withdrawn" },
 };
 
-/** Derive band from score when null — >=75 strong / >=50 stretch / <50 skip. */
-export function deriveFitBand(score: number | null | undefined): FitBand | null {
+/** Derive band from score — >= strong cut-off / >= stretch cut-off / else skip (defaults 75 / 50). */
+export function deriveFitBand(
+  score: number | null | undefined,
+  cutoffs: FitCutoffs = DEFAULT_CUTOFFS,
+): FitBand | null {
   if (score == null) return null;
-  if (score >= 75) return "strong";
-  if (score >= 50) return "stretch";
+  if (score >= cutoffs.strong) return "strong";
+  if (score >= cutoffs.stretch) return "stretch";
   return "skip";
 }
 
@@ -186,9 +191,10 @@ export const FIT_BAND_META: Record<FitBand, { label: string; color: string }> = 
 export function fitBandFor(
   band: string | null | undefined,
   score: number | null | undefined,
+  cutoffs: FitCutoffs = DEFAULT_CUTOFFS,
 ): FitBand | null {
   if (band === "strong" || band === "stretch" || band === "skip") return band;
-  return deriveFitBand(score);
+  return deriveFitBand(score, cutoffs);
 }
 
 /**

@@ -1,4 +1,5 @@
 import { gigBucket } from "@/lib/constants";
+import { ENGAGEMENT_RE } from "@/lib/fit";
 import { titleTokens, type AffinityProfile } from "./profile";
 
 /**
@@ -67,9 +68,6 @@ const PLATFORM_POINTS: Record<string, number> = {
   "twitter-hire": 4,
   fiverr: 3,
 };
-
-/** Ongoing/retainer engagements beat one-shot churn when the title says so. */
-const ENGAGEMENT_RE = /retainer|ongoing|long[- ]term|monthly|part[- ]time|embedded/i;
 
 export function scoreScoutJob(
   job: ScoutJobLike,
