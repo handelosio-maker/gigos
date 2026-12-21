@@ -172,3 +172,18 @@ first checkpoint each phase.
     goldens were re-derived with their arithmetic in comments. **Rule: a plan that claims
     old and new formulas agree names the inputs that make them agree, or the gate
     re-derives the goldens from the spec instead of patching the code to match them.**
+
+## 2026-12-22 — Setup & Market, Phase B (bands inside the app)
+
+23. **The smoke marker was on a component Discover never renders.** The plan put
+    `data-fit-band` on `FitChip`; Discover's rows draw their band with their own helper,
+    so the first `curl | grep` found 0. The marker moved onto the row and the detail
+    pane (the elements a person actually sees). **Rule: before writing a smoke assertion
+    against a page, grep that page's components for the element the assertion targets.**
+
+24. **Swapping the profile file is not the user's path.** Pointing the demo at a copy
+    with cut-offs 90/80 moved every Discover band (derived live) but none on the Board,
+    whose bands are stored and re-derived only by the save path (`applyProfileToDb`).
+    The gate then ran `npm run setup -- --cutoffs 90,80 --yes` against demo.db: 12 gigs
+    re-banded, 8 strong → 0. **Rule: a gate exercises the path a user takes (save), not
+    an env swap that skips its side effects; and a stored value needs its own check.**

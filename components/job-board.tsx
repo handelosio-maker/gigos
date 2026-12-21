@@ -68,7 +68,7 @@ function lang(flag: string | null | undefined) {
 
 function bandFor(score: number | null | undefined, cutoffs: FitCutoffs) {
   const band = deriveFitBand(score, cutoffs);
-  return band ? FIT_BAND_META[band] : { label: "Unscored", color: "#666b7d" };
+  return band ? { ...FIT_BAND_META[band], key: band } : { label: "Unscored", color: "#666b7d", key: "none" };
 }
 
 /* ---- Score ring — conic gauge, colored by fit band --------------------- */
@@ -117,6 +117,7 @@ function JobRow({
       type="button"
       onClick={onSelect}
       aria-current={active ? "true" : undefined}
+      data-fit-band={band.key}
       className={cn(
         "group relative flex w-full items-start gap-3 border-b border-hairline/60 px-4 py-3.5 text-left transition-colors last:border-0",
         active ? "bg-elevated" : "hover:bg-black/[0.025]",
@@ -265,7 +266,10 @@ function JobDetail({
   const l = lang(job.budgetFlag);
 
   return (
-    <div className="flex max-h-[calc(100dvh-104px)] flex-col overflow-hidden rounded-2xl border border-hairline bg-card">
+    <div
+      className="flex max-h-[calc(100dvh-104px)] flex-col overflow-hidden rounded-2xl border border-hairline bg-card"
+      data-fit-band={band.key}
+    >
       {/* header */}
       <div className="flex items-start gap-4 border-b border-hairline px-5 py-5 md:px-6">
         <ScoreRing score={job.score} />
