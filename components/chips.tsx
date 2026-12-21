@@ -1,4 +1,7 @@
+"use client";
+
 import { cn } from "@/lib/utils";
+import { useFitCutoffs } from "@/lib/fit-context";
 import {
   FIT_BAND_META,
   BUDGET_FIT_META,
@@ -57,7 +60,8 @@ export function FitChip({
   className?: string;
   showLabel?: boolean;
 }) {
-  const resolved = fitBandFor(band, score);
+  const cutoffs = useFitCutoffs();
+  const resolved = fitBandFor(band, score, cutoffs);
   if (score == null && !resolved) {
     return (
       <span
@@ -65,6 +69,7 @@ export function FitChip({
           "inline-flex items-center rounded-md border border-hairline px-1.5 py-0.5 text-[11px] font-semibold text-ink-3",
           className,
         )}
+        data-fit-band="none"
       >
         —
       </span>
@@ -79,6 +84,7 @@ export function FitChip({
       )}
       style={{ color: meta.color, background: tint(meta.color, 14) }}
       title={meta.label}
+      data-fit-band={resolved ?? "none"}
     >
       {score ?? "—"}
       {showLabel && <span className="font-medium opacity-80">· {meta.label}</span>}

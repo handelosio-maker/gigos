@@ -30,6 +30,8 @@ import {
 import { applyToScoutJob } from "@/lib/actions";
 import { dismissScoutJob, importScoutJobs, restoreScoutJob } from "@/lib/import";
 import { fetchJson } from "@/lib/fetch-json";
+import type { FitCutoffs } from "@/lib/fit";
+import { useFitCutoffs } from "@/lib/fit-context";
 import { fmtRelative } from "@/lib/format";
 import { StatusBadge } from "@/components/chips";
 import type { ScoutJobWithOutcome } from "@/lib/queries";
@@ -44,11 +46,15 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "dismissed", label: "Passed" },
 ];
 
-const FIT_FILTERS: { key: string; label: string; min: number }[] = [
-  { key: "all", label: "All fits", min: 0 },
-  { key: "strong", label: "Strong", min: 75 },
-  { key: "stretch", label: "Stretch+", min: 50 },
-];
+type FitFilter = { key: string; label: string; min: number };
+/** The fit filter chips follow the profile's cut-offs. */
+function fitFilters(cutoffs: FitCutoffs): FitFilter[] {
+  return [
+    { key: "all", label: "All fits", min: 0 },
+    { key: "strong", label: "Strong", min: cutoffs.strong },
+    { key: "stretch", label: "Stretch+", min: cutoffs.stretch },
+  ];
+}
 
 function isTypingTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -60,14 +66,14 @@ function lang(flag: string | null | undefined) {
   return BUDGET_FIT_META[(flag ?? "unknown") as BudgetFit] ?? BUDGET_FIT_META.unknown;
 }
 
-function bandFor(score: number | null | undefined) {
-  const band = deriveFitBand(score);
+function bandFor(score: number | null | undefined, cutoffs: FitCutoffs) {
+  const band = deriveFitBand(score, cutoffs);
   return band ? FIT_BAND_META[band] : { label: "Unscored", color: "#666b7d" };
 }
 
 /* ---- Score ring — conic gauge, colored by fit band --------------------- */
 function ScoreRing({ score, size = 64 }: { score: number | null | undefined; size?: number }) {
-  const meta = bandFor(score);
+  const meta = bandFor(score, useFitCutoffs());
   const pct = Math.max(0, Math.min(100, score ?? 0));
   const inner = size - 12;
   return (
@@ -103,7 +109,7 @@ function JobRow({
   onSelect: () => void;
   innerRef: (el: HTMLButtonElement | null) => void;
 }) {
-  const band = bandFor(job.score);
+  const band = bandFor(job.score, useFitCutoffs());
   const l = lang(job.budgetFlag);
   return (
     <button
@@ -255,7 +261,7 @@ function JobDetail({
   onDismiss: (job: ScoutGig) => void;
   onRestore: (job: ScoutGig) => void;
 }) {
-  const band = bandFor(job.score);
+  const band = bandFor(job.score, useFitCutoffs());
   const l = lang(job.budgetFlag);
 
   return (
@@ -469,6 +475,8 @@ export function JobBoard({
   const [fit, setFit] = useState("all");
   const [englishOnly, setEnglishOnly] = useState(false);
   const rowRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const cutoffs = useFitCutoffs();
+  const FIT_FILTERS = useMemo(() => fitFilters(cutoffs), [cutoffs]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -482,7 +490,7 @@ export function JobBoard({
       }
       return true;
     });
-  }, [jobs, query, fit, englishOnly]);
+  }, [jobs, query, fit, englishOnly, FIT_FILTERS]);
 
   // Keep a valid selection as the filtered set changes.
   const selected =

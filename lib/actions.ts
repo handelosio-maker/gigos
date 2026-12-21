@@ -6,6 +6,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { db } from "./db";
 import { activities, gigs, scoutGigs, type Gig } from "./db/schema";
 import { deriveFitBand, statusMeta, type Status } from "./constants";
+import { readProfile } from "./profile";
 import { transitionPatch } from "./transitions";
 import type { GigInput } from "./types";
 
@@ -52,6 +53,7 @@ export async function createApplication(input: GigInput): Promise<{ id: string }
   const now = new Date();
   const status = input.status || "to_bid";
   const patch = transitionPatch(status, null);
+  const { cutoffs } = readProfile().fit;
 
   await db
     .insert(gigs)
@@ -61,7 +63,7 @@ export async function createApplication(input: GigInput): Promise<{ id: string }
       gigTitle,
       platform: input.platform || "scraper",
       fitScore: input.fitScore ?? null,
-      fitBand: deriveFitBand(input.fitScore),
+      fitBand: deriveFitBand(input.fitScore, cutoffs),
       budgetFit: input.budgetFit || "unknown",
       location: input.location || null,
       engagement: input.engagement || null,
@@ -169,6 +171,7 @@ export async function updateApplication(
   const status = input.status || existing.status;
   const statusChanged = status !== existing.status;
   const patch = statusChanged ? transitionPatch(status, existing) : {};
+  const { cutoffs } = readProfile().fit;
 
   await db
     .update(gigs)
@@ -177,7 +180,7 @@ export async function updateApplication(
       gigTitle,
       platform: input.platform || existing.platform,
       fitScore: input.fitScore ?? null,
-      fitBand: deriveFitBand(input.fitScore),
+      fitBand: deriveFitBand(input.fitScore, cutoffs),
       budgetFit: input.budgetFit || "unknown",
       location: input.location || null,
       engagement: input.engagement || null,
@@ -266,12 +269,13 @@ export async function patchApplication(
   if (!existing) throw new Error("Gig not found.");
 
   const set: Record<string, unknown> = { updatedAt: new Date() };
+  const { cutoffs } = readProfile().fit;
   for (const [key, raw] of Object.entries(patch)) {
     if (!(PATCHABLE as readonly string[]).includes(key)) continue;
     let value: unknown = raw === "" ? null : raw;
     if (key === "fitScore") {
       value = value == null ? null : Math.max(0, Math.min(100, Number(value)));
-      set.fitBand = deriveFitBand(value as number | null);
+      set.fitBand = deriveFitBand(value as number | null, cutoffs);
     }
     if (key === "nextActionDue") value = value == null ? null : new Date(String(value));
     if (key === "isProposalReady") value = !!value;

@@ -58,6 +58,8 @@ import {
   type Status,
 } from "@/lib/constants";
 import { deleteApplication, moveApplication } from "@/lib/actions";
+import { type FitCutoffs } from "@/lib/fit";
+import { useFitCutoffs } from "@/lib/fit-context";
 import { openEditApplication, openNewApplication } from "@/lib/ui-events";
 import { daysAgo } from "@/lib/format";
 import type { BoardApplication } from "@/lib/queries";
@@ -65,7 +67,7 @@ import type { BoardApplication } from "@/lib/queries";
 type Filters = { q: string; source: string; band: string; german: string; mode: string };
 const EMPTY_FILTERS: Filters = { q: "", source: "", band: "", german: "", mode: "" };
 
-function matches(a: BoardApplication, f: Filters): boolean {
+function matches(a: BoardApplication, f: Filters, cutoffs: FitCutoffs): boolean {
   if (f.q) {
     const q = f.q.toLowerCase();
     if (!a.client.toLowerCase().includes(q) && !a.gigTitle.toLowerCase().includes(q))
@@ -74,7 +76,7 @@ function matches(a: BoardApplication, f: Filters): boolean {
   if (f.source && a.platform !== f.source) return false;
   if (f.german && a.budgetFit !== f.german) return false;
   if (f.mode && a.engagement !== f.mode) return false;
-  if (f.band && fitBandFor(a.fitBand, a.fitScore) !== f.band) return false;
+  if (f.band && fitBandFor(a.fitBand, a.fitScore, cutoffs) !== f.band) return false;
   return true;
 }
 
@@ -92,7 +94,8 @@ export function Board({ initial }: { initial: BoardApplication[] }) {
     useSensor(KeyboardSensor),
   );
 
-  const filtered = useMemo(() => apps.filter((a) => matches(a, filters)), [apps, filters]);
+  const cutoffs = useFitCutoffs();
+  const filtered = useMemo(() => apps.filter((a) => matches(a, filters, cutoffs)), [apps, filters, cutoffs]);
   const closed = filtered.filter((a) => CLOSED_STATUSES.includes(a.status as Status));
   const done = filtered.filter((a) => DONE_STATUSES.includes(a.status as Status));
   const activeApp = apps.find((a) => a.id === activeId) ?? null;
