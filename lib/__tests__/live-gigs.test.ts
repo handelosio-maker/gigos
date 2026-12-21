@@ -1,0 +1,34 @@
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { migrate } from "drizzle-orm/libsql/migrator";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { laneDef } from "../lanes";
+import { DEFAULT_PROFILE, laneFromPick, upsertLane } from "../profile";
+import { fetchLiveGigs } from "../live-gigs";
+
+const project = (id: number, title: string, max: number, bids = 3) => ({ id, title, description: `${title} brief`, seo_url: `p/${id}`, type: "fixed", budget: { minimum: 100, maximum: max }, currency: { code: "USD" }, jobs: [{ name: "Shopify" }], time_submitted: 1, bid_stats: { bid_count: bids } });
+const api = (byQuery: Record<string, unknown[]>) => (async (u: string) => { const q = decodeURIComponent(new URL(u).searchParams.get("query")!); return new Response(JSON.stringify({ result: { projects: byQuery[q] ?? [] } })); }) as unknown as typeof fetch;
+
+async function memDb() { const client = createClient({ url: ":memory:" }); await migrate(drizzle(client), { migrationsFolder: path.join(process.cwd(), "drizzle") }); return client; }
+
+describe("fetchLiveGigs", () => {
+  it("keeps up to perLane per lane and reports per lane", async () => {
+    const client = await memDb();
+    const p = upsertLane(upsertLane(DEFAULT_PROFILE, laneFromPick(laneDef("shopify")!, ["Shopify Plus", "Liquid", "Klaviyo"])), laneFromPick(laneDef("copywriting")!, ["Article Writing", "Blog", "SEO Writing"]));
+    const shop = Array.from({ length: 15 }, (_, i) => project(i + 1, `Shopify Plus store ${i}`, 3000));
+    const copy = [project(100, "Article writing for a blog", 2000), project(101, "Data entry", 50, 80)];
+    const r = await fetchLiveGigs({ client, profile: p, perLane: 10, fetchImpl: api({ "shopify plus": shop, "article writing": copy, blog: copy }) });
+    expect(r.lanes.map((l) => [l.laneId, l.fetched, l.kept, l.added])).toEqual([["shopify", 15, 10, 10], ["copywriting", 2, 1, 1]]);
+    const n = await client.execute("select count(*) as n from scout_gigs");
+    expect(n.rows[0].n).toBe(11);
+  });
+  it("reports skipped when the API is down and writes nothing", async () => {
+    const client = await memDb();
+    const p = upsertLane(DEFAULT_PROFILE, laneFromPick(laneDef("shopify")!, ["A", "B", "C"]));
+    const down = (async () => { throw new TypeError("fetch failed"); }) as unknown as typeof fetch;
+    const r = await fetchLiveGigs({ client, profile: p, fetchImpl: down });
+    expect(r.lanes).toEqual([]);
+    expect(r.skipped).toContain("fetch failed");
+  });
+});
