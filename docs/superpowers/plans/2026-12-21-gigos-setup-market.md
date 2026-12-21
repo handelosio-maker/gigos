@@ -20,7 +20,7 @@
 - Keyword match is start-of-word: a match at index `i` requires `i === 0` or a non-word char at `i-1`; nothing is required after the keyword.
 - `gigos.profile.json` stays gitignored; `GIGOS_PROFILE` overrides its path; `GIGOS_MARKET_FIXTURE` (path to a JSON array of `MarketProfile`) replaces the network in `fetchMarket`; `GIGOS_DEMO=1` makes `/setup` and `POST /api/setup/profile` read-only.
 - Demo mode never reads or writes the real profile: `scripts/demo.sh` exports `GIGOS_PROFILE=$(pwd)/scripts/demo.profile.json` and `GIGOS_DEMO=1`.
-- No person's name, résumé path, keyword or rate in code. The grep `grep -rn "pranavpatil\|Pranav Patil\|shopify\|webflow" lib app components scripts --include=*.ts --include=*.tsx` must return only `lib/lanes.ts` (lane data) when Phase B ends.
+- No person's name, résumé path, keyword or rate in code. When Phase B ends, `grep -rn "pranavpatil\|Pranav Patil\|webflow" lib app components scripts --include=*.ts --include=*.tsx` returns nothing, and `grep -rln "shopify" lib app components --include=*.ts --include=*.tsx` returns only `lib/lanes.ts` and files under `__tests__` (seed/demo data in `scripts/` and `lib/pitch/demo.ts` are fictional demo copy and may keep the word).
 - Every phase gate: `npx tsc --noEmit` exit 0, `npx vitest run` green, plus the phase's real run below. Re-run `tsc` after the last file of the phase lands.
 - Commit after every task; message in the imperative, ending with `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
 
@@ -414,7 +414,7 @@ describe("lane buckets", () => {
   it("one bucket per lane plus Other, in lane order", () => {
     expect(gigBucketsFor(p).map((b) => b.key)).toEqual(["shopify", "copywriting", "other"]);
     expect(bucketOf("WordPress site speed fix", gigBucketsFor(p))).toEqual({ key: "shopify", label: "Shopify / e-commerce" });
-    expect(bucketOf("Translate our brochure", gigBucketsFor(p)).key).toBe("copywriting");
+    expect(bucketOf("Translation of our brochure", gigBucketsFor(p)).key).toBe("copywriting");
     expect(bucketOf("Logo for a bakery", gigBucketsFor(p))).toEqual({ key: "other", label: "Other" });
   });
   it("buckets escape trend names", () => {
@@ -572,7 +572,7 @@ describe("applyProfileToDb", () => {
   - Options (`node:util` `parseArgs`, `strict: true`): `--lane <id|other:text>`, `--trends <a,b,c>`, `--weights <k=v,…>`, `--cutoffs <strong,stretch>`, `--floor <hourly,fixed>`, `--off-lane <a,b>`, `--answers <file.json>` (same keys: `lane, trends, weights, cutoffs, floor, offLane`), `--yes`, `--add`, `--market <lane>`, `--json`, `--refresh-market`, `--profile <file>` (overrides `GIGOS_PROFILE`).
   - `--market <lane>`: fetch, print table + trends (or JSON `{ lane, snapshot }` with `--json`), write nothing, exit 0; exit 2 on `MarketUnavailableError`.
   - `--refresh-market`: re-fetch every lane's snapshot, write, exit 0.
-  - Otherwise the four steps. With `--yes`: no prompts; `--lane` required (exit 1 `A lane is required: --lane <id>`), `--trends` required when the market is unavailable (exit 2 `Couldn't reach Freelancer.com; pass --trends a,b,c`); missing fit/rates keep the current profile's values (or defaults on first run) and are printed as `kept`. Exactly 3 distinct trends (exit 1 `Pick exactly 3 trends`). Validation errors print the `validateFit`/`validateProfile` message and exit 1.
+  - Otherwise the four steps. With `--yes`: no prompts; `--lane` required (exit 1 `A lane is required: --lane <id>`), `--trends` required when the market is unavailable (exit 2 `Couldn't reach Freelancer.com; pass --trends a,b,c`); missing fit/rates keep the current profile's values (or defaults on first run) and are printed as `kept`. Exactly 3 distinct trends (exit 1 `Pick exactly 3 trends`); each may be a name from the market list or typed by the user (a typed one is kept as typed). Validation errors print the `validateFit`/`validateProfile` message and exit 1.
   - Without `--add`, `lanes = [lane]`; with `--add`, `upsertLane`. Interactive: after saving, `Add another lane? (y/N)`; `y` loops with add.
   - After writing: `applyProfileToDb(client, prev, next)` against `TURSO_DATABASE_URL ?? DATABASE_URL ?? file:<cwd>/gigos.db` (same resolution as `scripts/migrate.ts`; if the file does not exist, skip with `(no database yet)`), then print `Saved <file> · lane "<label>" with <t1>, <t2>, <t3>.` and `Next: npx tsx scripts/fetch-live-gigs.ts --real · or open Discover.`
   - Interactive prompts use `node:readline/promises`; the copy and order are the design's terminal sketch; numbers for lanes and trends, comma-separated for picks, Enter keeps a default shown in brackets.
@@ -686,7 +686,7 @@ Gate at the end of Task 12.
 - `FitChip`: `const cutoffs = useFitCutoffs(); const resolved = fitBandFor(band, score, cutoffs);`. `job-board.tsx`: `FIT_FILTERS` built inside the component from `useFitCutoffs()` (`strong.min = cutoffs.strong`, `stretch.min = cutoffs.stretch`); `bandFor(score, cutoffs)`. `board.tsx`: `matches(a, f, cutoffs)`.
 - `lib/actions.ts`: `const { cutoffs } = readProfile().fit;` at the top of `createApplication`, `updateApplication` and the field patch; pass to `deriveFitBand`.
 
-- [ ] **Step 1: Implement** the provider, the layout wrap and the four call sites.
+- [ ] **Step 1: Implement** the provider, the layout wrap and the four call sites. `FitChip` also renders `data-fit-band={resolved ?? "none"}` on its root span (the Phase B smoke greps it).
 - [ ] **Step 2: Verify** — `npx tsc --noEmit` → 0; `grep -rn "deriveFitBand(\|fitBandFor(" components app lib --include=*.tsx --include=*.ts | grep -v "cutoffs\|constants.ts\|fit.test"` → no output (every call passes cut-offs).
 - [ ] **Step 3: Commit** — `git commit -am "Band cut-offs come from the profile everywhere a band is shown or stored"` (after `git add lib/fit-context.tsx`)
 
@@ -695,7 +695,7 @@ Gate at the end of Task 12.
 - [ ] `npx tsc --noEmit` → 0 · `npx vitest run` → green.
 - [ ] Smoke on the demo server: `npm run demo` (background, :3314), then `curl -s localhost:3314/triage | grep -c 'data-fit-band'`. For this to be checkable, `FitChip` renders `data-fit-band="<band>"` on its span (add it in Task 11). Expected: ≥ 1.
 - [ ] Cut-off change is visible: in a copy of the demo profile set `cutoffs: { strong: 90, stretch: 80 }`, restart the demo with `GIGOS_PROFILE` pointing at the copy, `curl -s localhost:3314/triage | grep -o 'data-fit-band="[a-z]*"' | sort | uniq -c` shows fewer `strong` than before. Restore.
-- [ ] Grep from Global Constraints returns only `lib/lanes.ts`.
+- [ ] The two greps from Global Constraints come back as stated there.
 - [ ] EVOLUTION entries; commit `docs: Phase B gate`.
 
 ## Phase C — The app door
