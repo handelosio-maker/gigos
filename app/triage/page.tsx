@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { scoutGigs } from "@/lib/db/schema";
 import { getAllApplications, getScoutJobs } from "@/lib/queries";
 import { analyzeRejections, highRejectRoleBuckets } from "@/lib/analysis/rejections";
+import { gigBucketsFor } from "@/lib/buckets";
+import { readProfile } from "@/lib/profile";
 import { buildAffinityProfile } from "@/lib/reco/profile";
 import { scoreScoutJob, type Recommendation } from "@/lib/reco/score";
 import { JobBoard } from "@/components/job-board";
@@ -38,10 +40,13 @@ export default async function DiscoverPage({
   let reco: Record<string, Recommendation> | undefined;
   if (tab === "new" && jobs.length > 0) {
     const apps = await getAllApplications();
-    const profile = buildAffinityProfile(apps);
-    if (profile.sampleSize >= MIN_PROFILE_SAMPLE) {
-      const excluded = highRejectRoleBuckets(analyzeRejections(apps));
-      reco = Object.fromEntries(jobs.map((j) => [j.id, scoreScoutJob(j, profile, excluded)]));
+    const profile = readProfile();
+    const buckets = gigBucketsFor(profile);
+    const affinity = buildAffinityProfile(apps, buckets);
+    if (affinity.sampleSize >= MIN_PROFILE_SAMPLE) {
+      const excluded = highRejectRoleBuckets(analyzeRejections(apps, buckets));
+      const scoring = { weights: profile.fit.weights, buckets };
+      reco = Object.fromEntries(jobs.map((j) => [j.id, scoreScoutJob(j, affinity, excluded, scoring)]));
       jobs.sort((a, b) => {
         const ra = reco![a.id];
         const rb = reco![b.id];

@@ -1,4 +1,5 @@
-import { ACTIVE_STATUSES, gigBucket, type Status } from "@/lib/constants";
+import { bucketOf, type GigBucket } from "@/lib/buckets";
+import { ACTIVE_STATUSES, type Status } from "@/lib/constants";
 import type { Gig } from "@/lib/db/schema";
 
 /**
@@ -36,7 +37,8 @@ export function titleTokens(title: string | null | undefined): string[] {
     .filter((t) => t.length >= 3 && !STOPWORDS.has(t));
 }
 
-export function buildAffinityProfile(apps: Gig[]): AffinityProfile {
+/** `laneBuckets` are the user's lane buckets (`gigBucketsFor(readProfile())`). */
+export function buildAffinityProfile(apps: Gig[], laneBuckets: GigBucket[]): AffinityProfile {
   const active = apps.filter((a) => ACTIVE_STATUSES.includes(a.status as Status));
 
   const bucketCounts = new Map<string, { label: string; n: number }>();
@@ -46,7 +48,7 @@ export function buildAffinityProfile(apps: Gig[]): AffinityProfile {
   const fits: number[] = [];
 
   for (const app of active) {
-    const bucket = gigBucket(app.gigTitle);
+    const bucket = bucketOf(app.gigTitle, laneBuckets);
     const b = bucketCounts.get(bucket.key) ?? { label: bucket.label, n: 0 };
     b.n += 1;
     bucketCounts.set(bucket.key, b);

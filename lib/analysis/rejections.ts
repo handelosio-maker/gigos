@@ -1,9 +1,9 @@
+import { bucketOf, type GigBucket } from "@/lib/buckets";
 import {
   FIT_BAND_META,
   BUDGET_FIT_META,
   LOSS_REASON_META,
   LOSS_REASONS,
-  gigBucket,
   platformLabel,
   type FitBand,
   type BudgetFit,
@@ -56,8 +56,8 @@ type DimensionSpec = {
   of: (a: Gig) => { key: string; label: string };
 };
 
-const DIMENSIONS: DimensionSpec[] = [
-  { key: "role", label: "Gig type", of: (a) => gigBucket(a.gigTitle) },
+const dimensionSpecs = (buckets: GigBucket[]): DimensionSpec[] => [
+  { key: "role", label: "Gig type", of: (a) => bucketOf(a.gigTitle, buckets) },
   {
     key: "source",
     label: "Platform",
@@ -86,12 +86,13 @@ const DIMENSIONS: DimensionSpec[] = [
 /** Segments with fewer submitted apps than this stay in the table but out of the summary. */
 export const MIN_SUMMARY_POPULATION = 2;
 
-export function analyzeRejections(apps: Gig[]): RejectionAnalysis {
+/** `buckets` are the user's lane buckets (`gigBucketsFor(readProfile())`). */
+export function analyzeRejections(apps: Gig[], buckets: GigBucket[]): RejectionAnalysis {
   // Population = apps that actually went out (or were closed as rejected
   // before a submit stamp existed — historical email-sync rejections).
   const population = apps.filter((a) => a.proposalSentAt || isLost(a));
 
-  const dimensions: RejectionDimension[] = DIMENSIONS.map((dim) => {
+  const dimensions: RejectionDimension[] = dimensionSpecs(buckets).map((dim) => {
     const rows = new Map<string, RejectionRow>();
     for (const app of population) {
       const seg = dim.of(app);

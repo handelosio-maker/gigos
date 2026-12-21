@@ -6,6 +6,7 @@ import {
   verifyNarration,
 } from "../analysis/rejections";
 import type { Gig } from "../db/schema";
+import { TEST_BUCKETS } from "./fixtures/test-profile";
 
 /** Minimal app factory — only the fields the analyzer reads. */
 function app(over: Partial<Gig>): Gig {
@@ -32,7 +33,7 @@ describe("analyzeRejections", () => {
       app({ status: "in_discussion" }),
       app({ status: "sourced", proposalSentAt: null }), // never applied → excluded
     ];
-    const a = analyzeRejections(apps);
+    const a = analyzeRejections(apps, TEST_BUCKETS);
     expect(a.population).toBe(3);
     expect(a.rejected).toBe(1);
     expect(a.summary[0]).toBe("1 of 3 tracked gigs ended lost (33%).");
@@ -41,7 +42,7 @@ describe("analyzeRejections", () => {
   it("includes historical rejections that never got an applied stamp", () => {
     const a = analyzeRejections([
       app({ status: "lost", closedReason: "chose_other", proposalSentAt: null }),
-    ]);
+    ], TEST_BUCKETS);
     expect(a.population).toBe(1);
     expect(a.rejected).toBe(1);
   });
@@ -52,9 +53,9 @@ describe("analyzeRejections", () => {
       app({ gigTitle: "Next.js website build", status: "lost", closedReason: "chose_other" }),
       app({ gigTitle: "Brand identity design", status: "in_discussion" }),
     ];
-    const a = analyzeRejections(apps);
+    const a = analyzeRejections(apps, TEST_BUCKETS);
     const role = a.dimensions.find((d) => d.key === "role")!;
-    expect(role.rows[0]).toMatchObject({ key: "web", population: 2, rejected: 2, rate: 1 });
+    expect(role.rows[0]).toMatchObject({ key: "web-dev", population: 2, rejected: 2, rate: 1 });
     expect(role.rows[1]).toMatchObject({ key: "design", rejected: 0 });
     expect(a.dimensions.map((d) => d.key)).toEqual(["role", "source", "german", "fit"]);
   });
@@ -64,7 +65,7 @@ describe("analyzeRejections", () => {
       app({ gigTitle: "Logo + brand identity", status: "lost", closedReason: "chose_other" }),
       app({ gigTitle: "Next.js website build", status: "proposal_sent" }),
       app({ gigTitle: "Next.js website build", status: "proposal_sent" }),
-    ]);
+    ], TEST_BUCKETS);
     const role = a.dimensions.find((d) => d.key === "role")!;
     expect(role.rows.some((r) => r.key === "design")).toBe(true);
     // design has population 1 (< MIN_SUMMARY_POPULATION) → no gig-type summary line
@@ -78,7 +79,7 @@ describe("analyzeRejections", () => {
       // fit band "stretch": 2/2 rejected → rate 1, bigger population
       app({ fitBand: "stretch", status: "lost", closedReason: "chose_other" }),
       app({ fitBand: "stretch", status: "lost", closedReason: "chose_other" }),
-    ]);
+    ], TEST_BUCKETS);
     const fit = a.dimensions.find((d) => d.key === "fit")!;
     expect(fit.rows[0]).toMatchObject({ key: "stretch", population: 2, rate: 1 });
     expect(fit.rows[1]).toMatchObject({ key: "strong", population: 1, rate: 1 });
@@ -89,7 +90,7 @@ describe("analyzeRejections", () => {
     // hold a value outside the BudgetFit union at runtime despite the app-level type.
     const a = analyzeRejections([
       app({ budgetFit: "b1_certificate" as never, status: "lost", closedReason: "chose_other" }),
-    ]);
+    ], TEST_BUCKETS);
     const german = a.dimensions.find((d) => d.key === "german")!;
     expect(german.rows[0]).toMatchObject({
       key: "b1_certificate",
@@ -98,7 +99,7 @@ describe("analyzeRejections", () => {
   });
 
   it("empty input yields an empty, render-safe analysis", () => {
-    const a = analyzeRejections([]);
+    const a = analyzeRejections([], TEST_BUCKETS);
     expect(a.population).toBe(0);
     expect(a.rejected).toBe(0);
     expect(a.summary).toEqual([]);
@@ -115,9 +116,9 @@ describe("highRejectRoleBuckets (§5 feedback seam)", () => {
       rejectedWeb(),
       rejectedWeb(),
       app({ gigTitle: "Logo design", status: "lost", closedReason: "chose_other" }),
-    ]);
-    // web: 3/3 rejected → flagged; design: population 1 → not flagged
-    expect(highRejectRoleBuckets(a)).toEqual(["web"]);
+    ], TEST_BUCKETS);
+    // web-dev: 3/3 rejected → flagged; design: population 1 → not flagged
+    expect(highRejectRoleBuckets(a)).toEqual(["web-dev"]);
   });
 });
 
@@ -134,7 +135,7 @@ describe("verifyNarration (anti-fabrication gate)", () => {
     app({ status: "lost", closedReason: "chose_other" }),
     app({ status: "lost", closedReason: "chose_other" }),
     app({ status: "proposal_sent" }),
-  ]); // population 3, rejected 2, 67%
+  ], TEST_BUCKETS); // population 3, rejected 2, 67%
 
   it("accepts text whose every numeral is in the table", () => {
     const res = verifyNarration("2 of your 3 gigs were lost — 67%.", analysis);

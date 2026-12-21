@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { computeAnalytics } from "@/lib/analytics";
 import { analyzeRejections } from "@/lib/analysis/rejections";
+import { gigBucketsFor } from "@/lib/buckets";
+import { readProfile } from "@/lib/profile";
 import { getAllApplications } from "@/lib/queries";
 import { RejectionCard } from "@/components/charts/rejection-card";
 import { StatTile } from "@/components/stat-tile";
@@ -35,7 +37,7 @@ function fmtMoney(v: number | null): string {
 
 export default async function AnalyticsPage() {
   const [a, apps] = await Promise.all([computeAnalytics(), getAllApplications()]);
-  const rejections = analyzeRejections(apps);
+  const rejections = analyzeRejections(apps, gigBucketsFor(readProfile()));
   const days = (v: number | null) => (v == null ? "—" : `${v}d`);
 
   return (

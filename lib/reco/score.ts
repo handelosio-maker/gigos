@@ -1,5 +1,5 @@
-import { gigBucket } from "@/lib/constants";
-import { ENGAGEMENT_RE } from "@/lib/fit";
+import { bucketOf, type GigBucket } from "@/lib/buckets";
+import { ENGAGEMENT_RE, type FitWeights } from "@/lib/fit";
 import { titleTokens, type AffinityProfile } from "./profile";
 
 /**
@@ -8,8 +8,10 @@ import { titleTokens, type AffinityProfile } from "./profile";
  * high-loss come in via `excludeBuckets` and mark the recommendation
  * excluded — the feedback loop closes here.
  *
- * GIGOS-001 §5 weighting: skill match (lane + keywords) · budget fit ·
- * engagement type · platform reputation · scraper fit score.
+ * The weights are the user's fit settings (`profile.fit.weights`): skills
+ * (lane share + shared keywords) · budget · platform · engagement. Bids are
+ * not known here, so `competition` is left out of the denominator. The
+ * prior-fit term (the scout score feeding back) stays an internal 15 points.
  */
 
 export interface ScoutJobLike {
@@ -27,29 +29,28 @@ export interface Recommendation {
   excluded: boolean;
 }
 
-export const RECO_WEIGHTS = {
-  bucket: 35,
-  keywords: 15,
-  budget: 20,
-  platform: 10,
-  engagement: 5,
-  fit: 15,
-} as const;
+export interface ScoreOptions {
+  weights: FitWeights;
+  buckets: GigBucket[];
+}
 
-/** Budget-fit gate as points — below-rate briefs earn almost nothing here. */
-const BUDGET_POINTS: Record<string, number> = {
-  in_range: 20,
-  above: 20,
-  unknown: 10,
-  below: 3,
+/** Prior-fit term: the scout score feeding back. Not a user preference. */
+export const FIT_POINTS = 15;
+
+/** Budget-fit gate as a fraction of the budget weight — below-rate briefs earn almost nothing. */
+const BUDGET_FRACTION: Record<string, number> = {
+  in_range: 1,
+  above: 1,
+  unknown: 0.5,
+  below: 0.15,
   // legacy scraper flags (pre-Gigos vocabulary) — mapped, not dropped
-  none: 20,
-  bonus: 18,
-  de_en: 6,
+  none: 1,
+  bonus: 0.9,
+  de_en: 0.3,
   native: 0,
 };
 
-/** Channel reputation — referrals and vetted marketplaces rank ahead of churn. */
+/** Channel reputation out of 10 — referrals and vetted marketplaces rank ahead of churn. */
 const PLATFORM_POINTS: Record<string, number> = {
   referral: 10,
   "repeat-client": 10,
@@ -72,28 +73,31 @@ const PLATFORM_POINTS: Record<string, number> = {
 export function scoreScoutJob(
   job: ScoutJobLike,
   profile: AffinityProfile,
-  excludeBuckets: string[] = [],
+  excludeBuckets: string[],
+  opts: ScoreOptions,
 ): Recommendation {
-  const bucket = gigBucket(job.title ?? "");
+  const w = opts.weights;
+  const bucket = bucketOf(job.title ?? "", opts.buckets);
   const maxWeight = profile.buckets[0]?.weight ?? 0;
   const bucketWeight = profile.buckets.find((b) => b.key === bucket.key)?.weight ?? 0;
-  const bucketPts =
-    maxWeight > 0 ? RECO_WEIGHTS.bucket * (bucketWeight / maxWeight) : 0;
+  const share = maxWeight > 0 ? bucketWeight / maxWeight : 0;
+  const bucketPts = w.skills * 0.7 * share;
 
   const tokens = new Set(titleTokens(job.title));
   const matched = profile.keywords.filter((k) => tokens.has(k));
-  const keywordPts = RECO_WEIGHTS.keywords * (Math.min(matched.length, 3) / 3);
+  const keywordPts = w.skills * 0.3 * (Math.min(matched.length, 3) / 3);
 
-  const budgetPts = BUDGET_POINTS[job.budgetFlag ?? "unknown"] ?? BUDGET_POINTS.unknown;
-  const platformPts = job.platform ? (PLATFORM_POINTS[job.platform] ?? 5) : 0;
-  const engagementPts = ENGAGEMENT_RE.test(job.title ?? "") ? RECO_WEIGHTS.engagement : 0;
+  const budgetPts = w.budget * (BUDGET_FRACTION[job.budgetFlag ?? "unknown"] ?? BUDGET_FRACTION.unknown);
+  const platformPts = job.platform ? w.platform * ((PLATFORM_POINTS[job.platform] ?? 5) / 10) : 0;
+  const engagementPts = ENGAGEMENT_RE.test(job.title ?? "") ? w.engagement : 0;
 
   const fitBase = job.score ?? profile.medianFit ?? 50;
   const clampedFit = Math.max(0, Math.min(100, fitBase));
-  const fitPts = RECO_WEIGHTS.fit * (clampedFit / 100);
+  const fitPts = FIT_POINTS * (clampedFit / 100);
 
+  const denominator = w.skills + w.budget + w.platform + w.engagement + FIT_POINTS;
   const score = Math.round(
-    bucketPts + keywordPts + budgetPts + platformPts + engagementPts + fitPts,
+    (100 * (bucketPts + keywordPts + budgetPts + platformPts + engagementPts + fitPts)) / denominator,
   );
 
   if (excludeBuckets.includes(bucket.key)) {
@@ -105,11 +109,11 @@ export function scoreScoutJob(
   }
 
   const parts: string[] = [];
-  if (bucketPts >= RECO_WEIGHTS.bucket / 2) parts.push(`your ${bucket.label} lane`);
+  if (w.skills > 0 && bucketPts >= w.skills * 0.35) parts.push(`your ${bucket.label} lane`);
   if (matched.length > 0)
     parts.push(`shares ${matched.slice(0, 2).map((k) => `“${k}”`).join(", ")}`);
-  if (budgetPts >= RECO_WEIGHTS.budget) parts.push("in budget");
-  if (platformPts >= 8) parts.push("strong channel");
+  if (w.budget > 0 && budgetPts >= w.budget) parts.push("in budget");
+  if (w.platform > 0 && platformPts >= w.platform * 0.8) parts.push("strong channel");
   if (engagementPts > 0) parts.push("ongoing work");
   // Display the clamped value — a scraper glitch (score 150) must not render.
   if (job.score != null && clampedFit >= 75) parts.push(`fit ${clampedFit}`);
