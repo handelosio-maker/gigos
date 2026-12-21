@@ -62,7 +62,7 @@
    =========================================================================== */
 :root,
 .dark {
-  /* Brains&Bots colour scheme (light, gold) — colours only; Gigos layout unchanged */
+  /* GigOS light/gold colour scheme — colours only; layout unchanged */
   --background: #EDF0F5;
   --foreground: #1F2733;
   --card: #FFFFFF;
@@ -91,7 +91,7 @@
   --accent-grad: linear-gradient(180deg, #E2C04F, #D4AF37);
   --glow: rgba(212, 175, 55, 0.18);
 
-  /* status palette — GIGOS-001 §3b, retoned for the light B&B scheme */
+  /* status palette — GIGOS-001 §3b, retoned for the light scheme */
   --status-sourced: #6B7686;
   --status-to_bid: #B8962A;
   --status-proposal_sent: #4A5565;

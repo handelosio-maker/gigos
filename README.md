@@ -1,12 +1,47 @@
-# Gigos
+# GigOS
 
-A personal freelance-gig command center: everything from spotting a brief to
+A freelance-gig command center that runs as a **skill, not an app**: everything from spotting a brief to
 getting paid, on one local dashboard. Built per **GIGOS-001** as a fork of
 `~/scout-dashboard` (Job Scout) with the domain fully remapped from job
 applications to freelance gigs — same stack, same "Aurora Signal" dark design
 system, same shell and keyboard model.
 
-Local-first by design: a SQLite file on this machine, no cloud account required.
+Local-first by design: a SQLite file on this machine, no cloud account required,
+and the LLM is whichever one you already run.
+
+## Install as a skill (one command)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/<owner>/gigos/main/scripts/install.sh | bash
+```
+
+It clones (or updates) `~/gigos`, installs dependencies, creates the database,
+writes `gigos.profile.json` from the example, and registers the `gigos` skill
+with Claude Code (`~/.claude/skills/gigos`). From then on, in any folder:
+"find me gigs", "write a proposal for the Shopify brief", "what should I chase
+today". The skill's instructions are in `skills/gigos/SKILL.md`.
+
+## Your lane
+
+`gigos.profile.json` is the whole domain targeting: the keywords you bid on
+(with a weight each), the words you never want, the search queries, and your
+budget floor. A copywriter, a designer and a data engineer each get their own
+Discover feed by editing that one file. It is gitignored; the example is
+`gigos.profile.example.json`.
+
+## Choose your AI
+
+Every engine (proposal writer, grader, inbox classifier) goes through
+`lib/llm-cli.ts`, selected by env in `.env.local`:
+
+| `GIGOS_LLM` | Brain |
+| --- | --- |
+| unset / `claude` | your Claude Code subscription via `claude -p` (no API key) |
+| `ollama` | a local Ollama model, `GIGOS_LLM_MODEL=llama3.1` |
+| `openai` | any OpenAI-compatible server (LM Studio, llama.cpp, vLLM, hosted): `GIGOS_LLM_URL`, `GIGOS_LLM_MODEL`, optional `GIGOS_LLM_KEY` |
+
+Nothing leaves the machine unless you point `GIGOS_LLM_URL` at a remote host.
+GigOS never sends a proposal, email or message on your behalf.
 
 ## Run it
 
@@ -29,6 +64,7 @@ Port 3313 is Gigos. Job Scout owns 3312 — both can run side by side.
 | `npm run db:seed` | Seed sample data |
 | `npm run db:refresh` | Apply the latest real-data sweep (idempotent) |
 | `npm run db:studio` | Drizzle Studio |
+| `npm run demo` | Fictional demo on :3314 (`demo.db`, live Freelancer briefs); never touches `gigos.db` |
 
 ## The pipeline
 
@@ -87,8 +123,8 @@ docs/         build specs (see the note below)
 
 ## Things worth knowing before you change something
 
-- **LLM calls go through the local Claude CLI** (`lib/llm-cli.ts`), not a hosted
-  API key. There are no API credits to spend.
+- **LLM calls go through `lib/llm-cli.ts`**, which picks Claude Code, Ollama or an
+  OpenAI-compatible server from `GIGOS_LLM`. No hosted API key is required.
 - **Basic auth lives in `proxy.ts`** and is off locally. Set `BASIC_AUTH_USER` /
   `BASIC_AUTH_PASS` to gate a deployed instance.
 - **A fresh-baseline migration targets a fresh database only.** Never run it

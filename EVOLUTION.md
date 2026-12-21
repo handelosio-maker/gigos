@@ -125,3 +125,27 @@ first checkpoint each phase.
 15. **Demo artifacts must not share real storage.** Demo Studio runs wrote proposals into
     the real `pitches/` folder. **Rule: demo mode isolates every write target (DB,
     artifact dir, build dir) through env, and its reset script clears each of them.**
+
+## 2026-12-21 — Launch prep (GigOS as a skill)
+
+16. **The demo had two proposal paths and only one was demo-safe.** Studio used the
+    `PITCH_DEMO` template, but the gig card's Regenerate button still called the real
+    `/api/pitch/[id]` → Claude CLI, which failed on an expired login. Found by curling
+    the route, not by clicking. **Rule: a demo-mode switch is applied at the transport
+    (`lib/llm-cli.ts`) or at every route that reaches it; grep for the engine's
+    callers before declaring demo mode complete.**
+
+17. **The Next dev-tools badge was in every screenshot.** It sat on the sidebar footer
+    at 1440×900 and was mistaken for an app element. `devIndicators: false`.
+    **Rule: before capturing launch screens from `next dev`, turn the dev overlay off.**
+
+18. **Portal screenshots were four copies of step 1.** The portal kept its step in
+    localStorage and ignored `?step=`, so the headless capture of four URLs produced
+    identical files (same byte size, which is how it was caught). **Rule: when a
+    capture loop writes N files, compare sizes/hashes before trusting them; and a
+    demo surface honours its documented URL parameters.**
+
+19. **Hardcoded lane.** `fetch-live-gigs.ts` carried Pranav's keywords and rate floor
+    in code, so the "works for any freelancer" claim was not true. Moved to
+    `gigos.profile.json`. **Rule: anything a second user would change lives in a
+    profile file, never in a script constant.**

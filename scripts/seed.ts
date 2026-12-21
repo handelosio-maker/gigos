@@ -176,7 +176,7 @@ const SEED_GIGS: SeedGig[] = [
     ],
   },
   {
-    client: "Aperture Labs",
+    client: "Kestrel Labs",
     gigTitle: "AI onboarding flow (Framer)",
     platform: "upwork",
     fitScore: 76,
@@ -199,7 +199,7 @@ const SEED_GIGS: SeedGig[] = [
     ],
   },
   {
-    client: "Vanta Health",
+    client: "Verdel Health",
     gigTitle: "Landing page + CRO",
     platform: "linkedin",
     fitScore: 68,
@@ -383,7 +383,7 @@ const SEED_SCOUT_GIGS = [
   {
     platform: "upwork",
     title: "Next.js marketing site + CMS",
-    client: "Lumen AI",
+    client: "Quillo AI",
     url: "https://upwork.com/jobs/lumen-nextjs-site",
     score: 86,
     reason: "Core lane; Next.js build; clear scope; healthy fixed budget.",

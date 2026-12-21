@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   // dropped better-sqlite3. playwright-core (kit PDF rendering) does dynamic
   // requires the bundler can't follow.
   serverExternalPackages: ["playwright-core"],
+  // The dev-tools badge sat on top of the sidebar footer in every screenshot and demo.
+  devIndicators: false,
 };
 
 export default nextConfig;

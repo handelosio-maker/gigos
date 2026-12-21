@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "gigos-demo", "runtimeExecutable": "npm", "runtimeArgs": ["run", "demo"], "port": 3314 },
+    { "name": "gigos-portal", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "3315", "-d", "bb-portal"], "port": 3315 }
+  ]
+}

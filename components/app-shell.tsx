@@ -124,21 +124,14 @@ function NavLinks({
 
 function BrandMark() {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <span className="grid h-[26px] w-[30px] place-items-center rounded-[7px] bg-[#1F2733] text-[11px] font-extrabold tracking-tight text-white">
-          B&amp;B
-        </span>
-        <span className="text-[14px] font-bold tracking-tight text-foreground">
-          Brains&amp;Bots
-        </span>
-      </div>
-      <div className="flex items-center gap-2 pl-0.5">
-        <span className="text-[15px] font-semibold tracking-tight text-ink-2">Gigos</span>
-        <span className="rounded-full border border-[#EEDC9A] bg-[#FFF8E1] px-2 py-[2px] text-[10px] font-bold uppercase tracking-[0.06em] text-[#B8962A]">
-          Proposal bot
-        </span>
-      </div>
+    <div className="flex items-center gap-2">
+      <span className="grid h-[26px] w-[28px] place-items-center rounded-[7px] bg-[#1F2733] text-[13px] font-extrabold tracking-tight text-white">
+        G
+      </span>
+      <span className="text-[15px] font-bold tracking-tight text-foreground">GigOS</span>
+      <span className="rounded-full border border-[#EEDC9A] bg-[#FFF8E1] px-2 py-[2px] text-[10px] font-bold uppercase tracking-[0.06em] text-[#B8962A]">
+        Proposal bot
+      </span>
     </div>
   );
 }
@@ -225,7 +218,7 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [router]);
 
-  const section = NAV.find((n) => isActive(pathname, n.href))?.label ?? "Gigos";
+  const section = NAV.find((n) => isActive(pathname, n.href))?.label ?? "GigOS";
 
   return (
     <div className="relative flex min-h-dvh">
@@ -252,7 +245,7 @@ export function AppShell({
               style={{ background: "var(--status-won)" }}
             />
             <span className="text-[11px] leading-tight text-ink-3">
-              <b className="text-foreground">Every bot has its own portal</b> · Gigos by Brains&amp;Bots
+              <b className="text-foreground">You approve every proposal</b> · GigOS
             </span>
           </div>
         </div>

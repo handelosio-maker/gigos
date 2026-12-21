@@ -3,17 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gigos · Proposal bot</title>
+<title>GigOS · Proposal bot for freelancers</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!--
-  Gigos portal in the Brains&Bots portal format (light, three columns, gold stepper).
+  GigOS portal (light, three columns, gold stepper).
   Front-end build: sample data lives in the browser (localStorage). Nothing is sent,
   no proposal is generated live, no inbox is read. The Next.js app in this repo holds
   the real engines (lib/reco, lib/pitch, lib/transitions, lib/action-queue, lib/email);
   wiring them in is the next build (docs/GIGOS-BB-PLAN.md, P2-P6).
   German copy needs native review.
-  Font: Montserrat stands in for BBMont until the font file is supplied.
 -->
 <style>
 :root{
@@ -22,7 +21,7 @@
   --page:#EDF0F5;--red:#C2410C;--redbg:#FDEEE6;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--page);color:var(--ink);font-family:"BBMont","Montserrat",system-ui,sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
+html,body{background:var(--page);color:var(--ink);font-family:"Montserrat",system-ui,sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 input,textarea,select{font:inherit;color:var(--ink)}
 .app{min-width:1280px;height:100vh;min-height:860px;display:flex;flex-direction:column}
@@ -31,7 +30,7 @@ input,textarea,select{font:inherit;color:var(--ink)}
 .top{background:#fff;border-bottom:1px solid var(--line);height:62px;display:flex;align-items:center;padding:0 22px;gap:18px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;white-space:nowrap}
 .mark{width:34px;height:30px;border-radius:7px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:-.5px}
-.prod{font-weight:500;color:var(--ink2);font-size:15px;padding-left:12px;border-left:1px solid var(--line)}
+.prod{font-weight:800;color:var(--ink);font-size:16px;letter-spacing:-.2px}
 .pill-gold{background:var(--goldbg);color:var(--gold2);border:1px solid #EEDC9A;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
 .stepper{flex:1;display:flex;justify-content:center;align-items:center;gap:10px}
 .step{display:flex;align-items:center;gap:7px;color:var(--muted);font-weight:500;padding:4px 6px;border-radius:999px}
@@ -190,13 +189,13 @@ const T = {
     gigs:"Gigs", sampleGigs:"Sample gigs", all:"All", toBid:"To bid", sent:"Sent", won:"Won",
     queue:"Gig queue", queueSub:"Sorted by fit", ready:"ready to bid",
     addGig:"Add a gig", title:"Title", platform:"Platform", brief:"Brief", briefChecked:"Brief checked by me", addBtn:"Add gig",
-    manage:"Manage this bot", botName:"Gigos proposal bot", botSub:"Finds gigs, drafts proposals, follows up",
+    manage:"Manage this bot", botName:"GigOS proposal bot", botSub:"Finds gigs, drafts proposals, follows up",
     sentStat:"Proposals sent", winStat:"Win rate", earnedStat:"Earned · Dec",
     profile:"Profile", editProfile:"Edit profile", saveProfile:"Save profile",
     style:"Proposal style", short:"Short", detailed:"Detailed", target:"Target score",
     conn:"Connections", change:"Change", connected:"Connected", recent:"Recent changes",
     footL:"Sample gigs shown. Proposals are written by your AI connection and approved by you.",
-    footR:"Every bot has its own portal",
+    footR:"You approve every proposal",
     // find
     findTitle:"Gig brief", fit:"Fit", strong:"Strong", stretch:"Stretch", skip:"Skip",
     todayFind:"Today: 9 new briefs, 3 strong fits", todaySub:"Checked across 4 platforms",
@@ -210,7 +209,7 @@ const T = {
     rubric:["Clarity","Relevance","Pricing","Scope","Call to action"],
     unsaved:"Changes not saved yet.", saved:"All changes saved.",
     history:"Versions", refine:"Refine", approve:"Approve", reject:"Reject", save:"Save",
-    approveNote:"Approve marks the proposal ready to send. Gigos never sends on its own: you send it from the platform.",
+    approveNote:"Approve marks the proposal ready to send. GigOS never sends on its own: you send it from the platform.",
     approved:"Approved", checks:"Checks", underWords:"Under 250 words", priceStated:"Price stated", ctaPresent:"Clear next step",
     // track
     trackTitle:"Pipeline", stages:["Sourced","Sent","Talking","Won","In progress","Delivered","Paid"],
@@ -231,13 +230,13 @@ const T = {
     gigs:"Aufträge", sampleGigs:"Beispielaufträge", all:"Alle", toBid:"Zu bieten", sent:"Gesendet", won:"Gewonnen",
     queue:"Auftragsliste", queueSub:"Nach Passung sortiert", ready:"bereit zum Bieten",
     addGig:"Auftrag hinzufügen", title:"Titel", platform:"Plattform", brief:"Beschreibung", briefChecked:"Beschreibung von mir geprüft", addBtn:"Hinzufügen",
-    manage:"Diesen Bot verwalten", botName:"Gigos Angebots-Bot", botSub:"Findet Aufträge, schreibt Angebote, fasst nach",
+    manage:"Diesen Bot verwalten", botName:"GigOS Angebots-Bot", botSub:"Findet Aufträge, schreibt Angebote, fasst nach",
     sentStat:"Angebote gesendet", winStat:"Gewinnquote", earnedStat:"Verdient · Dez",
     profile:"Profil", editProfile:"Profil bearbeiten", saveProfile:"Profil speichern",
     style:"Angebotsstil", short:"Kurz", detailed:"Ausführlich", target:"Zielwert",
     conn:"Verbindungen", change:"Ändern", connected:"Verbunden", recent:"Letzte Änderungen",
     footL:"Beispielaufträge. Angebote schreibt deine KI-Verbindung, du gibst sie frei.",
-    footR:"Jeder Bot hat sein eigenes Portal",
+    footR:"Du gibst jedes Angebot frei",
     findTitle:"Auftragsbeschreibung", fit:"Passung", strong:"Stark", stretch:"Knapp", skip:"Auslassen",
     todayFind:"Heute: 9 neue Aufträge, 3 starke Treffer", todaySub:"Auf 4 Plattformen geprüft",
     client:"Kunde", budget:"Budget", engagement:"Art", scope:"Umfang", posted:"Eingestellt",
@@ -249,7 +248,7 @@ const T = {
     rubric:["Klarheit","Relevanz","Preis","Umfang","Handlungsaufruf"],
     unsaved:"Änderungen noch nicht gespeichert.", saved:"Alle Änderungen gespeichert.",
     history:"Versionen", refine:"Verbessern", approve:"Freigeben", reject:"Ablehnen", save:"Speichern",
-    approveNote:"Freigeben markiert das Angebot als versandbereit. Gigos sendet nie selbst: du sendest es auf der Plattform.",
+    approveNote:"Freigeben markiert das Angebot als versandbereit. GigOS sendet nie selbst: du sendest es auf der Plattform.",
     approved:"Freigegeben", checks:"Prüfungen", underWords:"Unter 250 Wörtern", priceStated:"Preis genannt", ctaPresent:"Klarer nächster Schritt",
     trackTitle:"Pipeline", stages:["Gefunden","Gesendet","Gespräch","Gewonnen","In Arbeit","Geliefert","Bezahlt"],
     advance:"Nächste Phase", timeline:"Verlauf", nextActions:"Nächste Schritte", inbox:"Aus deinem Postfach",
@@ -328,6 +327,10 @@ function seed(){
 }
 
 let S = load();
+// ?step=find|proposal|track|connection opens the portal on that step (demo links, screenshots).
+{ const q = new URLSearchParams(location.search).get("step");
+  const i = ["find","proposal","track","connection"].indexOf(q||"");
+  if (i >= 0) S.step = i; }
 function load(){ try{ const s = JSON.parse(localStorage.getItem("gigos-bb")); if(s && s.gigs) return s; }catch(e){} return seed(); }
 function save(){ localStorage.setItem("gigos-bb", JSON.stringify(S)); }
 function set(p){ Object.assign(S,p); save(); render(); }
@@ -354,12 +357,12 @@ function render(){
     <section class="col" data-col="work" data-step="${["find","proposal","track","connection"][S.step]}">${[find,proposal,track,connection][S.step](g)}</section>
     <section class="col" data-col="manage">${manage()}</section>
   </div>
-  <div class="foot"><span>${t("footL")} ${t("profile")} v${S.profile.v} · ${t("style")} ${t(S.styleMode)}.</span><span><b>${t("footR")}</b> · Gigos</span></div>`;
+  <div class="foot"><span>${t("footL")} ${t("profile")} v${S.profile.v} · ${t("style")} ${t(S.styleMode)}.</span><span><b>${t("footR")}</b> · GigOS</span></div>`;
 }
 
 function topBar(){
   return `<header class="top">
-    <div class="brand"><div class="mark">B&amp;B</div>Brains&amp;Bots<span class="prod">Gigos</span><span class="pill-gold">${t("proposalBot")}</span></div>
+    <div class="brand"><div class="mark">G</div><span class="prod">GigOS</span><span class="pill-gold">${t("proposalBot")}</span></div>
     <nav class="stepper">${t("steps").map((s,i)=>`${i?'<span class="sep"></span>':''}<button class="step ${i===S.step?'active':i<S.step?'done':''}" data-act="step" data-v="${i}"><span class="dot">${i<S.step?'✓':i+1}</span>${s}</button>`).join("")}</nav>
     <div class="right-tools">
       <span class="chip-ok ${S.botOn?'':'off'}"><span class="dotg"></span>${S.botOn?t("botActive"):t("botPaused")}</span>
@@ -410,7 +413,7 @@ function manage(){
   const earned = S.gigs.filter(g=>g.status==="paid").reduce((a,g)=>a+g.value,0) + 4800;
   const hl = i => S.step===i ? "hl" : "";
   const c = S.conns;
-  return `<div class="col-h"><span class="num">3</span>${t("manage")}<span class="tag">Gigos</span></div>
+  return `<div class="col-h"><span class="num">3</span>${t("manage")}<span class="tag">GigOS</span></div>
   <div class="col-b">
     <div class="mcard">
       <div class="bot"><div class="ic">G</div><div><b style="font-size:14px">${t("botName")}</b><div class="muted small">${t("botSub")}</div></div>
@@ -634,7 +637,7 @@ document.addEventListener("click", e=>{
       toast(L==="en"?"Proposal rejected":"Angebot abgelehnt", L==="en"?"Nothing was sent. Draft again any time.":"Nichts wurde gesendet. Jederzeit neu entwerfen."); return set({dirty:false}); }
     case "approve": { const p=prop(g.id); p.approved=true; p.history.unshift([`v${p.v}`,`Approved · grade ${avg(p.grade)}`]);
       if(["to_bid","sourced"].includes(g.status)) g.status="proposal_ready"; g.tl.unshift([now(),`Proposal approved · grade ${avg(p.grade)}`]); log(`Proposal approved · ${g.label}`);
-      toast(L==="en"?"Approved, ready to send":"Freigegeben, versandbereit", L==="en"?"Send it from the platform. Gigos never sends on its own.":"Auf der Plattform senden. Gigos sendet nie selbst."); return set({dirty:false}); }
+      toast(L==="en"?"Approved, ready to send":"Freigegeben, versandbereit", L==="en"?"Send it from the platform. GigOS never sends on its own.":"Auf der Plattform senden. GigOS sendet nie selbst."); return set({dirty:false}); }
     case "advance": { const seq=["proposal_ready","proposal_sent","in_discussion","won","in_progress","delivered","paid"];
       let i=seq.indexOf(g.status); if(i<0) i=0; const nx=seq[Math.min(i+1,seq.length-1)]; g.status=nx;
       g.tl.unshift([now(),STATUS_LABEL.en[nx]]); log(`${g.label} → ${STATUS_LABEL.en[nx]}`);

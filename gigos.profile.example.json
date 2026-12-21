@@ -1,0 +1,15 @@
+{
+  "$comment": "Copy to gigos.profile.json and make it yours. This is how GigOS knows what YOU bid on. Everything is local.",
+  "name": "Your Name",
+  "headline": "Full-stack developer · Next.js, Shopify, dashboards",
+  "skills": {
+    "next.js": 14, "nextjs": 14, "react": 12, "shopify": 12, "typescript": 10,
+    "node.js": 8, "nodejs": 8, "dashboard": 10, "web app": 8, "landing page": 8,
+    "webflow": 6, "tailwind": 6, "supabase": 8, "full stack": 8, "full-stack": 8,
+    "api": 4, "ecommerce": 6, "e-commerce": 6, "website": 4, "javascript": 5
+  },
+  "offLane": ["logo", "seo", "google ads", "video editing", "data entry", "social media", "translation", "photoshop", "writing"],
+  "queries": ["next.js", "react", "shopify", "dashboard", "web app", "landing page"],
+  "budgetFloor": { "hourlyUsd": 30, "fixedUsd": 1500 },
+  "budgetBelow": { "hourlyUsd": 15, "fixedUsd": 300 }
+}

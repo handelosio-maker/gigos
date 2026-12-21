@@ -34,6 +34,22 @@ export async function POST(
   const target = body.target ?? 80;
   const maxRounds = body.maxRounds ?? 2;
   try {
+    // Demo mode (npm run demo): the same instant template Studio uses, so the
+    // card's Regenerate button never reaches for the Claude CLI on stage.
+    if (process.env.PITCH_DEMO === "1") {
+      const { generateDemoProposal } = await import("@/lib/pitch/demo");
+      const demo = await generateDemoProposal(id);
+      return NextResponse.json({
+        ok: true,
+        target,
+        rounds: [{ overall: demo.grade.overall, verdict: demo.grade.verdict }],
+        keptRound: 1,
+        reachedTarget: demo.grade.overall >= target,
+        grade: demo.grade,
+        pitchVariant: demo.pitchVariant,
+        files: demo.files,
+      });
+    }
     const result = await generateProposalToTarget(id, { target, maxRounds });
     return NextResponse.json({
       ok: true,

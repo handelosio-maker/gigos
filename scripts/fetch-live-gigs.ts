@@ -13,6 +13,7 @@
  */
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import { createClient } from "@libsql/client";
 
 const REAL = process.argv.includes("--real");
@@ -23,14 +24,34 @@ if (!REAL && !url.endsWith("demo.db")) {
   process.exit(1);
 }
 
-/** What Gigos bids on — matched against title, skills and description. */
-const SKILLS: Record<string, number> = {
-  "next.js": 14, nextjs: 14, react: 12, shopify: 12, typescript: 10, "node.js": 8, nodejs: 8,
-  dashboard: 10, "web app": 8, "landing page": 8, webflow: 6, tailwind: 6, supabase: 8,
-  "full stack": 8, "full-stack": 8, api: 4, ecommerce: 6, "e-commerce": 6, website: 4, javascript: 5,
-};
-const OFF_LANE = ["logo", "seo", "google ads", "video editing", "data entry", "social media", "translation", "photoshop", "writing"];
-const QUERIES = ["next.js", "react", "shopify", "dashboard", "web app", "landing page"];
+/**
+ * What YOU bid on. Read from gigos.profile.json (copy gigos.profile.example.json),
+ * so a designer, a copywriter or a data engineer gets their own lane without
+ * touching code. Falls back to the example profile when none exists.
+ */
+interface Profile {
+  skills: Record<string, number>;
+  offLane: string[];
+  queries: string[];
+  budgetFloor: { hourlyUsd: number; fixedUsd: number };
+  budgetBelow: { hourlyUsd: number; fixedUsd: number };
+}
+function loadProfile(): Profile {
+  const own = process.env.GIGOS_PROFILE ?? path.join(process.cwd(), "gigos.profile.json");
+  const file = existsSync(own) ? own : path.join(process.cwd(), "gigos.profile.example.json");
+  const raw = JSON.parse(readFileSync(file, "utf8")) as Partial<Profile>;
+  return {
+    skills: raw.skills ?? {},
+    offLane: raw.offLane ?? [],
+    queries: raw.queries ?? Object.keys(raw.skills ?? {}).slice(0, 6),
+    budgetFloor: raw.budgetFloor ?? { hourlyUsd: 30, fixedUsd: 1500 },
+    budgetBelow: raw.budgetBelow ?? { hourlyUsd: 15, fixedUsd: 300 },
+  };
+}
+const PROFILE = loadProfile();
+const SKILLS = PROFILE.skills;
+const OFF_LANE = PROFILE.offLane;
+const QUERIES = PROFILE.queries;
 const FX: Record<string, number> = { USD: 1, EUR: 1.08, GBP: 1.27, AUD: 0.66, CAD: 0.73 };
 
 interface Project {
@@ -63,9 +84,10 @@ function score(p: Project) {
   const skill = Math.min(55, hits.reduce((a, k) => a + SKILLS[k], 0));
   const off = OFF_LANE.some((k) => p.title.toLowerCase().includes(k));
   const usdMax = (p.budget.maximum ?? p.budget.minimum ?? 0) * (FX[p.currency.code] ?? 0);
-  // Budget fit: hourly ≥ $30/h or fixed ≥ $1.5k is in range; tiny budgets are below.
-  const inRange = p.type === "hourly" ? usdMax >= 30 : usdMax >= 1500;
-  const below = p.type === "hourly" ? usdMax < 15 : usdMax < 300;
+  // Budget fit per the profile: at/above the floor is in range; under "below" is below.
+  const { budgetFloor: floor, budgetBelow: low } = PROFILE;
+  const inRange = p.type === "hourly" ? usdMax >= floor.hourlyUsd : usdMax >= floor.fixedUsd;
+  const below = p.type === "hourly" ? usdMax < low.hourlyUsd : usdMax < low.fixedUsd;
   const budget = inRange ? 25 : below ? -15 : 5;
   const bids = p.bid_stats?.bid_count ?? 0;
   const competition = bids <= 10 ? 10 : bids <= 30 ? 5 : 0;
