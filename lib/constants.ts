@@ -238,7 +238,7 @@ export const SEARCH_SOURCES: { key: string; label: string; url: string; lane: "g
   { key: "twitter-hire", label: "X / Twitter #hiring", url: "https://twitter.com/search", lane: "global-remote" },
 ];
 
-/** Target gig briefs — the build/design/automation lanes Pranav sells into. */
+/** Target gig briefs — the lanes the freelancer sells into (see gigos.profile.json). */
 export const SEARCH_QUERIES: string[] = [
   "Next.js developer",
   "Shopify build",
@@ -259,16 +259,16 @@ export const SEARCH_QUERIES: string[] = [
  * output = one JSON object per gig matching the scoutGigs shape importScoutGigs()
  * expects (platform/title/client/url/score/reason/budget).
  */
-export const SCOUT_SCORING_PROMPT = `You score one freelance gig / project brief for Pranav Patil — an independent full-stack + automation builder (Next.js, React, Shopify/Webflow, AI agents & LLM pipelines, ops automation). Target rate ~$60–90/hr or fixed equivalents; prefers remote, async, scoped project work; avoids spec work, contests, and race-to-the-bottom bidding.
+export const SCOUT_SCORING_PROMPT = `You score one freelance gig / project brief for the freelancer described in gigos.profile.json (name, headline, skills with weights, offLane, budgetFloor). Their lane is the headline and skills; their floor is budgetFloor. They prefer remote, async, scoped project work and avoid spec work, contests, and race-to-the-bottom bidding.
 
 HARD GATES — evaluate in order; any failure caps score at 25 and the reason must name the failed gate:
 G1 REAL BUDGET: brief has a real budget or is clearly a paid engagement (not "build my startup for equity", not a contest / spec work). Sub-$300 quick gigs fail.
-G2 IN SKILL LANE: web/app build, design-to-code, automation/AI integration, or technical consulting. Pure graphic-only, data-entry, or unrelated trades fail.
+G2 IN SKILL LANE: the brief matches the headline and skills in the profile. Anything listed in offLane, or an unrelated trade, fails.
 G3 REACHABLE: remote-friendly or async; a live client who can actually decide (not a vague "maybe later").
 
 RUBRIC (gates passed → score 40..100):
-+ core lane, clear scope, healthy budget (Next.js/Shopify build, automation/agent integration, SaaS dashboard): 85–100
-+ good-fit build/design-to-code with some scope ambiguity: 70–90
++ core lane (top-weighted skills), clear scope, budget at or above the floor: 85–100
++ good-fit lane work with some scope ambiguity: 70–90
 + adjacent (small site, tweaks, audit) with fair budget: 55–80
 − vague scope, weak budget, or heavy-competition marketplace churn: score ≤ 30
 
