@@ -39,7 +39,7 @@ fi
 [ -f .env.local ] || cp .env.example .env.local
 if [ ! -f gigos.profile.json ]; then
   cp gigos.profile.example.json gigos.profile.json
-  say "Wrote gigos.profile.json — this is your lane. Edit skills, offLane and budgetFloor."
+  say "Wrote gigos.profile.json from the example — npm run setup replaces its lane with yours."
 fi
 
 # Register the skill with Claude Code if it is installed, so "find me gigs" just works.
@@ -58,8 +58,10 @@ cat <<EOF
   Brain: $BRAIN
 
   Next:
-    1. Edit gigos.profile.json — what you bid on, what you skip, your rates.
-    2. cd $GIGOS_HOME && npm run dev        → http://localhost:3313
+    1. cd $GIGOS_HOME && npm run setup      → four questions: your lane, 3 trends
+       from its top 10 earners, what counts as a fit, your rates.
+       (Then put your name and résumé path in gigos.profile.json so proposals sign as you.)
+    2. npm run dev                          → http://localhost:3313
        or try it on fictional data first:  npm run demo → http://localhost:3314
     3. In Claude Code, from any folder: "find me gigs" / "write a proposal for …"
 
