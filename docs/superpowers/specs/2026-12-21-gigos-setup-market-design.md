@@ -112,6 +112,21 @@ the LinkedIn posts true.
 
 Pranav picked 1.
 
+## Decisions confirmed by Pranav (2026-12-21, asked one by one)
+
+- Top 10 earners = profiles with ≥ 3 completed jobs, ranked by earnings score.
+- A "trend" = a skill shared by those 10, ranked by how many list it; the user picks 3.
+- Weights the user sets: skills 50 · budget 25 · competition 10 · engagement 5 · platform 10, one list driving both scorers.
+- Cut-offs the user sets: Strong from 75, Stretch from 50.
+- Fetch keeps 10 gigs per lane; Discover's Import stays; a "Fetch live gigs" button is added.
+- The user's lanes replace the hard-coded gig buckets in reco and Insights.
+- Lane list: 12 curated lanes + Other (typed).
+- Market list is fetched on demand and cached in the profile; refresh is explicit.
+- Placement: "Setup" in the sidebar; a Market card at the top of Discover.
+- Demo profile: one lane, Shopify / e-commerce, with a recorded market snapshot.
+- "Message for more" means more lanes; nobody is ever messaged.
+- Both doors: terminal (`npm run setup`, no server) and the app page.
+
 ## The design
 
 ### Profile shape (v2)
