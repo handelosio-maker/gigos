@@ -1,0 +1,21 @@
+import { revalidatePath } from "next/cache";
+import { NextResponse } from "next/server";
+import { dbClient } from "@/lib/db";
+import { fetchLiveGigs } from "@/lib/live-gigs";
+import { readProfile } from "@/lib/profile";
+
+/**
+ * POST /api/setup/fetch — the Market card's "Fetch live gigs": pull current
+ * briefs for every lane's trends into scout_gigs, 10 per lane, then refresh
+ * Discover. In the demo the live briefs replace the seeded ones, as `npm run demo` does.
+ */
+export async function POST() {
+  try {
+    const profile = readProfile();
+    const result = await fetchLiveGigs({ client: dbClient, profile, replaceSeeded: process.env.GIGOS_DEMO === "1" });
+    revalidatePath("/triage");
+    return NextResponse.json({ ok: true, result });
+  } catch (err) {
+    return NextResponse.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
+  }
+}
