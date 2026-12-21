@@ -14,6 +14,7 @@ import {
   type RateType,
 } from "../constants";
 import { claudePrompt } from "../llm-cli";
+import { bidder, readProfile } from "../profile";
 import type { ProposalGrade } from "./grade-schema";
 import { fetchBrief } from "./brief";
 import { renderPdf, pdfPageCount } from "./pdf";
@@ -41,24 +42,14 @@ interface BidderProfile {
   name: string;
   profilePath: string;
 }
-async function loadBidderProfile(): Promise<BidderProfile> {
-  const file = process.env.GIGOS_PROFILE ?? path.join(process.cwd(), "gigos.profile.json");
-  let raw: { name?: string; profilePath?: string } = {};
-  try {
-    raw = JSON.parse(await readFile(file, "utf-8"));
-  } catch {
-    // no profile yet — the error below says what to do
-  }
-  const envPath = process.env.PITCH_BASE_PROFILE ?? process.env.KIT_BASE_RESUME;
-  const profilePath = envPath ?? raw.profilePath;
+function loadBidderProfile(): BidderProfile {
+  const b = bidder(readProfile());
+  const profilePath = process.env.PITCH_BASE_PROFILE ?? process.env.KIT_BASE_RESUME ?? b.profilePath;
   if (!profilePath)
     throw new Error(
       "No base profile — set profilePath in gigos.profile.json to your résumé or profile file (HTML, Markdown or text).",
     );
-  return {
-    name: raw.name?.trim() || "the freelancer",
-    profilePath: profilePath.startsWith("~") ? path.join(process.env.HOME ?? "", profilePath.slice(1)) : profilePath,
-  };
+  return { name: b.name, profilePath };
 }
 
 export function pitchDir(gigId: string): string {
@@ -154,8 +145,8 @@ export async function resolveBrief(
 
 export async function generateProposal(gigId: string): Promise<ProposalResult> {
   const gig = await loadGig(gigId);
-  const bidder = await loadBidderProfile();
-  const baseHtml = await readFile(bidder.profilePath, "utf-8");
+  const who = loadBidderProfile();
+  const baseHtml = await readFile(who.profilePath, "utf-8");
   const brief = await resolveBrief(gig);
 
   const budgetFitLabel = BUDGET_FIT_META[gig.budgetFit as BudgetFit]?.label ?? gig.budgetFit;
@@ -192,7 +183,7 @@ export async function generateProposal(gigId: string): Promise<ProposalResult> {
   let proposalHtml = extractHtmlDocument(
     await claudePrompt({
       model: MODEL,
-      system: proposalSystem(bidder.name),
+      system: proposalSystem(who.name),
       prompt: proposalPrompt(clampText(htmlToText(baseHtml), 8_000), brief, target, dateLine),
       timeoutMs: PITCH_CLI_TIMEOUT_MS,
     }),
@@ -203,7 +194,7 @@ export async function generateProposal(gigId: string): Promise<ProposalResult> {
     proposalHtml = extractHtmlDocument(
       await claudePrompt({
         model: MODEL,
-        system: proposalSystem(bidder.name),
+        system: proposalSystem(who.name),
         prompt: condensePrompt(proposalHtml),
         timeoutMs: PITCH_CLI_TIMEOUT_MS,
       }),

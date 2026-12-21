@@ -1,50 +1,28 @@
 {
-  "$comment": "Copy to gigos.profile.json and make it yours. This is how GigOS knows what YOU bid on. Everything is local.",
+  "$comment": "Run `npm run setup` to write gigos.profile.json, or copy this file and make it yours. This is how GigOS knows what YOU bid on. Everything is local.",
+  "version": 2,
   "name": "Your Name",
-  "headline": "Full-stack developer · Next.js, Shopify, dashboards",
+  "headline": "Shopify & web builds",
   "profilePath": "~/Documents/my-resume.html",
   "$profilePath": "Your résumé or profile (HTML, Markdown or text). The proposal writer may only use facts from this file, and signs with \"name\".",
-  "skills": {
-    "next.js": 14,
-    "nextjs": 14,
-    "react": 12,
-    "shopify": 12,
-    "typescript": 10,
-    "node.js": 8,
-    "nodejs": 8,
-    "dashboard": 10,
-    "web app": 8,
-    "landing page": 8,
-    "webflow": 6,
-    "tailwind": 6,
-    "supabase": 8,
-    "full stack": 8,
-    "full-stack": 8,
-    "api": 4,
-    "ecommerce": 6,
-    "e-commerce": 6,
-    "website": 4,
-    "javascript": 5
-  },
-  "offLane": [
-    "logo",
-    "seo",
-    "google ads",
-    "video editing",
-    "data entry",
-    "social media",
-    "translation",
-    "photoshop",
-    "writing"
+  "lanes": [
+    {
+      "id": "shopify",
+      "label": "Shopify / e-commerce",
+      "query": "shopify",
+      "trends": ["WordPress", "Website Design", "eCommerce"],
+      "queries": ["wordpress", "website design", "ecommerce"],
+      "skills": {
+        "wordpress": 14,
+        "website design": 14,
+        "ecommerce": 14,
+        "shopify": 10
+      },
+      "pickedAt": "2026-12-21T00:00:00.000Z"
+    }
   ],
-  "queries": [
-    "next.js",
-    "react",
-    "shopify",
-    "dashboard",
-    "web app",
-    "landing page"
-  ],
+  "$lanes": "One entry per freelancing lane. `trends` are the 3 skills shared by the lane's top 10 earners that you picked; setup fills `queries` and `skills` from them and caches the market you saw under `market`.",
+  "offLane": ["logo", "data entry"],
   "budgetFloor": {
     "hourlyUsd": 30,
     "fixedUsd": 1500
@@ -52,5 +30,18 @@
   "budgetBelow": {
     "hourlyUsd": 15,
     "fixedUsd": 300
+  },
+  "fit": {
+    "weights": {
+      "skills": 50,
+      "budget": 25,
+      "competition": 10,
+      "engagement": 5,
+      "platform": 10
+    },
+    "cutoffs": {
+      "strong": 75,
+      "stretch": 50
+    }
   }
 }
