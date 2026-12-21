@@ -99,9 +99,9 @@ Which would you trust with your client list: a local model you can't fully see, 
 
 Install (Mac/Linux, needs Node 20+ and git):
 
-curl -fsSL https://raw.githubusercontent.com/<owner>/gigos/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/scripts/install.sh | bash
 
-Repo: github.com/<owner>/gigos · Nothing is sent on your behalf, ever.
+Repo: github.com/Pranav-Patil-Solutions/gigos · Nothing is sent on your behalf, ever.
 
 ---
 

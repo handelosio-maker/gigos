@@ -31,21 +31,48 @@ import { clampText, companySlug, extractHtmlDocument, htmlToText } from "./text"
 const MODEL = "claude-sonnet-5";
 // full-document generation regularly outruns the email pipeline's 300s default
 const PITCH_CLI_TIMEOUT_MS = 480_000;
-const DEFAULT_BASE_PROFILE =
-  "/Users/pranavpatil/Downloads/pranav-essentials/C--Users-Pranav/linkedin-improvement/Pranav-Resume-2026-07-12.html";
+/**
+ * Who is bidding. Read from gigos.profile.json (copy gigos.profile.example.json):
+ * `name` signs the proposal, `profilePath` points at the résumé / base profile
+ * (HTML, Markdown or plain text) whose facts the writer may use. Env
+ * PITCH_BASE_PROFILE / KIT_BASE_RESUME still override the path.
+ */
+interface BidderProfile {
+  name: string;
+  profilePath: string;
+}
+async function loadBidderProfile(): Promise<BidderProfile> {
+  const file = process.env.GIGOS_PROFILE ?? path.join(process.cwd(), "gigos.profile.json");
+  let raw: { name?: string; profilePath?: string } = {};
+  try {
+    raw = JSON.parse(await readFile(file, "utf-8"));
+  } catch {
+    // no profile yet — the error below says what to do
+  }
+  const envPath = process.env.PITCH_BASE_PROFILE ?? process.env.KIT_BASE_RESUME;
+  const profilePath = envPath ?? raw.profilePath;
+  if (!profilePath)
+    throw new Error(
+      "No base profile — set profilePath in gigos.profile.json to your résumé or profile file (HTML, Markdown or text).",
+    );
+  return {
+    name: raw.name?.trim() || "the freelancer",
+    profilePath: profilePath.startsWith("~") ? path.join(process.env.HOME ?? "", profilePath.slice(1)) : profilePath,
+  };
+}
 
 export function pitchDir(gigId: string): string {
   // PITCH_DIR=pitches-demo in demo mode keeps demo artifacts out of the real pitches/.
   return path.join(process.cwd(), process.env.PITCH_DIR || "pitches", gigId);
 }
 
-const PROPOSAL_SYSTEM = `You write a one-page client proposal for a freelance gig as a complete HTML document. Hard rules:
+const proposalSystem = (name: string) => `You write a one-page client proposal for a freelance gig as a complete HTML document. Hard rules:
 - Output ONLY a complete HTML document (doctype to </html>). No prose around it, no markdown fences.
 - Use the exact <style> skeleton provided in the prompt (A4 @page, clean typography). You may only fill <body>.
 - Structure, in order: (1) a 2–3 sentence HOOK that names the client's actual problem in the brief's own words and the single strongest relevant result from the freelancer's profile; (2) APPROACH — how the work gets done, concrete and brief-specific, never generic method-speak; (3) DELIVERABLES & SCOPE — a tight bullet list of exactly what is included (and one line of what is NOT, when the brief invites scope creep); (4) TIMELINE — realistic phases with durations; (5) INVESTMENT — the price or rate, justified in one or two sentences against the value/outcome, aligned to the stated budget and rate type; (6) CALL TO ACTION — one plain sentence proposing the specific next step (call, kickoff date, or reply).
 - 320–450 words of body text. Direct, specific, zero clichés ("I am writing to express…" is banned). Write like a strong human writer: plain verbs, concrete nouns, real numbers, varied sentence rhythm. Banned words/phrases: leverage(d), spearheaded, passionate, dynamic, synergy, results-driven, proven track record, utilize, delve, showcase, cutting-edge, fast-paced environment, thrilled, excited.
 - Ground EVERY claim in the profile facts provided. NEVER invent clients, projects, results, tools, or skills the freelancer does not have. Re-phrasing, re-ordering, emphasizing, and cutting are allowed; fabricating is not.
-- Sign off "Pranav Patil" with the contact line from the profile facts.`;
+- Sign off "${name}" with the contact line from the profile facts.`;
 
 function proposalPrompt(
   profileFacts: string,
@@ -127,9 +154,8 @@ export async function resolveBrief(
 
 export async function generateProposal(gigId: string): Promise<ProposalResult> {
   const gig = await loadGig(gigId);
-  const basePath =
-    process.env.PITCH_BASE_PROFILE ?? process.env.KIT_BASE_RESUME ?? DEFAULT_BASE_PROFILE;
-  const baseHtml = await readFile(basePath, "utf-8");
+  const bidder = await loadBidderProfile();
+  const baseHtml = await readFile(bidder.profilePath, "utf-8");
   const brief = await resolveBrief(gig);
 
   const budgetFitLabel = BUDGET_FIT_META[gig.budgetFit as BudgetFit]?.label ?? gig.budgetFit;
@@ -166,7 +192,7 @@ export async function generateProposal(gigId: string): Promise<ProposalResult> {
   let proposalHtml = extractHtmlDocument(
     await claudePrompt({
       model: MODEL,
-      system: PROPOSAL_SYSTEM,
+      system: proposalSystem(bidder.name),
       prompt: proposalPrompt(clampText(htmlToText(baseHtml), 8_000), brief, target, dateLine),
       timeoutMs: PITCH_CLI_TIMEOUT_MS,
     }),
@@ -177,7 +203,7 @@ export async function generateProposal(gigId: string): Promise<ProposalResult> {
     proposalHtml = extractHtmlDocument(
       await claudePrompt({
         model: MODEL,
-        system: PROPOSAL_SYSTEM,
+        system: proposalSystem(bidder.name),
         prompt: condensePrompt(proposalHtml),
         timeoutMs: PITCH_CLI_TIMEOUT_MS,
       }),

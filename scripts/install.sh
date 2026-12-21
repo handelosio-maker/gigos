@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # GigOS installer: one command, your machine, no account.
-#   curl -fsSL https://raw.githubusercontent.com/<owner>/gigos/main/scripts/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/scripts/install.sh | bash
 # or, inside a clone:  bash scripts/install.sh
 set -euo pipefail
 
 GIGOS_HOME="${GIGOS_HOME:-$HOME/gigos}"
-REPO="${GIGOS_REPO:-https://github.com/<owner>/gigos.git}"
+REPO="${GIGOS_REPO:-https://github.com/Pranav-Patil-Solutions/gigos.git}"
 
 say() { printf '\033[1;33m▸\033[0m %s\n' "$*"; }
 

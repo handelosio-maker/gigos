@@ -20,7 +20,7 @@ folder is missing, run the installer first (see Install).
 ## Install (once)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/<owner>/gigos/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/scripts/install.sh | bash
 ```
 
 or, with the repository already cloned, `bash scripts/install.sh`. It installs
@@ -28,6 +28,8 @@ dependencies, creates the database, copies `gigos.profile.example.json` to
 `gigos.profile.json`, and prints what to edit. Then ask the user three things
 and write them into `gigos.profile.json`:
 
+0. **Who they are**: `name` (signs every proposal) and `profilePath`, the résumé
+   or profile file the writer may draw facts from. Nothing else is ever claimed.
 1. **What they bid on**: 8–20 keywords with a weight each (`"skills"`), e.g. a
    copywriter gets `"landing page copy": 14, "email sequence": 12, "brand voice": 10`.
 2. **What they never want** (`"offLane"`), e.g. a designer lists `"wordpress plugin"`.

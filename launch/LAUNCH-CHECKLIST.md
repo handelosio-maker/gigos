@@ -27,18 +27,17 @@
 - [ ] **Claude CLI login expired.** Run `claude` in a terminal and sign in before
       you record, or the live proposal step fails on camera. Demo-mode Studio
       works without it.
-- [ ] **No GitHub remote.** The repo has no `origin`. The install one-liner and
-      the first comment need a public repo. Decide the name, push, then replace
-      `<owner>` in `scripts/install.sh`, `skills/gigos/SKILL.md`, the video
-      script and the posts (`grep -rn '<owner>'`).
-- [ ] **Secrets check before the repo goes public:** `.env.local` is gitignored
-      but `lib/pitch/generate.ts:35` hardcodes a path to your résumé HTML and
-      the sign-off "Pranav Patil". Move both into the profile before publishing
-      the code (small follow-up, not done here).
+- [x] Repo: github.com/Pranav-Patil-Solutions/gigos (private, branch
+      `launch/linkedin-prep` pushed). Placeholders replaced. Still to do: merge to
+      `main` (the install URL points at `main`) and flip the repo to public before
+      the first post.
+- [x] Personal details out of the code: `lib/pitch/generate.ts` now reads `name`
+      and `profilePath` from `gigos.profile.json`. Set `profilePath` to your résumé
+      HTML in your own `gigos.profile.json` before the next live proposal run.
 - [ ] Fill the `<brackets>` in the posts with real numbers. Post 3 needs an
       actual timed Ollama run; Ollama is not installed on this Mac today.
 - [ ] Record the video from `launch/DEMO-VIDEO-SCRIPT.md`. Never show :3313.
-- [ ] Merge `launch/linkedin-prep` (12 files) once you've looked at the screens.
+- [ ] Merge `launch/linkedin-prep` into `main` once you've looked at the screens.
 
 ## Not for this launch (parked)
 
