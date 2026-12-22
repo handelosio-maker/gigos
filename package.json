@@ -13,6 +13,8 @@
     "db:studio": "drizzle-kit studio",
     "test": "vitest run",
     "setup": "tsx scripts/setup.ts",
+    "service:generate": "drizzle-kit generate --config drizzle-service.config.ts",
+    "service:migrate": "tsx scripts/service-migrate.ts",
     "demo": "bash scripts/demo.sh",
     "demo:seed": "bash scripts/demo.sh --seed-only",
     "demo:live": "DATABASE_URL=file:/Users/pranavpatil/gigos/demo.db tsx scripts/fetch-live-gigs.ts"
@@ -36,6 +38,7 @@
     "next-themes": "^0.4.6",
     "pdf-lib": "^1.17.1",
     "playwright-core": "1.61.1",
+    "postgres": "^4.3.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "recharts": "^3.9.2",
