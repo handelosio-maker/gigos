@@ -4,12 +4,13 @@
  *  - new cut-offs re-derive `gigs.fit_band` for every gig with a score;
  *  - new weights, skills, off-lane words or rate floors re-score every open
  *    (`status = 'new'`) scouted brief from its cached `brief_text`.
- * Both doors call `applyProfileToDb` right after `writeProfile`.
+ * Both doors call `applyProfileToDb` first and `writeProfile` after it, so a
+ * failed database step leaves the file untouched and the next save retries.
  */
 
 import type { Client } from "@libsql/client";
 import { scoreBrief, type BudgetFlag, type FitCutoffs } from "./fit";
-import { mergedSkills, type ProfileV2 } from "./profile";
+import { DEFAULT_PROFILE, mergedSkills, type ProfileV2 } from "./profile-shape";
 
 function stable(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
@@ -24,16 +25,20 @@ function stable(v: unknown): string {
 }
 const same = (a: unknown, b: unknown): boolean => stable(a) === stable(b);
 
-/** Which side effects a profile change needs. `prev` null (first save) needs none. */
+/**
+ * Which side effects a profile change needs. With no previous profile (first
+ * save) the comparison runs against the defaults, because an existing database
+ * was scored and banded with them.
+ */
 export function fitChanged(prev: ProfileV2 | null, next: ProfileV2): { rescore: boolean; reband: boolean } {
-  if (!prev) return { rescore: false, reband: false };
+  const base = prev ?? DEFAULT_PROFILE;
   const rescore =
-    !same(prev.fit.weights, next.fit.weights) ||
-    !same(mergedSkills(prev), mergedSkills(next)) ||
-    !same(prev.offLane, next.offLane) ||
-    !same(prev.budgetFloor, next.budgetFloor) ||
-    !same(prev.budgetBelow, next.budgetBelow);
-  const reband = !same(prev.fit.cutoffs, next.fit.cutoffs);
+    !same(base.fit.weights, next.fit.weights) ||
+    !same(mergedSkills(base), mergedSkills(next)) ||
+    !same(base.offLane, next.offLane) ||
+    !same(base.budgetFloor, next.budgetFloor) ||
+    !same(base.budgetBelow, next.budgetBelow);
+  const reband = !same(base.fit.cutoffs, next.fit.cutoffs);
   return { rescore, reband };
 }
 
@@ -58,7 +63,8 @@ export async function rescoreScoutGigs(client: Client, profile: ProfileV2): Prom
   let updated = 0;
   for (const row of open.rows) {
     const flag = row.budget_flag;
-    const budgetFlag: BudgetFlag = flag === "in_range" || flag === "below" ? flag : "unknown";
+    // "above" (imported scraper gigs) is at or above the floor: in budget.
+    const budgetFlag: BudgetFlag = flag === "in_range" || flag === "above" ? "in_range" : flag === "below" ? "below" : "unknown";
     const bidsMatch = BIDS_RE.exec(String(row.reason ?? ""));
     const s = scoreBrief(
       { title: String(row.title ?? ""), text: String(row.brief_text ?? ""), budgetFlag, bids: bidsMatch ? Number(bidsMatch[1]) : null },
@@ -71,12 +77,14 @@ export async function rescoreScoutGigs(client: Client, profile: ProfileV2): Prom
   return updated;
 }
 
+/** `full` re-bands and re-scores regardless of what changed (the previous profile could not be read). */
 export async function applyProfileToDb(
   client: Client,
   prev: ProfileV2 | null,
   next: ProfileV2,
+  opts: { full?: boolean } = {},
 ): Promise<{ rebanded: number; rescored: number }> {
-  const { rescore, reband } = fitChanged(prev, next);
+  const { rescore, reband } = opts.full ? { rescore: true, reband: true } : fitChanged(prev, next);
   const rebanded = reband ? await rebandGigs(client, next.fit.cutoffs) : 0;
   const rescored = rescore ? await rescoreScoutGigs(client, next) : 0;
   return { rebanded, rescored };

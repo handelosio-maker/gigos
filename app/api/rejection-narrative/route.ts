@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { analyzeRejections, pct, verifyNarration } from "@/lib/analysis/rejections";
 import { gigBucketsFor } from "@/lib/buckets";
-import { readProfile } from "@/lib/profile";
+import { readProfileSafe } from "@/lib/profile";
 import { getAllApplications } from "@/lib/queries";
 import { claudePrompt } from "@/lib/llm-cli";
 
@@ -28,7 +28,7 @@ export async function POST() {
   }
   try {
     const apps = await getAllApplications();
-    const analysis = analyzeRejections(apps, gigBucketsFor(readProfile()));
+    const analysis = analyzeRejections(apps, gigBucketsFor(readProfileSafe().profile));
     if (analysis.rejected === 0) {
       return NextResponse.json(
         { ok: false, error: "No losses tracked yet — nothing to narrate." },

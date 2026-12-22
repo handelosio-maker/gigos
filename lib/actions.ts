@@ -6,7 +6,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { db } from "./db";
 import { activities, gigs, scoutGigs, type Gig } from "./db/schema";
 import { deriveFitBand, statusMeta, type Status } from "./constants";
-import { readProfile } from "./profile";
+import { readProfileSafe } from "./profile";
 import { transitionPatch } from "./transitions";
 import type { GigInput } from "./types";
 
@@ -53,7 +53,7 @@ export async function createApplication(input: GigInput): Promise<{ id: string }
   const now = new Date();
   const status = input.status || "to_bid";
   const patch = transitionPatch(status, null);
-  const { cutoffs } = readProfile().fit;
+  const { cutoffs } = readProfileSafe().profile.fit;
 
   await db
     .insert(gigs)
@@ -171,7 +171,7 @@ export async function updateApplication(
   const status = input.status || existing.status;
   const statusChanged = status !== existing.status;
   const patch = statusChanged ? transitionPatch(status, existing) : {};
-  const { cutoffs } = readProfile().fit;
+  const { cutoffs } = readProfileSafe().profile.fit;
 
   await db
     .update(gigs)
@@ -269,7 +269,7 @@ export async function patchApplication(
   if (!existing) throw new Error("Gig not found.");
 
   const set: Record<string, unknown> = { updatedAt: new Date() };
-  const { cutoffs } = readProfile().fit;
+  const { cutoffs } = readProfileSafe().profile.fit;
   for (const [key, raw] of Object.entries(patch)) {
     if (!(PATCHABLE as readonly string[]).includes(key)) continue;
     let value: unknown = raw === "" ? null : raw;

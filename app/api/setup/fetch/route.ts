@@ -3,13 +3,16 @@ import { NextResponse } from "next/server";
 import { dbClient } from "@/lib/db";
 import { fetchLiveGigs } from "@/lib/live-gigs";
 import { readProfile } from "@/lib/profile";
+import { rejectCrossSite } from "@/lib/request-guard";
 
 /**
  * POST /api/setup/fetch — the Market card's "Fetch live gigs": pull current
  * briefs for every lane's trends into scout_gigs, 10 per lane, then refresh
  * Discover. In the demo the live briefs replace the seeded ones, as `npm run demo` does.
  */
-export async function POST() {
+export async function POST(request: Request) {
+  const rejected = rejectCrossSite(request);
+  if (rejected) return rejected;
   try {
     const profile = readProfile();
     const result = await fetchLiveGigs({ client: dbClient, profile, replaceSeeded: process.env.GIGOS_DEMO === "1" });

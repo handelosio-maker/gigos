@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,7 +36,18 @@ const distinct = (xs: string[]) => [...new Map(xs.map((t) => [t.trim().toLowerCa
 const money = (rate: number | null) => (rate == null ? "—" : `$${rate}/h`);
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
-export function SetupWizard({ initial, lanes, demo }: { initial: ProfileV2; lanes: LaneDef[]; demo: boolean }) {
+export function SetupWizard({
+  initial,
+  lanes,
+  demo,
+  profileError = null,
+}: {
+  initial: ProfileV2;
+  lanes: LaneDef[];
+  demo: boolean;
+  /** Set when gigos.profile.json exists but could not be read; saving replaces it. */
+  profileError?: string | null;
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const stepParam = params.get("step");
@@ -76,6 +87,19 @@ export function SetupWizard({ initial, lanes, demo }: { initial: ProfileV2; lane
 
   const snapshot = def && market?.laneId === def.id ? market.snapshot : null;
   const trends = snapshot ? distinct(picked) : distinct(manual);
+
+  // Picked trends belong to a lane: switching lanes starts the pick over
+  // (back to the current lane restores what was saved).
+  const lastLaneId = useRef<string | undefined>(current?.id);
+  useEffect(() => {
+    const id = def?.id;
+    if (id === lastLaneId.current) return;
+    lastLaneId.current = id;
+    setPicked(id && id === current?.id ? (current?.trends ?? []) : []);
+    setManual(["", "", ""]);
+    setHint(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [def?.id]);
 
   const fit: { value: FitSettings | null; error: string | null } = useMemo(() => {
     try {
@@ -187,6 +211,12 @@ export function SetupWizard({ initial, lanes, demo }: { initial: ProfileV2; lane
 
   return (
     <section data-step={step} className="space-y-5">
+      {profileError && (
+        <p data-profile-error className="rounded-xl border border-[#C2410C]/40 bg-[#C2410C]/10 px-4 py-3 text-[13px] text-ink-2">
+          {profileError}. The app is running on the default settings. Saving here replaces that file, or fix it by hand
+          and reload.
+        </p>
+      )}
       {demo && (
         <p
           data-demo-notice

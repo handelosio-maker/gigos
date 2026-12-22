@@ -3,7 +3,7 @@
  * Insights' "where do I win" table group by these; the last bucket is always
  * "Other". A lane matches a title when any of its trends, its directory query
  * or (for a lane without trends, such as an upgraded v1 profile) its top
- * skills appear in the title, literally.
+ * skills appear in the title, literally and at the start of a word.
  */
 
 import type { ProfileV2 } from "./profile";
@@ -32,7 +32,10 @@ export function gigBucketsFor(p: ProfileV2): GigBucket[] {
         .slice(0, 8)
         .forEach(([k]) => terms.add(k.toLowerCase()));
     }
-    const match = terms.size ? new RegExp([...terms].map(escapeRegExp).join("|"), "i") : NEVER;
+    // Start-of-word, like matchesKeyword: "ai" must not hit "Email" or "Maintain".
+    const match = terms.size
+      ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${[...terms].map(escapeRegExp).join("|")})`, "iu")
+      : NEVER;
     return { key: lane.id, label: lane.label, match };
   });
   buckets.push({ ...OTHER_BUCKET, match: NEVER });

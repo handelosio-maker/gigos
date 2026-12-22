@@ -209,3 +209,34 @@ first checkpoint each phase.
     checksums of `gigos.db` and `gigos.profile.json` before and after.
     **Rule: a verification server gets every writable target (DB, profile,
     artifact dir) redirected, and the gate checks the real files' hashes.**
+
+## 2026-12-22 — Setup & Market, final review
+
+28. **Two matchers, one rule, applied to one.** The spec's start-of-word rule went into
+    `matchesKeyword` (scoring) but the lane buckets kept a plain substring regex, so
+    the AI lane's query `ai` claimed "Email newsletter" and "Maintain our theme" in
+    reco's lane share and Insights. The fresh reviewer caught it; a lookbehind on the
+    bucket regex fixed it. **Rule: when a spec states a matching rule, grep for every
+    place a title or text is matched and name them in the plan; one primitive, or one
+    test per matcher.**
+
+29. **"First save" was treated as "nothing to apply".** `fitChanged(null, next)` returned
+    no work, so a user with an existing database and no profile file saved new
+    cut-offs and kept stale stored bands. The baseline for a first save is the
+    defaults the database was scored with. **Rule: a diff-driven side effect compares
+    against what the data was last computed with, never against "nothing".**
+
+30. **A local server still has a browser in front of it.** The profile-writing route
+    accepted any `text/plain` POST (no CORS preflight), so a page open in the same
+    browser could rewrite `gigos.profile.json`, including `profilePath`, which the
+    proposal writer reads. Fix: JSON only plus Origin / Sec-Fetch-Site checks.
+    **Rule: every route that writes a file or the database gets the same-origin guard,
+    even on localhost.**
+
+31. **One unreadable file took the whole app down.** The root layout read the profile
+    and threw, so a corrupt `gigos.profile.json` blanked every page including /setup,
+    and both doors refused to overwrite it. Pages and actions now read defaults plus
+    the error (shown on /setup); both doors replace an unreadable file and re-apply
+    the database in full. **Rule: a config file the app reads on every request is read
+    through a safe reader that returns defaults plus the error, and the page that
+    edits it can always overwrite it.**

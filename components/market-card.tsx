@@ -34,7 +34,11 @@ export function MarketCard({ lanes }: { lanes: LaneCard[] }) {
   const fetchLive = async () => {
     setPending(true);
     try {
-      const r = await fetchJson<FetchResponse>("/api/setup/fetch", { method: "POST" });
+      const r = await fetchJson<FetchResponse>("/api/setup/fetch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
       if (!r.ok) throw new Error(r.error);
       if (r.result.skipped) toast.error(r.result.skipped);
       else if (r.result.lanes.length === 0) toast.message("No lanes to fetch for yet.");

@@ -37,6 +37,33 @@ export function readProfile(file: string = profileFile()): ProfileV2 {
   return raw.version === undefined ? upgradeV1(raw) : validateProfile(raw);
 }
 
+/**
+ * The profile for the app's pages and actions: the defaults plus the error
+ * message when the file cannot be read, so one bad file never takes every
+ * page down. The Setup page shows `error`; saving there replaces the file.
+ */
+export function readProfileSafe(file: string = profileFile()): { profile: ProfileV2; error: string | null } {
+  try {
+    return { profile: readProfile(file), error: null };
+  } catch (err) {
+    return { profile: structuredClone(DEFAULT_PROFILE), error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/**
+ * The profile a save replaces: null when there is none, and null with a
+ * warning when the file exists but cannot be read (the save replaces it and
+ * the database is re-banded and re-scored in full).
+ */
+export function readPreviousProfile(file: string = profileFile()): { prev: ProfileV2 | null; warning: string | null } {
+  if (!existsSync(file)) return { prev: null, warning: null };
+  try {
+    return { prev: readProfile(file), warning: null };
+  } catch (err) {
+    return { prev: null, warning: `${err instanceof Error ? err.message : String(err)} — this save replaces it.` };
+  }
+}
+
 /** Validate and write the profile (2-space JSON, trailing newline), creating the folder if needed. */
 export function writeProfile(p: ProfileV2, file: string = profileFile()): void {
   const valid = validateProfile(p);

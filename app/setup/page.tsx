@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { SetupWizard } from "@/components/setup-wizard";
 import { LANES } from "@/lib/lanes";
-import { readProfile } from "@/lib/profile";
+import { readProfileSafe } from "@/lib/profile";
 
 /**
  * Setup — the app door to gigos.profile.json. Same four steps as
@@ -9,7 +9,7 @@ import { readProfile } from "@/lib/profile";
  * Read-only in demo mode (GIGOS_DEMO=1).
  */
 export default function SetupPage() {
-  const profile = readProfile();
+  const { profile, error } = readProfileSafe();
   const demo = process.env.GIGOS_DEMO === "1";
 
   return (
@@ -24,7 +24,7 @@ export default function SetupPage() {
       </header>
 
       <Suspense fallback={null}>
-        <SetupWizard initial={profile} lanes={LANES} demo={demo} />
+        <SetupWizard initial={profile} lanes={LANES} demo={demo} profileError={error} />
       </Suspense>
     </div>
   );

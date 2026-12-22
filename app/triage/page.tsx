@@ -4,7 +4,7 @@ import { scoutGigs } from "@/lib/db/schema";
 import { getAllApplications, getScoutJobs } from "@/lib/queries";
 import { analyzeRejections, highRejectRoleBuckets } from "@/lib/analysis/rejections";
 import { gigBucketsFor } from "@/lib/buckets";
-import { readProfile } from "@/lib/profile";
+import { readProfileSafe } from "@/lib/profile";
 import { buildAffinityProfile } from "@/lib/reco/profile";
 import { scoreScoutJob, type Recommendation } from "@/lib/reco/score";
 import { JobBoard } from "@/components/job-board";
@@ -22,7 +22,7 @@ export default async function DiscoverPage({
 }) {
   const { tab: rawTab } = await searchParams;
   const tab: Tab = rawTab === "dismissed" || rawTab === "promoted" ? rawTab : "new";
-  const profile = readProfile();
+  const { profile } = readProfileSafe();
   const laneCards: LaneCard[] = profile.lanes.map((l) => {
     const rates = (l.market?.top ?? []).map((p) => p.rate).filter((r): r is number => r != null);
     return {

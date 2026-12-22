@@ -1,15 +1,16 @@
-import { existsSync } from "node:fs";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { dbClient } from "@/lib/db";
 import { LANES } from "@/lib/lanes";
-import { profileFile, readProfile, validateProfile, writeProfile } from "@/lib/profile";
+import { profileFile, readPreviousProfile, readProfile, validateProfile, writeProfile } from "@/lib/profile";
 import { applyProfileToDb } from "@/lib/profile-apply";
+import { rejectCrossSite } from "@/lib/request-guard";
 
 /**
  * The Setup page's door to gigos.profile.json.
  *  GET  → the current profile (v1 upgraded in memory), whether this is the demo, and the lane list.
- *  POST → validate, write, re-band / re-score the database, refresh every page.
+ *  POST → validate, re-band / re-score the database, write, refresh every page.
+ *         Same-origin JSON only (see lib/request-guard.ts).
  */
 
 const isDemo = () => process.env.GIGOS_DEMO === "1";
@@ -24,6 +25,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const rejected = rejectCrossSite(request);
+  if (rejected) return rejected;
   if (isDemo()) {
     return NextResponse.json(
       { ok: false, error: "Demo profile is read-only; run npm run setup on your real GigOS." },
@@ -44,11 +47,13 @@ export async function POST(request: Request) {
   }
   try {
     const file = profileFile();
-    const prev = existsSync(file) ? readProfile(file) : null;
+    // An unreadable previous file is replaced, and the database re-done in full.
+    const { prev, warning } = readPreviousProfile(file);
+    // Database first: if it fails, nothing was written and the next save retries it.
+    const { rebanded, rescored } = await applyProfileToDb(dbClient, prev, next, { full: warning !== null });
     writeProfile(next, file);
-    const { rebanded, rescored } = await applyProfileToDb(dbClient, prev, next);
     revalidatePath("/", "layout");
-    return NextResponse.json({ ok: true, rebanded, rescored });
+    return NextResponse.json({ ok: true, rebanded, rescored, warning });
   } catch (err) {
     return NextResponse.json({ ok: false, error: message(err) }, { status: 500 });
   }

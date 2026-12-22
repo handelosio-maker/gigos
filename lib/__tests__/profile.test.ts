@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { laneDef } from "../lanes";
 import { DEFAULT_WEIGHTS } from "../fit";
-import { laneFromPick, mergedQueries, mergedSkills, readProfile, upgradeV1, upsertLane, writeProfile, DEFAULT_PROFILE } from "../profile";
+import { laneFromPick, mergedQueries, mergedSkills, readPreviousProfile, readProfile, readProfileSafe, upgradeV1, upsertLane, writeProfile, DEFAULT_PROFILE } from "../profile";
 
 const V1 = { name: "A", headline: "h", profilePath: "~/r.html", skills: { react: 12, shopify: 14 }, offLane: ["logo"], queries: ["react"], budgetFloor: { hourlyUsd: 40, fixedUsd: 2000 }, budgetBelow: { hourlyUsd: 15, fixedUsd: 300 } };
 
@@ -27,6 +27,26 @@ describe("profile v2", () => {
     const f = path.join(dir, "bad.json");
     writeFileSync(f, "{ not json");
     expect(() => readProfile(f)).toThrow(`Could not read ${f}`);
+  });
+  it("readProfileSafe falls back to the defaults and reports the problem", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "gigos-"));
+    const f = path.join(dir, "bad.json");
+    writeFileSync(f, "{ not json");
+    const r = readProfileSafe(f);
+    expect(r.profile).toEqual(DEFAULT_PROFILE);
+    expect(r.error).toContain(`Could not read ${f}`);
+    expect(readProfileSafe(path.join(dir, "none.json"))).toEqual({ profile: DEFAULT_PROFILE, error: null });
+  });
+  it("readPreviousProfile gives null with a warning for an unreadable file", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "gigos-"));
+    const f = path.join(dir, "bad.json");
+    writeFileSync(f, "{ not json");
+    const r = readPreviousProfile(f);
+    expect(r.prev).toBeNull();
+    expect(r.warning).toContain(`Could not read ${f}`);
+    expect(readPreviousProfile(path.join(dir, "none.json"))).toEqual({ prev: null, warning: null });
+    writeFileSync(path.join(dir, "v1.json"), JSON.stringify(V1));
+    expect(readPreviousProfile(path.join(dir, "v1.json")).prev?.lanes[0].id).toBe("my-lane");
   });
   it("laneFromPick builds queries and skills from the 3 trends", () => {
     const lane = laneFromPick(laneDef("shopify")!, ["WordPress", "Website Design", "eCommerce"]);

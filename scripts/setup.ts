@@ -22,7 +22,7 @@ import { createClient } from "@libsql/client";
 import { DEFAULT_FIT, FIT_WEIGHT_KEYS, FIT_WEIGHT_LABELS, validateFit, type FitCutoffs, type FitSettings, type FitWeightKey, type FitWeights } from "../lib/fit";
 import { LANES, laneDef, otherLane, resolveLane, type LaneDef } from "../lib/lanes";
 import { fetchMarket, MarketUnavailableError } from "../lib/market";
-import { laneFromPick, profileFile, readProfile, upsertLane, writeProfile, type Floors, type Lane, type MarketSnapshot, type ProfileV2 } from "../lib/profile";
+import { DEFAULT_PROFILE, laneFromPick, profileFile, readPreviousProfile, readProfile, upsertLane, validateProfile, writeProfile, type Floors, type Lane, type MarketSnapshot, type ProfileV2 } from "../lib/profile";
 import { applyProfileToDb } from "../lib/profile-apply";
 
 class ExitError extends Error {
@@ -302,12 +302,12 @@ function dbUrl(): string {
   return process.env.TURSO_DATABASE_URL ?? process.env.DATABASE_URL ?? `file:${path.join(process.cwd(), "gigos.db")}`;
 }
 
-async function applyToDb(prev: ProfileV2 | null, next: ProfileV2): Promise<string> {
+async function applyToDb(prev: ProfileV2 | null, next: ProfileV2, full: boolean): Promise<string> {
   const url = dbUrl();
   if (url.startsWith("file:") && !existsSync(url.slice("file:".length))) return "(no database yet)";
   const client = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN ?? process.env.DATABASE_AUTH_TOKEN });
   try {
-    const r = await applyProfileToDb(client, prev, next);
+    const r = await applyProfileToDb(client, prev, next, { full });
     const parts = [];
     if (r.rebanded) parts.push(`${r.rebanded} gigs re-banded`);
     if (r.rescored) parts.push(`${r.rescored} open briefs re-scored`);
@@ -366,10 +366,13 @@ async function setupFlow(file: string): Promise<void> {
   const yes = flags.yes;
   const rl = yes ? null : new Prompter();
   try {
-    let prev: ProfileV2 | null = existsSync(file) ? readProfile(file) : null;
+    const previous = readPreviousProfile(file);
+    let prev: ProfileV2 | null = previous.prev;
+    let replacing = previous.warning !== null;
     let add = flags.add;
     let firstPass = true;
     console.log("GigOS setup");
+    if (previous.warning) console.log(`     ${previous.warning}`);
 
     for (;;) {
       // 1/4 lane
@@ -400,7 +403,7 @@ async function setupFlow(file: string): Promise<void> {
       else fail("Pick exactly 3 trends: --trends a,b,c");
       console.log(`     Trends: ${trends.join(", ")}`);
 
-      const base: ProfileV2 = prev ?? readProfile(file);
+      const base: ProfileV2 = prev ?? structuredClone(DEFAULT_PROFILE);
 
       // 3/4 fit (profile-wide: asked once)
       let fit: FitSettings = base.fit;
@@ -429,15 +432,17 @@ async function setupFlow(file: string): Promise<void> {
       }
 
       const lane: Lane = { ...laneFromPick(def, trends), ...(snapshot ? { market: snapshot } : {}) };
-      const next: ProfileV2 = { ...upsertLane(add ? base : { ...base, lanes: [] }, lane), fit, budgetFloor: floor, offLane };
+      const next = validateProfile({ ...upsertLane(add ? base : { ...base, lanes: [] }, lane), fit, budgetFloor: floor, offLane });
+      // Database first: if it fails, the file is untouched and the next run retries it.
+      const applied = await applyToDb(prev, next, replacing);
       writeProfile(next, file);
-      const applied = await applyToDb(prev, next);
       console.log(`     Saved ${file} · lane "${def.label}" with ${trends.join(", ")}. ${applied}`.trimEnd());
 
       if (!rl) break;
       const again = (await ask(rl, "     Add another lane? (y/N) › ")).toLowerCase();
       if (again !== "y" && again !== "yes") break;
       prev = next;
+      replacing = false;
       add = true;
       firstPass = false;
       delete answers.lane;

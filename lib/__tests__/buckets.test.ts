@@ -16,6 +16,13 @@ describe("lane buckets", () => {
     expect(bucketOf("c++ parser", gigBucketsFor(q)).key).toBe("web-dev");
     expect(bucketOf("nodexjs", gigBucketsFor(q)).key).toBe("other");
   });
+  it("matches lane terms at a word start only", () => {
+    const ai = upsertLane(DEFAULT_PROFILE, laneFromPick(laneDef("ai-automation")!, ["Chatbot", "Automation", "Python"]));
+    expect(bucketOf("Email newsletter for our shop", gigBucketsFor(ai)).key).toBe("other");
+    expect(bucketOf("Maintain our Shopify theme", gigBucketsFor(ai)).key).toBe("other");
+    expect(bucketOf("AI agent for support", gigBucketsFor(ai)).key).toBe("ai-automation");
+    expect(bucketOf("Automation of invoices", gigBucketsFor(ai)).key).toBe("ai-automation");
+  });
   it("a v1 profile yields one bucket from its skills", () => {
     const v1 = upgradeV1({ skills: { react: 12, shopify: 14 }, queries: ["react"] });
     expect(gigBucketsFor(v1).map((b) => b.key)).toEqual(["my-lane", "other"]);

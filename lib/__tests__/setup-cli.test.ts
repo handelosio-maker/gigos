@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -41,6 +41,15 @@ describe("npm run setup (non-interactive)", () => {
     const r = run(["--lane", "shopify", "--trends", "A,B,C", "--cutoffs", "50,75", "--yes"], env);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("Stretch must be below Strong");
+  });
+  it("replaces a corrupt profile and says so", () => {
+    const { dir, env } = fresh();
+    writeFileSync(`${dir}/profile.json`, "{ not json");
+    const r = run(["--lane", "shopify", "--trends", "A,B,C", "--yes"], env);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toContain("Could not read");
+    const p = JSON.parse(readFileSync(`${dir}/profile.json`, "utf8"));
+    expect(p.lanes.map((l: { id: string }) => l.id)).toEqual(["shopify"]);
   });
   it("--market prints JSON and writes nothing", () => {
     const { dir, env } = fresh();
