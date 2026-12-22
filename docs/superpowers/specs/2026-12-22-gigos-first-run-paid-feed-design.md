@@ -147,10 +147,13 @@ stays exactly as true as the posts say.
 - **Plan**: `free` or `pro`. `lib/plan.ts` exports
   `FREE = { tier: "free", maxLanes: 1, perLane: 10 }`,
   `PRO = { tier: "pro", maxLanes: null, perLane: 50 }`, and
-  `currentPlan()`, which returns Pro while the switch is off (so nothing
-  changes for anyone until Pranav flips it), and otherwise Pro when the local
-  license cache says the key is good, Free when there is no key or the cache
-  says it is not.
+  `LAUNCH = { tier: "pro", maxLanes: null, perLane: 10 }`: while the switch is
+  off everyone is on `LAUNCH`, which is today's behaviour exactly (every
+  lane, 10 per lane, no gate because the tier is "pro"); once it is on, the
+  plan is Pro when the local license cache says the key is good and Free when
+  there is no key or the cache says it is not. (Amended while planning: the
+  first draft said "Pro while off", which would have raised the launch's
+  10-per-lane fetch to 50.)
 - **The switch**: `lib/pro.ts` holds `UNLOCK_URL` (empty string until the
   service is live), `PLAN_NAME = "GigOS Pro"`, and `SERVICE_URL`. Everything
   about the tier reads these three; `GIGOS_SERVICE_URL` in the env overrides
