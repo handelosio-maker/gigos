@@ -35,6 +35,9 @@ export function realStripe(env: Env = process.env): StripeGateway | null {
         automatic_tax: { enabled: true },
         tax_id_collection: { enabled: true },
         billing_address_collection: "required",
+        // Records the buyer's agreement to the terms (business use only) on the session.
+        // Needs the Terms of Service URL set under Stripe → Settings → Public details.
+        consent_collection: { terms_of_service: "required" },
         allow_promotion_codes: true,
         success_url: successUrl,
         cancel_url: cancelUrl,

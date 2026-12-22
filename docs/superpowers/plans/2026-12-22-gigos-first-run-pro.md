@@ -575,6 +575,8 @@ Gate at the end of Task 13. Tasks 8–12 are unit-tested against in-memory doubl
 - [ ] A Vercel project for the service with `GIGOS_ROLE=service` and the env group from Task 12; the Stripe webhook endpoint pointed at it after the first deploy.
 - [ ] Operator details for the legal pages: name, address, email, VAT id (`LEGAL_OPERATOR_*`).
 - [ ] In the Stripe dashboard: the customer portal enabled and its link included in receipt emails (that is how a subscriber cancels; the app has no manage page).
+- [ ] In the Stripe dashboard: the Terms of Service URL (`<service>/legal/terms`) and Privacy URL set under Settings → Public details — Checkout requires agreement to the terms (`consent_collection`) and fails without that URL.
+- [ ] A number for the key-record deletion grace period after a subscription ends (the privacy draft says "a grace period"), and a lawyer's pass over the three legal drafts (the legal-compliance agent's flags are in the ledger and the final report).
 - [ ] A re-read of https://www.freelancer.com/about/apiterms before the switch flips.
 
 ### Task 8: The service role: bare document, routing, 404s
