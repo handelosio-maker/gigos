@@ -119,6 +119,18 @@ describe("scoreScoutJob (golden)", () => {
     expect(rec.why).toBe("Low overlap with your current pipeline.");
   });
 
+  it("never calls Other a lane in the why-line", () => {
+    // A pipeline of titles outside every lane makes Other the top bucket.
+    const offLane = buildAffinityProfile(
+      [app({ gigTitle: "Virtual assistant" }), app({ gigTitle: "Data entry" }), app({ gigTitle: "Bookkeeping" })],
+      TEST_BUCKETS,
+    );
+    expect(offLane.buckets[0].key).toBe("other");
+    const rec = scoreScoutJob({ title: "Bookkeeping help", budgetFlag: "in_range", platform: null, score: 80 }, offLane, [], OPTS);
+    expect(rec.why).not.toContain("Other lane");
+    expect(rec.why).toBe("Matches in budget · fit 80");
+  });
+
   it("§4 high-reject buckets come back excluded, ranked-last wording", () => {
     const rec = scoreScoutJob(
       { title: "Shopify website store redesign", budgetFlag: "in_range", platform: null, score: 82 },

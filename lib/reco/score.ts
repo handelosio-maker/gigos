@@ -1,4 +1,4 @@
-import { bucketOf, type GigBucket } from "@/lib/buckets";
+import { bucketOf, OTHER_BUCKET, type GigBucket } from "@/lib/buckets";
 import { ENGAGEMENT_RE, type FitWeights } from "@/lib/fit";
 import { titleTokens, type AffinityProfile } from "./profile";
 
@@ -109,7 +109,8 @@ export function scoreScoutJob(
   }
 
   const parts: string[] = [];
-  if (w.skills > 0 && bucketPts >= w.skills * 0.35) parts.push(`your ${bucket.label} lane`);
+  // "Other" is the catch-all, not one of the user's lanes — never name it as one.
+  if (w.skills > 0 && bucket.key !== OTHER_BUCKET.key && bucketPts >= w.skills * 0.35) parts.push(`your ${bucket.label} lane`);
   if (matched.length > 0)
     parts.push(`shares ${matched.slice(0, 2).map((k) => `“${k}”`).join(", ")}`);
   if (w.budget > 0 && budgetPts >= w.budget) parts.push("in budget");
