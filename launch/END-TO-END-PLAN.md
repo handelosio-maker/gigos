@@ -24,14 +24,14 @@ curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/s
 
 Today that URL points at a private repo whose `main` lacks everything since 21 Dec.
 
-- [ ] **A1 [me] Merge `launch/linkedin-prep` into `main`, push.** Fast-forward, no
+- [x] **A1 [me] Merge `launch/linkedin-prep` into `main`, push.** Fast-forward, no
       conflicts expected (main has had no other commits). Done: `git log main -1`
       shows `5e8af0e`.
 - [ ] **A2 [you] Flip the repo to public.** GitHub → Settings → Danger zone → Change
       visibility. Before you click: the repo has no `.env*` file tracked (checked:
       only `.env.example`), no real profile, no databases. Done: the curl above
       returns the script.
-- [ ] **A3 [together] Dry-run the install on a throwaway HOME** so the first stranger
+- [x] **A3 [together] Dry-run the install on a throwaway HOME** (done 23 Dec from the local clone: fresh HOME, clone, install, db created, no profile, skill linked, first open → `/setup?first=1`; the public-URL run is a one-liner once A2 is done) so the first stranger
       does not find the bug:
       ```bash
       HOME=$(mktemp -d) bash -c 'curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/scripts/install.sh | bash'
@@ -76,7 +76,7 @@ Today that URL points at a private repo whose `main` lacks everything since 21 D
       257); Post 3 `<X>/<A>/<Y>/<B>` from B5 and the `<Ollama model>` name. Send me the
       numbers and I replace them. Done: `grep '<' launch/LINKEDIN-POSTS.md` shows only
       the checklist line.
-- [ ] **C2 [me] Fix Post 2's stale line.** "Mine has 20 keywords and a $1,500 floor"
+- [x] **C2 [me] Fix Post 2's stale line.** "Mine has 20 keywords and a $1,500 floor"
       predates lanes. Replacement: "Mine has one lane, three trends and a floor; yours
       will be different, and nothing else changes." Done when you have read it.
 - [ ] **C3 [me] Re-run the post audit** (`linkedin-humanizer --mode audit`) on the three

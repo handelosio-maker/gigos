@@ -58,9 +58,9 @@ A skill means: a folder on your machine, a SQLite file, and a short instructions
 
 No account. No server of mine. No API key. The model that writes your proposals is the subscription you already pay for, or a local model if you run one. Change one line in a config file and it switches. A paid tier for more lanes is coming; the free skill stays free and local.
 
-The part people miss: this also means it bends to your domain. GigOS has no idea whether you're a developer, a designer or a translator. It reads gigos.profile.json. Mine has 20 keywords and a $1,500 floor. Yours will be different, and nothing else changes.
+The part people miss: this also means it bends to your domain. GigOS has no idea whether you're a developer, a designer or a translator. It reads gigos.profile.json: one lane, three trends from that lane's top earners, a floor. Mine says Shopify. Yours will be different, and nothing else changes.
 
-It took me <N> weekends to get here and 131 tests to trust it with my real pipeline.
+It took me <N> weekends to get here and 257 tests to trust it with my real pipeline.
 
 I think most "freelancer software" will end up like this: a skill you install, not a tab you pay for. Keen to be wrong.
 
