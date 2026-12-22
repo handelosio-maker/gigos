@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { firstRunRedirect } from "@/lib/first-run";
 import { laneState } from "@/lib/profile-cache";
+import { isService, serviceRedirect } from "@/lib/role";
 
 /**
  * Request hook (Next 16: middleware is "proxy", root proxy.ts — see
@@ -9,11 +10,17 @@ import { laneState } from "@/lib/profile-cache";
  *
  * 1. JOBDASH-003 §4 — HTTP Basic auth gate, active ONLY when BOTH
  *    BASIC_AUTH_USER and BASIC_AUTH_PASS are set (the Vercel deployment).
+ * 0. Service role — every path that is not /unlock, /legal, /api/license or
+ *    /api/stripe goes to /unlock.
  * 2. First run — with no lane saved, every page goes to the lane question
  *    (never the demo, the service role, a hosted build, /setup, /api or
  *    assets; an unreadable profile is not "no lane": the app keeps running).
  */
 export function proxy(request: NextRequest) {
+  // The service role serves only its own pages and routes; nothing of the app is reachable.
+  const toService = serviceRedirect(request.nextUrl.pathname, isService());
+  if (toService) return NextResponse.redirect(new URL(toService, request.url));
+
   const denied = basicAuthGate(request);
   if (denied) return denied;
 
