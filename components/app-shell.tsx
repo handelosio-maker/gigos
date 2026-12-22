@@ -15,6 +15,7 @@ import {
   Plus,
   Radar,
   Search,
+  Settings,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,7 @@ const NAV: NavItem[] = [
   { href: "/analytics", label: "Insights", icon: BarChart3, chord: "G A" },
   { href: "/inbox-sync", label: "Client Inbox", icon: MailCheck, badgeKey: "proposals", chord: "G E" },
   { href: "/studio", label: "Proposal Studio", icon: Wand2, chord: "G S" },
+  { href: "/setup", label: "Setup", icon: Settings, chord: "G U" },
 ];
 
 export type NavCounts = {
