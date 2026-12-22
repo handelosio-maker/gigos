@@ -3,7 +3,10 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+// Every test here spawns the real CLI (1–2 s each; some spawn four).
+vi.setConfig({ testTimeout: 60_000 });
 
 const FIXTURE = path.join(process.cwd(), "lib/__tests__/fixtures/market-shopify.json");
 function run(args: string[], env: Record<string, string>) {
@@ -97,5 +100,49 @@ describe("npm run setup --fetch", () => {
     expect(r.status, r.stderr).toBe(0);
     expect(r.stdout).toContain("Shopify / e-commerce: 12 fetched, 10 kept, 10 new");
     expect(existsSync(`${dir}/fresh.db`)).toBe(true);
+  });
+});
+
+let license: Server; let licenseUrl = ""; let licenseStatus = 200;
+beforeAll(async () => {
+  license = createServer((req, res) => {
+    res.setHeader("content-type", "application/json");
+    res.statusCode = licenseStatus;
+    res.end(JSON.stringify(licenseStatus === 200 ? { ok: true, status: "active", renewsAt: "2027-01-22T00:00:00.000Z" } : { ok: false }));
+  });
+  await new Promise<void>((r) => license.listen(0, "127.0.0.1", r));
+  licenseUrl = `http://127.0.0.1:${(license.address() as { port: number }).port}`;
+});
+afterAll(() => license.close());
+
+describe("npm run setup with the switch on", () => {
+  const KEY = "gk_" + "d".repeat(32);
+  function live(dir: string) {
+    return { GIGOS_PROFILE: `${dir}/profile.json`, DATABASE_URL: `file:${dir}/demo.db`, GIGOS_UNLOCK_URL: "https://x/unlock", GIGOS_SERVICE_URL: licenseUrl, GIGOS_ENV_FILE: `${dir}/.env.local`, GIGOS_LICENSE_FILE: `${dir}/gigos.license.json` };
+  }
+  it("refuses a second lane without a key, allows it with one", async () => {
+    const { dir } = fresh();
+    const env = live(dir);
+    expect((await runAsync(["--lane", "shopify", "--trends", "A,B,C", "--yes"], env)).status).toBe(0);
+    const refused = await runAsync(["--lane", "wordpress", "--trends", "D,E,F", "--yes", "--add"], env);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain("10 gigs per lane are free. Unlock more lanes");
+    const keyed = await runAsync(["--key", KEY], env);
+    expect(keyed.status, keyed.stderr).toBe(0);
+    expect(keyed.stdout).toContain("Key saved");
+    expect(readFileSync(`${dir}/.env.local`, "utf8")).toContain(`GIGOS_KEY=${KEY}`);
+    const added = await runAsync(["--lane", "wordpress", "--trends", "D,E,F", "--yes", "--add"], env);
+    expect(added.status, added.stderr).toBe(0);
+    expect(JSON.parse(readFileSync(`${dir}/profile.json`, "utf8")).lanes).toHaveLength(2);
+  });
+  it('--key "" removes the key and the cache', async () => {
+    const { dir } = fresh();
+    const env = live(dir);
+    await runAsync(["--key", KEY], env);
+    const r = await runAsync(["--key", ""], env);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("Key removed");
+    expect(readFileSync(`${dir}/.env.local`, "utf8")).not.toContain("GIGOS_KEY");
+    expect(existsSync(`${dir}/gigos.license.json`)).toBe(false);
   });
 });

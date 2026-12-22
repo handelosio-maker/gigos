@@ -9,6 +9,7 @@
  * the user's answers and never pick a trend, a weight or a floor itself:
  *   --lane <id|other:text> --trends a,b,c --weights skills=50,budget=25,...
  *   --cutoffs 75,50 --floor 30,1500 --off-lane logo,"data entry" --yes [--add] [--fetch]
+ *   --key gk_…   save a GigOS Pro key (--key "" removes it)
  *   --answers answers.json (same keys: lane, trends, weights, cutoffs, floor, offLane)
  *
  * Exit codes: 0 saved · 1 bad input or validation · 2 Freelancer.com unreachable.
@@ -26,8 +27,9 @@ import { LANES, laneDef, otherLane, resolveLane, type LaneDef } from "../lib/lan
 import { resolvePlan } from "../lib/license";
 import { fetchLiveGigs } from "../lib/live-gigs";
 import { loadLocalEnv } from "../lib/load-env";
+import { laneLimitError, saveKey } from "../lib/key-slot";
 import { fetchMarket, MarketUnavailableError } from "../lib/market";
-import { GATE_LINE, proLive, unlockUrl } from "../lib/pro";
+import { GATE_LINE, PLAN_NAME, proLive, unlockUrl } from "../lib/pro";
 import { DEFAULT_PROFILE, laneFromPick, profileFile, readPreviousProfile, readProfile, upsertLane, validateProfile, writeProfile, type Floors, type Lane, type MarketSnapshot, type ProfileV2 } from "../lib/profile";
 import { applyProfileToDb } from "../lib/profile-apply";
 
@@ -60,6 +62,7 @@ const { values: flags } = (() => {
         yes: { type: "boolean", default: false },
         add: { type: "boolean", default: false },
         fetch: { type: "boolean", default: false },
+        key: { type: "string" },
         market: { type: "string" },
         json: { type: "boolean", default: false },
         "refresh-market": { type: "boolean", default: false },
@@ -84,6 +87,7 @@ Answers as flags (for Claude Code or scripts):
   --lane <id|other:text>  --trends a,b,c  --weights skills=50,budget=25,competition=10,engagement=5,platform=10
   --cutoffs 75,50  --floor 30,1500  --off-lane logo,"data entry"  --answers file.json  --yes  --add  --fetch
   --profile <file>        write this file instead of gigos.profile.json (or GIGOS_PROFILE)
+  --key gk_…              save a GigOS Pro key into .env.local and check it (--key "" removes it)
 
 Lanes: ${LANES.map((l) => l.id).join(" · ")} · other:<your lane>
 `;
@@ -362,6 +366,20 @@ async function fetchNow(profile: ProfileV2): Promise<void> {
   }
 }
 
+async function keyCommand(key: string): Promise<void> {
+  let state;
+  try {
+    state = await saveKey(key);
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : String(err));
+  }
+  if (!key.trim()) return console.log("Key removed.");
+  if (!state.live) return console.log(`Key saved. ${PLAN_NAME} is not live yet; it will count once it is.`);
+  if (state.tier === "pro") return console.log(`Key saved · ${PLAN_NAME} active${state.renewsAt ? ` until ${state.renewsAt.slice(0, 10)}` : ""}.`);
+  if (state.reason === "key not checked yet") return console.log("Key saved · couldn't reach the GigOS service; it will be checked at the next fetch.");
+  console.log(`Key saved · not accepted: ${state.reason}.`);
+}
+
 /* ---------- commands ---------- */
 
 function laneDefOf(lane: Lane): LaneDef {
@@ -431,6 +449,19 @@ async function setupFlow(file: string): Promise<void> {
         fail("A lane is required: --lane <id>");
       }
 
+      // A Free machine keeps one lane once the tier is live.
+      if (proLive()) {
+        const have = prev?.lanes.length ?? 0;
+        const grows = add ? (prev?.lanes.some((l) => l.id === def.id) ? have : have + 1) : 1;
+        const { plan } = await resolvePlan();
+        const limit = laneLimitError(plan, have, grows);
+        if (limit) {
+          if (!rl) fail(`${limit}\n${unlockUrl()}`);
+          console.log(`     ${limit}\n     ${unlockUrl()}`);
+          break;
+        }
+      }
+
       // 2/4 market + trends
       console.log(`     Fetching the ${def.label} market from Freelancer.com…`);
       let snapshot: MarketSnapshot | undefined;
@@ -485,11 +516,25 @@ async function setupFlow(file: string): Promise<void> {
 
       if (flags.fetch || (rl && firstPass && (await askYesNo(rl, "     Fetch your first 10 gigs now? (Y/n) › ", true)))) {
         await fetchNow(next);
+      } else if (proLive()) {
+        const { plan, reason } = await resolvePlan();
+        if (plan.tier === "free") {
+          console.log(`     ${GATE_LINE}\n     ${unlockUrl()}`);
+          if (reason && reason !== "no key") console.log(`     Key: ${reason}`);
+        }
       }
 
       if (!rl) break;
       const again = (await ask(rl, "     Add another lane? (y/N) › ")).toLowerCase();
       if (again !== "y" && again !== "yes") break;
+      if (proLive()) {
+        const { plan } = await resolvePlan();
+        const limit = laneLimitError(plan, next.lanes.length, next.lanes.length + 1);
+        if (limit) {
+          console.log(`     ${limit}\n     ${unlockUrl()}`);
+          break;
+        }
+      }
       prev = next;
       replacing = false;
       add = true;
@@ -510,6 +555,10 @@ async function main(): Promise<void> {
   }
   if (flags.profile) process.env.GIGOS_PROFILE = flags.profile;
   const file = profileFile();
+  if (flags.key !== undefined) {
+    await keyCommand(flags.key);
+    if (!flags.lane) return;
+  }
   if (flags.market) return marketCommand(flags.market);
   if (flags["refresh-market"]) return refreshCommand(file);
   return setupFlow(file);

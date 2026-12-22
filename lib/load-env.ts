@@ -8,8 +8,9 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 export function loadLocalEnv(cwd: string = process.cwd()): void {
-  for (const name of [".env.local", ".env"]) {
-    const file = path.join(cwd, name);
+  // GIGOS_ENV_FILE relocates .env.local (tests, or a user who keeps it elsewhere).
+  const files = [process.env.GIGOS_ENV_FILE ?? path.join(cwd, ".env.local"), path.join(cwd, ".env")];
+  for (const file of files) {
     if (!existsSync(file)) continue;
     try {
       process.loadEnvFile(file);

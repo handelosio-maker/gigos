@@ -1,7 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { dbClient } from "@/lib/db";
+import { laneLimitError } from "@/lib/key-slot";
 import { LANES } from "@/lib/lanes";
+import { resolvePlan } from "@/lib/license";
+import { proLive, unlockUrl } from "@/lib/pro";
 import { profileFile, readPreviousProfile, readProfile, validateProfile, writeProfile } from "@/lib/profile";
 import { applyProfileToDb } from "@/lib/profile-apply";
 import { rejectCrossSite } from "@/lib/request-guard";
@@ -49,6 +52,11 @@ export async function POST(request: Request) {
     const file = profileFile();
     // An unreadable previous file is replaced, and the database re-done in full.
     const { prev, warning } = readPreviousProfile(file);
+    if (proLive()) {
+      const { plan } = await resolvePlan();
+      const limit = laneLimitError(plan, prev?.lanes.length ?? 0, next.lanes.length);
+      if (limit) return NextResponse.json({ ok: false, error: limit, unlock: unlockUrl() }, { status: 402 });
+    }
     // Database first: if it fails, nothing was written and the next save retries it.
     const { rebanded, rescored } = await applyProfileToDb(dbClient, prev, next, { full: warning !== null });
     writeProfile(next, file);
