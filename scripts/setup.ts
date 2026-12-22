@@ -8,7 +8,7 @@
  * Every answer is also a flag, so Claude Code (no keyboard) can run it with
  * the user's answers and never pick a trend, a weight or a floor itself:
  *   --lane <id|other:text> --trends a,b,c --weights skills=50,budget=25,...
- *   --cutoffs 75,50 --floor 30,1500 --off-lane logo,"data entry" --yes [--add]
+ *   --cutoffs 75,50 --floor 30,1500 --off-lane logo,"data entry" --yes [--add] [--fetch]
  *   --answers answers.json (same keys: lane, trends, weights, cutoffs, floor, offLane)
  *
  * Exit codes: 0 saved · 1 bad input or validation · 2 Freelancer.com unreachable.
@@ -19,11 +19,19 @@ import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { migrate } from "drizzle-orm/libsql/migrator";
 import { DEFAULT_FIT, FIT_WEIGHT_KEYS, FIT_WEIGHT_LABELS, validateFit, type FitCutoffs, type FitSettings, type FitWeightKey, type FitWeights } from "../lib/fit";
 import { LANES, laneDef, otherLane, resolveLane, type LaneDef } from "../lib/lanes";
+import { resolvePlan } from "../lib/license";
+import { fetchLiveGigs } from "../lib/live-gigs";
+import { loadLocalEnv } from "../lib/load-env";
 import { fetchMarket, MarketUnavailableError } from "../lib/market";
+import { GATE_LINE, proLive, unlockUrl } from "../lib/pro";
 import { DEFAULT_PROFILE, laneFromPick, profileFile, readPreviousProfile, readProfile, upsertLane, validateProfile, writeProfile, type Floors, type Lane, type MarketSnapshot, type ProfileV2 } from "../lib/profile";
 import { applyProfileToDb } from "../lib/profile-apply";
+
+loadLocalEnv();
 
 class ExitError extends Error {
   constructor(message: string, readonly code: number) {
@@ -51,6 +59,7 @@ const { values: flags } = (() => {
         answers: { type: "string" },
         yes: { type: "boolean", default: false },
         add: { type: "boolean", default: false },
+        fetch: { type: "boolean", default: false },
         market: { type: "string" },
         json: { type: "boolean", default: false },
         "refresh-market": { type: "boolean", default: false },
@@ -73,7 +82,7 @@ const HELP = `GigOS setup
 
 Answers as flags (for Claude Code or scripts):
   --lane <id|other:text>  --trends a,b,c  --weights skills=50,budget=25,competition=10,engagement=5,platform=10
-  --cutoffs 75,50  --floor 30,1500  --off-lane logo,"data entry"  --answers file.json  --yes  --add
+  --cutoffs 75,50  --floor 30,1500  --off-lane logo,"data entry"  --answers file.json  --yes  --add  --fetch
   --profile <file>        write this file instead of gigos.profile.json (or GIGOS_PROFILE)
 
 Lanes: ${LANES.map((l) => l.id).join(" · ")} · other:<your lane>
@@ -267,6 +276,12 @@ async function askTrends(rl: Interface, snap: MarketSnapshot | undefined): Promi
   }
 }
 
+async function askYesNo(rl: Interface, prompt: string, fallback: boolean): Promise<boolean> {
+  const answer = (await ask(rl, prompt)).toLowerCase();
+  if (!answer) return fallback;
+  return answer.startsWith("y");
+}
+
 async function askNumber(rl: Interface, label: string, current: number): Promise<number> {
   for (;;) {
     const answer = await ask(rl, `     ${label} ${current} › `);
@@ -312,6 +327,36 @@ async function applyToDb(prev: ProfileV2 | null, next: ProfileV2, full: boolean)
     if (r.rebanded) parts.push(`${r.rebanded} gigs re-banded`);
     if (r.rescored) parts.push(`${r.rescored} open briefs re-scored`);
     return parts.length ? `(${parts.join(", ")})` : "";
+  } finally {
+    client.close();
+  }
+}
+
+/** Fetch the profile's first gigs right after a save; creates the database when it does not exist yet. */
+async function fetchNow(profile: ProfileV2): Promise<void> {
+  const url = dbUrl();
+  const authToken = process.env.TURSO_AUTH_TOKEN ?? process.env.DATABASE_AUTH_TOKEN;
+  if (url.startsWith("file:") && !existsSync(url.slice("file:".length))) {
+    const fresh = createClient({ url });
+    try {
+      await migrate(drizzle(fresh), { migrationsFolder: path.join(process.cwd(), "drizzle") });
+    } finally {
+      fresh.close();
+    }
+    console.log(`     Created ${url.slice("file:".length)}.`);
+  }
+  const { plan, reason } = await resolvePlan();
+  const client = createClient({ url, authToken });
+  try {
+    const r = await fetchLiveGigs({ client, profile, plan, replaceSeeded: false });
+    if (r.skipped) console.log(`     ${r.skipped}`);
+    for (const lane of r.lanes) console.log(`     ${lane.label}: ${lane.fetched} fetched, ${lane.kept} kept, ${lane.added} new`);
+    if (r.notice) console.log(`     ${r.notice}`);
+    if (proLive() && plan.tier === "free") {
+      console.log(`     ${GATE_LINE}`);
+      console.log(`     ${unlockUrl()}`);
+      if (reason && reason !== "no key") console.log(`     Key: ${reason}`);
+    }
   } finally {
     client.close();
   }
@@ -437,6 +482,10 @@ async function setupFlow(file: string): Promise<void> {
       const applied = await applyToDb(prev, next, replacing);
       writeProfile(next, file);
       console.log(`     Saved ${file} · lane "${def.label}" with ${trends.join(", ")}. ${applied}`.trimEnd());
+
+      if (flags.fetch || (rl && firstPass && (await askYesNo(rl, "     Fetch your first 10 gigs now? (Y/n) › ", true)))) {
+        await fetchNow(next);
+      }
 
       if (!rl) break;
       const again = (await ask(rl, "     Add another lane? (y/N) › ")).toLowerCase();

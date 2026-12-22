@@ -1,12 +1,23 @@
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const FIXTURE = path.join(process.cwd(), "lib/__tests__/fixtures/market-shopify.json");
 function run(args: string[], env: Record<string, string>) {
   return spawnSync("npx", ["tsx", "scripts/setup.ts", ...args], { encoding: "utf8", env: { ...process.env, GIGOS_MARKET_FIXTURE: FIXTURE, ...env } });
+}
+/** Async runner for tests that serve an HTTP double from this process: spawnSync would block the double. */
+function runAsync(args: string[], env: Record<string, string>): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolve) => {
+    const child = spawn("npx", ["tsx", "scripts/setup.ts", ...args], { env: { ...process.env, GIGOS_MARKET_FIXTURE: FIXTURE, ...env } });
+    let stdout = "", stderr = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    child.on("close", (status) => resolve({ status, stdout, stderr }));
+  });
 }
 function fresh() {
   const dir = mkdtempSync(path.join(tmpdir(), "gigos-setup-"));
@@ -58,5 +69,33 @@ describe("npm run setup (non-interactive)", () => {
     const out = JSON.parse(r.stdout);
     expect(out.snapshot.top).toHaveLength(10);
     expect(() => readFileSync(`${dir}/profile.json`)).toThrow();
+  });
+});
+
+const project = (id: number, title: string) => ({ id, title, description: `${title} brief`, seo_url: `p/${id}`, type: "fixed", budget: { minimum: 100, maximum: 3000 }, currency: { code: "USD" }, jobs: [{ name: "Shopify" }], time_submitted: 1, bid_stats: { bid_count: 3 } });
+let freelancer: Server; let freelancerUrl = "";
+beforeAll(async () => {
+  freelancer = createServer((req, res) => {
+    res.setHeader("content-type", "application/json");
+    if (req.url?.includes("/projects/0.1/projects/active/")) {
+      const q = decodeURIComponent(new URL(req.url, "http://x").searchParams.get("query") ?? "");
+      const list = q === "a" ? Array.from({ length: 12 }, (_, i) => project(i + 1, `A store ${i}`)) : [];
+      res.end(JSON.stringify({ result: { projects: list } }));
+    } else res.end(JSON.stringify({ result: { users: [] } }));
+  });
+  await new Promise<void>((r) => freelancer.listen(0, "127.0.0.1", r));
+  const addr = freelancer.address() as { port: number };
+  freelancerUrl = `http://127.0.0.1:${addr.port}/api`;
+});
+afterAll(() => freelancer.close());
+
+describe("npm run setup --fetch", () => {
+  it("creates the database when missing and fetches the first lane", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "gigos-setup-"));
+    const env = { GIGOS_PROFILE: `${dir}/profile.json`, DATABASE_URL: `file:${dir}/fresh.db`, GIGOS_FREELANCER_API: freelancerUrl };
+    const r = await runAsync(["--lane", "shopify", "--trends", "A,B,C", "--yes", "--fetch"], env);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toContain("Shopify / e-commerce: 12 fetched, 10 kept, 10 new");
+    expect(existsSync(`${dir}/fresh.db`)).toBe(true);
   });
 });

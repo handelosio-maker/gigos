@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { fetchJson } from "@/lib/fetch-json";
 import { FIT_WEIGHT_KEYS, FIT_WEIGHT_LABELS, validateFit, type FitSettings, type FitWeightKey } from "@/lib/fit";
 import { laneDef, otherLane, type LaneDef } from "@/lib/lanes";
+import type { LiveGigsResult } from "@/lib/live-gigs";
 import { laneFromPick, upsertLane, type Lane, type MarketSnapshot, type ProfileV2 } from "@/lib/profile-shape";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +32,7 @@ const OTHER = "other";
 
 type MarketResponse = { ok: true; snapshot: MarketSnapshot; cached: boolean } | { ok: false; error: string };
 type SaveResponse = { ok: true; rebanded: number; rescored: number } | { ok: false; error: string };
+type FetchResponse = { ok: true; result: LiveGigsResult } | { ok: false; error: string };
 
 const distinct = (xs: string[]) => [...new Map(xs.map((t) => [t.trim().toLowerCase(), t.trim()])).values()].filter(Boolean);
 const money = (rate: number | null) => (rate == null ? "—" : `$${rate}/h`);
@@ -41,12 +43,15 @@ export function SetupWizard({
   lanes,
   demo,
   profileError = null,
+  first = false,
 }: {
   initial: ProfileV2;
   lanes: LaneDef[];
   demo: boolean;
   /** Set when gigos.profile.json exists but could not be read; saving replaces it. */
   profileError?: string | null;
+  /** First run: after saving, fetch the first gigs so Discover is not empty. */
+  first?: boolean;
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -119,6 +124,7 @@ export function SetupWizard({
   const go = (s: Step) => {
     const q = new URLSearchParams({ step: s });
     if (add) q.set("add", "1");
+    if (first) q.set("first", "1"); // first run stays first run through all four steps
     router.push(`/setup?${q.toString()}`);
   };
 
@@ -193,6 +199,14 @@ export function SetupWizard({
       if (!r.ok) throw new Error(r.error);
       const effects = [r.rebanded ? `${r.rebanded} gigs re-banded` : "", r.rescored ? `${r.rescored} briefs re-scored` : ""].filter(Boolean);
       toast.success(`Saved · lane “${def.label}” with ${trends.join(", ")}${effects.length ? ` · ${effects.join(", ")}` : ""}`);
+      if (first) {
+        try {
+          const f = await fetchJson<FetchResponse>("/api/setup/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+          if (f.ok) toast.message(f.result.skipped ?? f.result.lanes.map((l) => `${l.label}: ${l.kept} gigs`).join(" · "));
+        } catch {
+          // Discover still opens; the Market card's button fetches later.
+        }
+      }
       router.push("/triage");
       router.refresh();
     } catch (err) {
