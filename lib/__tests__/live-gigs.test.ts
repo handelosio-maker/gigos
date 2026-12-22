@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { laneDef } from "../lanes";
 import { DEFAULT_PROFILE, laneFromPick, upsertLane } from "../profile";
 import { fetchLiveGigs } from "../live-gigs";
+import { FREE, PRO } from "../plan";
 
 const project = (id: number, title: string, max: number, bids = 3) => ({ id, title, description: `${title} brief`, seo_url: `p/${id}`, type: "fixed", budget: { minimum: 100, maximum: max }, currency: { code: "USD" }, jobs: [{ name: "Shopify" }], time_submitted: 1, bid_stats: { bid_count: bids } });
 const api = (byQuery: Record<string, unknown[]>) => (async (u: string) => { const q = decodeURIComponent(new URL(u).searchParams.get("query")!); return new Response(JSON.stringify({ result: { projects: byQuery[q] ?? [] } })); }) as unknown as typeof fetch;
@@ -30,5 +31,41 @@ describe("fetchLiveGigs", () => {
     const r = await fetchLiveGigs({ client, profile: p, fetchImpl: down });
     expect(r.lanes).toEqual([]);
     expect(r.skipped).toContain("fetch failed");
+  });
+});
+
+describe("fetchLiveGigs and the plan", () => {
+  it("switch off keeps every lane", async () => {
+    const client = await memDb();
+    const p = upsertLane(upsertLane(DEFAULT_PROFILE, laneFromPick(laneDef("shopify")!, ["Shopify Plus", "Liquid", "Klaviyo"])), laneFromPick(laneDef("copywriting")!, ["Article Writing", "Blog", "SEO Writing"]));
+    const shop = Array.from({ length: 15 }, (_, i) => project(i + 1, `Shopify Plus store ${i}`, 3000));
+    const copy = [project(100, "Article writing for a blog", 2000)];
+    const r = await fetchLiveGigs({ client, profile: p, fetchImpl: api({ "shopify plus": shop, "article writing": copy }) });
+    expect(r.lanes.map((l) => l.laneId)).toEqual(["shopify", "copywriting"]);
+    expect(r.lanes[0].kept).toBe(10);
+    expect(r).toMatchObject({ plan: "pro", skippedLanes: [], notice: null });
+  });
+  it("Pro asks for 50 and keeps 50", async () => {
+    const client = await memDb();
+    const p = upsertLane(DEFAULT_PROFILE, laneFromPick(laneDef("shopify")!, ["Shopify Plus", "Liquid", "Klaviyo"]));
+    const seen: string[] = [];
+    const sixty = Array.from({ length: 60 }, (_, i) => project(i + 1, `Shopify Plus store ${i}`, 3000));
+    const spy = (async (u: string) => { seen.push(u); return api({ "shopify plus": sixty })(u); }) as unknown as typeof fetch;
+    const r = await fetchLiveGigs({ client, profile: p, plan: PRO, fetchImpl: spy });
+    expect(seen[0]).toContain("limit=50");
+    expect(r.lanes[0]).toMatchObject({ fetched: 60, kept: 50, added: 50 });
+  });
+  it("Free fetches the first lane only and says who is waiting", async () => {
+    const client = await memDb();
+    const p = upsertLane(upsertLane(upsertLane(DEFAULT_PROFILE, laneFromPick(laneDef("shopify")!, ["A", "B", "C"])), laneFromPick(laneDef("copywriting")!, ["D", "E", "F"])), laneFromPick(laneDef("design")!, ["G", "H", "I"]));
+    const seen: string[] = [];
+    const spy = (async (u: string) => { seen.push(u); return api({})(u); }) as unknown as typeof fetch;
+    const r = await fetchLiveGigs({ client, profile: p, plan: FREE, fetchImpl: spy });
+    expect(r.lanes.map((l) => l.laneId)).toEqual(["shopify"]);
+    expect(seen.every((u) => u.includes("query=a&") || u.includes("query=b&") || u.includes("query=c&"))).toBe(true);
+    expect(seen.every((u) => u.startsWith("https://www.freelancer.com/api/"))).toBe(true);
+    expect(r.skippedLanes).toEqual(["Copywriting & content", "Design & branding"]);
+    expect(r.notice).toBe("Copywriting & content and 1 more lane wait for a key");
+    expect(seen[0]).toContain("limit=20");
   });
 });

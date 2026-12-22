@@ -10,6 +10,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import { freelancerApi } from "./freelancer";
 import type { LaneDef } from "./lanes";
 import type { MarketProfile, MarketSnapshot } from "./profile";
 
@@ -23,7 +24,7 @@ export interface DirectoryUser {
   reputation?: { earnings_score?: number; entire_history?: { overall?: number; complete?: number } };
 }
 
-const DIRECTORY_URL = "https://www.freelancer.com/api/users/0.1/users/directory/";
+const directoryUrl = () => `${freelancerApi()}/users/0.1/users/directory/`;
 const PAGE_SIZE = 100;
 const TIMEOUT_MS = 20_000;
 export const MARKET_MIN_JOBS = 3;
@@ -86,7 +87,7 @@ export function extractTrends(top: MarketProfile[], exclude: string[], take = MA
 /** One directory page (100 profiles). Any failure is a `MarketUnavailableError`. */
 export async function fetchDirectory(query: string, offset: number, fetchImpl: typeof fetch = fetch): Promise<MarketProfile[]> {
   const url =
-    `${DIRECTORY_URL}?query=${encodeURIComponent(query)}&limit=${PAGE_SIZE}&offset=${offset}` +
+    `${directoryUrl()}?query=${encodeURIComponent(query)}&limit=${PAGE_SIZE}&offset=${offset}` +
     "&compact=true&reputation=true&jobs=true&sort_field=rating&sort_order=desc";
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);

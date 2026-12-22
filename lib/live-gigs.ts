@@ -12,6 +12,8 @@
 import { randomUUID } from "node:crypto";
 import type { Client } from "@libsql/client";
 import { budgetFlagFor, scoreBrief } from "./fit";
+import { freelancerApi } from "./freelancer";
+import { LAUNCH, lanesAllowed, type Plan, type PlanTier } from "./plan";
 import { mergedSkills, type ProfileV2 } from "./profile";
 
 export interface LaneFetchResult {
@@ -26,6 +28,12 @@ export interface LiveGigsResult {
   lanes: LaneFetchResult[];
   /** Human reason when the API was unreachable and nothing was fetched. */
   skipped?: string;
+  /** The plan the fetch ran under. */
+  plan: PlanTier;
+  /** Labels of the lanes past the plan's lane limit, not fetched. */
+  skippedLanes: string[];
+  /** One line about the waiting lanes, for both doors to print as is. */
+  notice: string | null;
 }
 
 interface Project {
@@ -42,12 +50,12 @@ interface Project {
   bid_stats?: { bid_count?: number };
 }
 
-const PROJECTS_URL = "https://www.freelancer.com/api/projects/0.1/projects/active/";
+const projectsUrl = () => `${freelancerApi()}/projects/0.1/projects/active/`;
 const FX: Record<string, number> = { USD: 1, EUR: 1.08, GBP: 1.27, AUD: 0.66, CAD: 0.73 };
 export const PROJECT_URL_PREFIX = "https://www.freelancer.com/projects/";
 
-async function fetchQuery(q: string, fetchImpl: typeof fetch): Promise<Project[]> {
-  const api = `${PROJECTS_URL}?query=${encodeURIComponent(q)}&limit=20&full_description=true&job_details=true`;
+async function fetchQuery(q: string, fetchImpl: typeof fetch, limit: number): Promise<Project[]> {
+  const api = `${projectsUrl()}?query=${encodeURIComponent(q)}&limit=${limit}&full_description=true&job_details=true`;
   const res = await fetchImpl(api, { signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error(`Freelancer API ${res.status}`);
   const body = (await res.json()) as { result?: { projects?: Project[] } };
@@ -60,32 +68,47 @@ function budgetText(p: Project): string {
   return `${p.currency.code} ${range}${p.type === "hourly" ? "/hr" : " fixed"}`;
 }
 
+/** One line for the doors: which lanes wait for a key. */
+export function waitingNotice(skippedLanes: string[]): string | null {
+  if (skippedLanes.length === 0) return null;
+  if (skippedLanes.length === 1) return `${skippedLanes[0]} waits for a key`;
+  const more = skippedLanes.length - 1;
+  return `${skippedLanes[0]} and ${more} more lane${more > 1 ? "s" : ""} wait for a key`;
+}
+
 export async function fetchLiveGigs(opts: {
   client: Client;
   profile: ProfileV2;
+  /** Free, Pro, or (switch off) today's launch plan. */
+  plan?: Plan;
   perLane?: number;
   minScore?: number;
   replaceSeeded?: boolean;
   fetchImpl?: typeof fetch;
   now?: Date;
 }): Promise<LiveGigsResult> {
-  const { client, profile, perLane = 10, minScore = 40, replaceSeeded = false, fetchImpl = fetch, now = new Date() } = opts;
+  const { client, profile, plan = LAUNCH, minScore = 40, replaceSeeded = false, fetchImpl = fetch, now = new Date() } = opts;
+  const perLane = opts.perLane ?? plan.perLane;
+  const limit = Math.max(20, perLane);
+  const allowed = lanesAllowed(plan, profile.lanes.length);
+  const skippedLanes = profile.lanes.slice(allowed).map((l) => l.label);
+  const base = { plan: plan.tier, skippedLanes, notice: waitingNotice(skippedLanes) };
   const scoring = { skills: mergedSkills(profile), offLane: profile.offLane, weights: profile.fit.weights };
   const lanes: LaneFetchResult[] = [];
   const written = new Set<string>();
   let firstRequest = true;
   let anyKept = false;
 
-  for (const lane of profile.lanes) {
+  for (const lane of profile.lanes.slice(0, allowed)) {
     const projects: Project[] = [];
     const seen = new Set<number>();
     for (const q of lane.queries) {
       let got: Project[];
       try {
-        got = await fetchQuery(q, fetchImpl);
+        got = await fetchQuery(q, fetchImpl, limit);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        if (firstRequest) return { lanes: [], skipped: `Couldn't reach Freelancer.com (${message}) — nothing fetched.` };
+        if (firstRequest) return { ...base, lanes: [], skipped: `Couldn't reach Freelancer.com (${message}) — nothing fetched.` };
         break;
       }
       firstRequest = false;
@@ -143,5 +166,5 @@ export async function fetchLiveGigs(opts: {
     await client.execute(`DELETE FROM scout_gigs WHERE status = 'new' AND url NOT LIKE '${PROJECT_URL_PREFIX}%'`);
     await client.execute("UPDATE gigs SET brief_url = NULL WHERE brief_url IS NOT NULL");
   }
-  return { lanes };
+  return { ...base, lanes };
 }

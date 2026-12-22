@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { dbClient } from "@/lib/db";
+import { resolvePlan } from "@/lib/license";
 import { fetchLiveGigs } from "@/lib/live-gigs";
 import { readProfile } from "@/lib/profile";
 import { rejectCrossSite } from "@/lib/request-guard";
@@ -15,7 +16,8 @@ export async function POST(request: Request) {
   if (rejected) return rejected;
   try {
     const profile = readProfile();
-    const result = await fetchLiveGigs({ client: dbClient, profile, replaceSeeded: process.env.GIGOS_DEMO === "1" });
+    const { plan } = await resolvePlan();
+    const result = await fetchLiveGigs({ client: dbClient, profile, plan, replaceSeeded: process.env.GIGOS_DEMO === "1" });
     revalidatePath("/triage");
     return NextResponse.json({ ok: true, result });
   } catch (err) {

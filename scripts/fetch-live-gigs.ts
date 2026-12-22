@@ -10,8 +10,13 @@
  */
 import path from "node:path";
 import { createClient } from "@libsql/client";
+import { resolvePlan } from "../lib/license";
 import { fetchLiveGigs } from "../lib/live-gigs";
+import { loadLocalEnv } from "../lib/load-env";
+import { GATE_LINE, proLive, unlockUrl } from "../lib/pro";
 import { readProfile } from "../lib/profile";
+
+loadLocalEnv();
 
 const REAL = process.argv.includes("--real");
 const url =
@@ -27,15 +32,22 @@ async function main() {
     console.log("Live gigs skipped — no lanes in the profile yet. Run `npm run setup` first.");
     return;
   }
+  const { plan, reason } = await resolvePlan();
   const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
   try {
-    const result = await fetchLiveGigs({ client, profile, replaceSeeded: !REAL });
+    const result = await fetchLiveGigs({ client, profile, plan, replaceSeeded: !REAL });
     if (result.skipped) {
       console.log(result.skipped);
       return;
     }
     for (const lane of result.lanes) {
       console.log(`${lane.label}: ${lane.fetched} fetched, ${lane.kept} kept, ${lane.added} new`);
+    }
+    if (result.notice) console.log(result.notice);
+    if (proLive() && plan.tier === "free") {
+      console.log(GATE_LINE);
+      console.log(unlockUrl());
+      if (reason && reason !== "no key") console.log(`Key: ${reason}`);
     }
     console.log(`→ ${url}`);
   } finally {
