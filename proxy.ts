@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { firstRunRedirect } from "@/lib/first-run";
-import { hasLaneCached } from "@/lib/profile-cache";
+import { laneState } from "@/lib/profile-cache";
 
 /**
  * Request hook (Next 16: middleware is "proxy", root proxy.ts — see
@@ -10,15 +10,17 @@ import { hasLaneCached } from "@/lib/profile-cache";
  * 1. JOBDASH-003 §4 — HTTP Basic auth gate, active ONLY when BOTH
  *    BASIC_AUTH_USER and BASIC_AUTH_PASS are set (the Vercel deployment).
  * 2. First run — with no lane saved, every page goes to the lane question
- *    (never the demo, never the service role, never /setup, /api or assets).
+ *    (never the demo, the service role, a hosted build, /setup, /api or
+ *    assets; an unreadable profile is not "no lane": the app keeps running).
  */
 export function proxy(request: NextRequest) {
   const denied = basicAuthGate(request);
   if (denied) return denied;
 
-  const to = firstRunRedirect(request.nextUrl.pathname, hasLaneCached(), {
+  const to = firstRunRedirect(request.nextUrl.pathname, laneState() !== "none", {
     demo: process.env.GIGOS_DEMO === "1",
     service: process.env.GIGOS_ROLE === "service",
+    hosted: !!process.env.VERCEL || process.env.SYNC_DISABLED === "1",
   });
   if (to) return NextResponse.redirect(new URL(to, request.url));
 
@@ -46,6 +48,8 @@ function basicAuthGate(request: NextRequest): NextResponse | null {
   });
 }
 
+// Static bundles and the favicon skip the proxy; /_next/image stays behind the
+// Basic-auth gate on a hosted build (the first-run check skips /_next/ itself).
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|favicon.ico).*)"],
 };

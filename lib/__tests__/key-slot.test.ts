@@ -1,9 +1,10 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FREE, PRO } from "../plan";
 import { keySlotState, laneLimitError, saveKey } from "../key-slot";
+import { writeLicenseCache } from "../license";
 import { GATE_LINE } from "../pro";
 
 const KEY = "gk_" + "c".repeat(32);
@@ -31,6 +32,24 @@ describe("key slot", () => {
     expect(off).toMatchObject({ tier: "free", hasKey: false, reason: "no key" });
     expect(readFileSync(envFilePath, "utf8")).toBe("");
     expect(env.GIGOS_KEY).toBeUndefined();
+  });
+  it("re-saving the same key while the service is down keeps the grace", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "gigos-key-"));
+    const envFilePath = path.join(dir, ".env.local"), licenseFile = path.join(dir, "gigos.license.json");
+    const env: Record<string, string | undefined> = { ...live, GIGOS_KEY: KEY };
+    writeLicenseCache({ key: KEY, status: "active", renewsAt: null, checkedAt: new Date(Date.now() - 3 * 24 * 3600_000).toISOString() }, licenseFile);
+    const s = await saveKey(KEY, env, { envFilePath, licenseFile, fetchImpl: svc(500, {}) });
+    expect(s.tier).toBe("pro");
+    const other = await saveKey("gk_" + "d".repeat(32), env, { envFilePath, licenseFile, fetchImpl: svc(500, {}) });
+    expect(other).toMatchObject({ tier: "free", reason: "key not checked yet" });
+  });
+  it("removing the key also clears a copy in .env", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "gigos-key-"));
+    const envFilePath = path.join(dir, ".env.local"), licenseFile = path.join(dir, "gigos.license.json");
+    writeFileSync(path.join(dir, ".env"), `OTHER=1\nGIGOS_KEY=${KEY}\n`);
+    const env: Record<string, string | undefined> = { ...live, GIGOS_KEY: KEY };
+    await saveKey(null, env, { envFilePath, licenseFile });
+    expect(readFileSync(path.join(dir, ".env"), "utf8")).toBe("OTHER=1\n");
   });
   it("keySlotState is Pro with the switch off and reports the switch", async () => {
     expect(await keySlotState({}, { file: path.join(mkdtempSync(path.join(tmpdir(), "k-")), "l.json") })).toMatchObject({ live: false, tier: "pro", unlockUrl: "" });

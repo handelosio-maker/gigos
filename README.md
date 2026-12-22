@@ -43,8 +43,12 @@ needed) and in the app (`/setup`):
    agree at once.
 4. **Your rates** — hourly and fixed floors, and the words you never want.
 
-Add more lanes with `npm run setup -- --add` (or "add a lane" in the app); the
-fetch keeps 10 gigs per lane, and Insights groups by your lanes. Every answer
+Your first open is the lane question: until a lane is saved, every page of the
+app goes to `/setup?first=1`, and saving fetches your first gigs and lands on
+Discover. In the terminal, `npm run setup` ends with "Fetch your first 10 gigs
+now?" (`--fetch` for scripts). Add more lanes with `npm run setup -- --add` (or
+"add a lane" in the app); the fetch keeps 10 gigs per lane, and Insights groups
+by your lanes. Every answer
 is also a flag (`--lane shopify --trends "WordPress,Website Design,HTML"
 --cutoffs 75,50 --floor 30,1500 --yes`), which is how the skill runs it for you
 without ever picking for you. `npm run setup -- --market copywriting` shows a

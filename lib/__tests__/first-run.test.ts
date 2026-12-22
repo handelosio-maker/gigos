@@ -13,9 +13,10 @@ describe("firstRunRedirect", () => {
       expect(firstRunRedirect(p, false, ctx)).toBeNull();
     }
   });
-  it("never fires with a lane, in the demo or in the service role", () => {
+  it("never fires with a lane, in the demo, in the service role or on a hosted build", () => {
     expect(firstRunRedirect("/triage", true, ctx)).toBeNull();
     expect(firstRunRedirect("/triage", false, { demo: true, service: false })).toBeNull();
     expect(firstRunRedirect("/triage", false, { demo: false, service: true })).toBeNull();
+    expect(firstRunRedirect("/triage", false, { demo: false, service: false, hosted: true })).toBeNull();
   });
 });

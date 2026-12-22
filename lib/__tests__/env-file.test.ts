@@ -17,4 +17,13 @@ describe("upsertEnvLine", () => {
     expect(readFileSync(f, "utf8")).toBe("# mine\nGIGOS_LLM=ollama\n");
     expect(readEnvValue(f, "GIGOS_KEY")).toBeUndefined();
   });
+  it("collapses duplicate lines on replace and remove", () => {
+    const f = path.join(mkdtempSync(path.join(tmpdir(), "gigos-env-")), ".env.local");
+    writeFileSync(f, "GIGOS_KEY=a\nX=1\nGIGOS_KEY=b\n");
+    upsertEnvLine(f, "GIGOS_KEY", "c");
+    expect(readFileSync(f, "utf8")).toBe("GIGOS_KEY=c\nX=1\n");
+    writeFileSync(f, "GIGOS_KEY=a\nX=1\nGIGOS_KEY=b\n");
+    upsertEnvLine(f, "GIGOS_KEY", null);
+    expect(readFileSync(f, "utf8")).toBe("X=1\n");
+  });
 });

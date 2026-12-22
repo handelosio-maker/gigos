@@ -9,13 +9,19 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.setConfig({ testTimeout: 60_000 });
 
 const FIXTURE = path.join(process.cwd(), "lib/__tests__/fixtures/market-shopify.json");
+/** Every spawn gets its own env and license file unless the test names them, so a developer's real .env.local never leaks in. */
+const isolated = (env: Record<string, string>) => ({
+  GIGOS_ENV_FILE: path.join(mkdtempSync(path.join(tmpdir(), "gigos-envfile-")), ".env.local"),
+  GIGOS_LICENSE_FILE: path.join(mkdtempSync(path.join(tmpdir(), "gigos-licfile-")), "gigos.license.json"),
+  ...env,
+});
 function run(args: string[], env: Record<string, string>) {
-  return spawnSync("npx", ["tsx", "scripts/setup.ts", ...args], { encoding: "utf8", env: { ...process.env, GIGOS_MARKET_FIXTURE: FIXTURE, ...env } });
+  return spawnSync("npx", ["tsx", "scripts/setup.ts", ...args], { encoding: "utf8", env: { ...process.env, GIGOS_MARKET_FIXTURE: FIXTURE, ...isolated(env) } });
 }
 /** Async runner for tests that serve an HTTP double from this process: spawnSync would block the double. */
 function runAsync(args: string[], env: Record<string, string>): Promise<{ status: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
-    const child = spawn("npx", ["tsx", "scripts/setup.ts", ...args], { env: { ...process.env, GIGOS_MARKET_FIXTURE: FIXTURE, ...env } });
+    const child = spawn("npx", ["tsx", "scripts/setup.ts", ...args], { env: { ...process.env, GIGOS_MARKET_FIXTURE: FIXTURE, ...isolated(env) } });
     let stdout = "", stderr = "";
     child.stdout.on("data", (d) => (stdout += d));
     child.stderr.on("data", (d) => (stderr += d));
@@ -91,6 +97,16 @@ beforeAll(async () => {
   freelancerUrl = `http://127.0.0.1:${addr.port}/api`;
 });
 afterAll(() => freelancer.close());
+
+describe("npm run setup against an empty database file", () => {
+  it("migrates the file instead of failing on a missing table", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "gigos-setup-"));
+    writeFileSync(`${dir}/empty.db`, "");
+    const r = run(["--lane", "shopify", "--trends", "A,B,C", "--yes"], { GIGOS_PROFILE: `${dir}/profile.json`, DATABASE_URL: `file:${dir}/empty.db` });
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toContain("Saved");
+  });
+});
 
 describe("npm run setup --fetch", () => {
   it("creates the database when missing and fetches the first lane", async () => {

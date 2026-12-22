@@ -14,7 +14,7 @@
  *
  * Exit codes: 0 saved · 1 bad input or validation · 2 Freelancer.com unreachable.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline";
@@ -321,12 +321,27 @@ function dbUrl(): string {
   return process.env.TURSO_DATABASE_URL ?? process.env.DATABASE_URL ?? `file:${path.join(process.cwd(), "gigos.db")}`;
 }
 
+/** A local file database is migrated before use (idempotent); an empty or missing file becomes a real one. */
+async function ensureLocalDb(url: string): Promise<boolean> {
+  if (!url.startsWith("file:")) return false;
+  const file = url.slice("file:".length);
+  const existed = existsSync(file) && statSync(file).size > 0;
+  const client = createClient({ url });
+  try {
+    await migrate(drizzle(client), { migrationsFolder: path.join(process.cwd(), "drizzle") });
+  } finally {
+    client.close();
+  }
+  return !existed;
+}
+
 async function applyToDb(prev: ProfileV2 | null, next: ProfileV2, full: boolean): Promise<string> {
   const url = dbUrl();
-  if (url.startsWith("file:") && !existsSync(url.slice("file:".length))) return "(no database yet)";
+  const created = await ensureLocalDb(url);
   const client = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN ?? process.env.DATABASE_AUTH_TOKEN });
   try {
     const r = await applyProfileToDb(client, prev, next, { full });
+    if (created) return `(created ${url.slice("file:".length)})`;
     const parts = [];
     if (r.rebanded) parts.push(`${r.rebanded} gigs re-banded`);
     if (r.rescored) parts.push(`${r.rescored} open briefs re-scored`);
@@ -340,15 +355,7 @@ async function applyToDb(prev: ProfileV2 | null, next: ProfileV2, full: boolean)
 async function fetchNow(profile: ProfileV2): Promise<void> {
   const url = dbUrl();
   const authToken = process.env.TURSO_AUTH_TOKEN ?? process.env.DATABASE_AUTH_TOKEN;
-  if (url.startsWith("file:") && !existsSync(url.slice("file:".length))) {
-    const fresh = createClient({ url });
-    try {
-      await migrate(drizzle(fresh), { migrationsFolder: path.join(process.cwd(), "drizzle") });
-    } finally {
-      fresh.close();
-    }
-    console.log(`     Created ${url.slice("file:".length)}.`);
-  }
+  if (await ensureLocalDb(url)) console.log(`     Created ${url.slice("file:".length)}.`);
   const { plan, reason } = await resolvePlan();
   const client = createClient({ url, authToken });
   try {

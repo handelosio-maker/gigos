@@ -216,9 +216,11 @@ export function SetupWizard({
       if (first) {
         try {
           const f = await fetchJson<FetchResponse>("/api/setup/fetch", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
-          if (f.ok) toast.message(f.result.skipped ?? f.result.lanes.map((l) => `${l.label}: ${l.kept} gigs`).join(" · "));
-        } catch {
-          // Discover still opens; the Market card's button fetches later.
+          if (!f.ok) toast.error(`Couldn't fetch your first gigs: ${f.error}`);
+          else if (f.result.skipped) toast.error(f.result.skipped);
+          else toast.message([...f.result.lanes.map((l) => `${l.label}: ${l.kept} gigs`), f.result.notice].filter(Boolean).join(" · "));
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : "Couldn't fetch your first gigs; use Fetch live gigs on Discover.");
         }
       }
       router.push("/triage");

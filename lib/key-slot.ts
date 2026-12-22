@@ -4,6 +4,8 @@
  * machine may not pass.
  */
 
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { envFile, upsertEnvLine } from "./env-file";
 import { checkLicense, clearLicenseCache, KEY_RE, licenseFile, readLicenseCache, verdictFrom, type LicenseStatus } from "./license";
 import { planFor, type Plan, type PlanTier } from "./plan";
@@ -65,16 +67,23 @@ export async function saveKey(
   const envPath = opts.envFilePath ?? envFile(env);
   const file = opts.licenseFile ?? licenseFile(env);
   const trimmed = key?.trim() ?? "";
+  // A key in a sibling `.env` would come back on restart (Next and the scripts read it too).
+  const dotEnv = path.join(path.dirname(envPath), ".env");
+  const forgetSibling = () => existsSync(dotEnv) && upsertEnvLine(dotEnv, "GIGOS_KEY", null);
   if (!trimmed) {
     upsertEnvLine(envPath, "GIGOS_KEY", null);
+    forgetSibling();
     delete env.GIGOS_KEY;
     clearLicenseCache(file);
     return keySlotState(env, { fetchImpl: opts.fetchImpl, now: opts.now, file });
   }
   if (!KEY_RE.test(trimmed)) throw new Error("That is not a GigOS key (gk_ + 32 characters)");
   upsertEnvLine(envPath, "GIGOS_KEY", trimmed);
+  forgetSibling();
   env.GIGOS_KEY = trimmed;
-  clearLicenseCache(file);
+  // Keep the cache (and its grace) when the same key is saved again; a new key starts over.
+  const previous = readLicenseCache(file);
+  if (previous && previous.key !== trimmed) clearLicenseCache(file);
   return keySlotState(env, { fetchImpl: opts.fetchImpl, now: opts.now, force: true, file });
 }
 

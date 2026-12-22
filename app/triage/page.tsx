@@ -9,7 +9,7 @@ import { buildAffinityProfile } from "@/lib/reco/profile";
 import { scoreScoutJob, type Recommendation } from "@/lib/reco/score";
 import { JobBoard } from "@/components/job-board";
 import { MarketCard, type LaneCard, type LaneGate } from "@/components/market-card";
-import { resolvePlanOffline } from "@/lib/license";
+import { refreshLicenseIfStale, resolvePlanOffline } from "@/lib/license";
 import { lanesAllowed } from "@/lib/plan";
 import { GATE_LINE, proLive, unlockUrl } from "@/lib/pro";
 
@@ -36,7 +36,9 @@ export default async function DiscoverPage({
       fetchedAt: l.market?.fetchedAt ?? null,
     };
   });
-  // The gate is up only once the Pro switch is on and this machine is on the free plan (cache only, no service call).
+  // The gate is up only once the Pro switch is on and this machine is on the free plan.
+  // Cache only for this render; a stale cache is re-checked in the background for the next one.
+  void refreshLicenseIfStale();
   const { plan } = resolvePlanOffline();
   const gate: LaneGate | null =
     proLive() && plan.tier === "free"

@@ -37,10 +37,8 @@ else
 fi
 
 [ -f .env.local ] || cp .env.example .env.local
-if [ ! -f gigos.profile.json ]; then
-  cp gigos.profile.example.json gigos.profile.json
-  say "Wrote gigos.profile.json from the example — npm run setup replaces its lane with yours."
-fi
+# gigos.profile.json is written by `npm run setup` (your lane, your trends); nothing is copied here,
+# so the app's first open lands on the lane question instead of someone else's example.
 
 # Register the skill with Claude Code if it is installed, so "find me gigs" just works.
 if command -v claude >/dev/null 2>&1; then

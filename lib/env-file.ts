@@ -34,14 +34,15 @@ export function upsertEnvLine(file: string, name: string, value: string | null):
   const lines = text.split("\n");
   if (lines.length && lines[lines.length - 1] === "") lines.pop();
   const re = lineFor(name);
-  const idx = lines.findIndex((l) => re.test(l));
-  if (value === null) {
-    if (idx >= 0) lines.splice(idx, 1);
-  } else if (idx >= 0) {
-    lines[idx] = `${name}=${value}`;
-  } else {
-    lines.push(`${name}=${value}`);
+  const matches = lines.map((l, i) => (re.test(l) ? i : -1)).filter((i) => i >= 0);
+  // One line per name: replace the first match, drop any duplicates, or drop them all.
+  const kept = lines.filter((_, i) => !matches.includes(i) || (value !== null && i === matches[0]));
+  if (value !== null) {
+    if (matches.length) kept[kept.indexOf(lines[matches[0]])] = `${name}=${value}`;
+    else kept.push(`${name}=${value}`);
   }
+  lines.length = 0;
+  lines.push(...kept);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, lines.length ? `${lines.join("\n")}\n` : "");
 }

@@ -19,7 +19,10 @@ export interface LicenseCache {
   key: string;
   status: LicenseStatus;
   renewsAt: string | null;
+  /** When the service last answered (200 or 401). */
   checkedAt: string;
+  /** When an attempt last failed to reach the service, if after `checkedAt`. */
+  failedAt?: string | null;
 }
 
 export const FRESH_MS = 24 * 3600_000;
@@ -38,7 +41,9 @@ export function readLicenseCache(file: string = licenseFile()): LicenseCache | n
   try {
     const raw = JSON.parse(readFileSync(file, "utf8")) as Partial<LicenseCache>;
     if (typeof raw?.key !== "string" || !isStatus(raw.status) || typeof raw.checkedAt !== "string") return null;
-    return { key: raw.key, status: raw.status, renewsAt: typeof raw.renewsAt === "string" ? raw.renewsAt : null, checkedAt: raw.checkedAt };
+    const cache: LicenseCache = { key: raw.key, status: raw.status, renewsAt: typeof raw.renewsAt === "string" ? raw.renewsAt : null, checkedAt: raw.checkedAt };
+    if (typeof raw.failedAt === "string") cache.failedAt = raw.failedAt;
+    return cache;
   } catch {
     return null;
   }
@@ -66,7 +71,11 @@ export function verdictFrom(
   const age = Number.isFinite(checked) ? now.getTime() - checked : Number.POSITIVE_INFINITY;
   if (cache.status === "active") {
     if (age <= FRESH_MS) return { tier: "pro", reason: null, needsCheck: false };
-    if (age <= GRACE_MS) return { tier: "pro", reason: null, needsCheck: true };
+    // The grace clock runs only once an attempt has actually failed after the good check:
+    // a page that never tried must not turn a paying user into a free one.
+    const failed = cache.failedAt ? Date.parse(cache.failedAt) : Number.NaN;
+    const failedSince = Number.isFinite(failed) && failed > checked;
+    if (!failedSince || age <= GRACE_MS) return { tier: "pro", reason: null, needsCheck: true };
     return { tier: "free", reason: `couldn't reach the GigOS service since ${cache.checkedAt.slice(0, 10)}`, needsCheck: true };
   }
   const reason =
@@ -74,7 +83,7 @@ export function verdictFrom(
   return { tier: "free", reason, needsCheck: age > FRESH_MS };
 }
 
-/** Ask the service once. 200 and 401 are answers (cached); anything else leaves the cache alone. */
+/** Ask the service once. 200 and 401 are answers (cached); anything else only records the failed attempt. */
 export async function checkLicense(
   key: string,
   opts: { serviceUrl: string; fetchImpl?: typeof fetch; now?: Date; file?: string },
@@ -101,10 +110,42 @@ export async function checkLicense(
       writeLicenseCache(cache, file);
       return cache;
     }
-    return null;
+    return recordFailure(key, now, file);
   } catch {
-    return null;
+    return recordFailure(key, now, file);
   }
+}
+
+function recordFailure(key: string, now: Date, file: string): null {
+  const cache = readLicenseCache(file);
+  if (cache && cache.key === key) writeLicenseCache({ ...cache, failedAt: now.toISOString() }, file);
+  return null;
+}
+
+const inFlight = new Map<string, Promise<void>>();
+
+/**
+ * For page renders: never block, never call the service when the cache is
+ * fresh; when it is stale, check once in the background so the next render
+ * is right. Concurrent renders share one check.
+ */
+export function refreshLicenseIfStale(
+  env: Env = process.env,
+  opts: { fetchImpl?: typeof fetch; now?: Date; file?: string } = {},
+): Promise<void> {
+  const key = env.GIGOS_KEY;
+  const base = serviceUrl(env);
+  if (!proLive(env) || !key || !base || !KEY_RE.test(key)) return Promise.resolve();
+  const file = opts.file ?? licenseFile(env);
+  const now = opts.now ?? new Date();
+  if (!verdictFrom(key, readLicenseCache(file), now).needsCheck) return Promise.resolve();
+  const running = inFlight.get(key);
+  if (running) return running;
+  const job = checkLicense(key, { serviceUrl: base, fetchImpl: opts.fetchImpl, now, file })
+    .then(() => undefined)
+    .finally(() => inFlight.delete(key));
+  inFlight.set(key, job);
+  return job;
 }
 
 /** The verdict for a key: from the cache when fresh, after one check when not. */

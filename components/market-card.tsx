@@ -51,7 +51,7 @@ export function MarketCard({ lanes, gate = null }: { lanes: LaneCard[]; gate?: L
       if (!r.ok) throw new Error(r.error);
       if (r.result.skipped) toast.error(r.result.skipped);
       else if (r.result.lanes.length === 0) toast.message("No lanes to fetch for yet.");
-      else toast.success(r.result.lanes.map((l) => `${l.label}: ${l.kept} kept`).join(" · "));
+      else toast.success([...r.result.lanes.map((l) => `${l.label}: ${l.kept} kept`), r.result.notice].filter(Boolean).join(" · "));
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't fetch live gigs.");
@@ -101,15 +101,6 @@ export function MarketCard({ lanes, gate = null }: { lanes: LaneCard[]; gate?: L
             <Link href="/setup?step=lane&add=1" className="underline underline-offset-2 hover:text-foreground">
               add a lane
             </Link>
-            {gate && (
-              <>
-                <span> · </span>
-                <span data-gate-line>{gate.line}</span>{" "}
-                <a data-unlock href={gate.unlockUrl} target="_blank" rel="noreferrer" className="font-medium text-foreground underline underline-offset-2">
-                  Unlock
-                </a>
-              </>
-            )}
           </p>
         )}
       </div>

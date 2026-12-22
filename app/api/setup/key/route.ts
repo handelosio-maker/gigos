@@ -21,15 +21,18 @@ export async function POST(request: Request) {
   if (isDemo()) {
     return NextResponse.json({ ok: false, error: "Demo profile is read-only; run npm run setup -- --key on your real GigOS." }, { status: 403 });
   }
-  let body: { key?: unknown } = {};
+  let body: { key?: unknown } | null = null;
   try {
     body = (await request.json()) as { key?: unknown };
   } catch {
-    body = {};
+    body = null;
   }
-  const key = typeof body.key === "string" ? body.key : null;
+  // Only an explicit string is a request: "" removes the key; anything else is a bad request, never a removal.
+  if (!body || typeof body.key !== "string") {
+    return NextResponse.json({ ok: false, error: 'Send { "key": "gk_…" } to save a key, or { "key": "" } to remove it.' }, { status: 422 });
+  }
   try {
-    return NextResponse.json({ ok: true, ...(await saveKey(key)) });
+    return NextResponse.json({ ok: true, ...(await saveKey(body.key)) });
   } catch (err) {
     return NextResponse.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 422 });
   }

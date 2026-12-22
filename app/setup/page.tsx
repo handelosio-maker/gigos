@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { SetupWizard } from "@/components/setup-wizard";
 import { keySlotState } from "@/lib/key-slot";
+import { refreshLicenseIfStale } from "@/lib/license";
 import { LANES } from "@/lib/lanes";
 import { readProfileSafe } from "@/lib/profile";
 
@@ -14,6 +15,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const isFirst = first === "1";
   const { profile, error } = readProfileSafe();
   const demo = process.env.GIGOS_DEMO === "1";
+  void refreshLicenseIfStale();
   const keySlot = await keySlotState(process.env, { check: "never" });
 
   return (

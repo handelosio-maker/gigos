@@ -12,9 +12,10 @@ const FILE_RE = /\.[a-z0-9]+$/i;
 export function firstRunRedirect(
   pathname: string,
   hasLane: boolean,
-  ctx: { demo: boolean; service: boolean },
+  ctx: { demo: boolean; service: boolean; hosted?: boolean },
 ): string | null {
-  if (hasLane || ctx.demo || ctx.service) return null;
+  // A hosted build has no profile file at all (it is gitignored) and no way to write one.
+  if (hasLane || ctx.demo || ctx.service || ctx.hosted) return null;
   const path = pathname.split("?")[0];
   if (LEFT_ALONE.some((p) => path.startsWith(p))) return null;
   if (FILE_RE.test(path)) return null;

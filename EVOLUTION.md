@@ -262,3 +262,28 @@ first checkpoint each phase.
     `GIGOS_ENV_FILE`; the next CLI run loaded `.env.local` from the cwd and saw no key.
     **Rule: an override that moves a file applies to every reader and writer of it, and the
     test round-trips through a fresh process.**
+
+## 2026-12-22 — First run and the Pro plan rules, final review
+
+36. **The installer defeated the feature it was meant to feed.** `install.sh` copied the
+    example profile (a Shopify lane), so an installer user never saw the first-run
+    flow; the gate had only tested a bare clone. Now nothing is copied and setup writes
+    the profile. **Rule: a gate starts from the state the installer leaves behind, not
+    from a clean clone.**
+
+37. **"Unreadable" was folded into "missing".** The first-run redirect treated a profile
+    with a typo as "no lane" and sent every page to Setup, undoing rule 31. The proxy
+    now distinguishes lane / none / unreadable and redirects only on none. **Rule: a
+    file read has three outcomes, and a redirect may fire on exactly one of them.**
+
+38. **Loading an env file loaded someone else's variables.** The scripts' new env loader
+    took every variable from `.env.local`, so a Turso or `DATABASE_URL` line there could
+    redirect a setup run, a demo, or a test that spawns the CLI. The loader now takes
+    `GIGOS_*` only. **Rule: a convenience loader whitelists the keys it is for.**
+
+39. **A grace period that nobody tried to use still expired.** Pages read the license
+    cache without calling the service, so a paying user who had not fetched for a week
+    was shown the free gate although nothing had failed. The cache now records failed
+    attempts and the grace clock runs only after one; pages kick off a background
+    re-check when the cache is stale. **Rule: an "unreachable" judgement needs a recorded
+    attempt; a read path that never attempts must not pass that judgement.**

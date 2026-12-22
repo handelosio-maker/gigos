@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkLicense, licenseVerdict, readLicenseCache, resolvePlan, verdictFrom, writeLicenseCache, type LicenseCache } from "../license";
+import { checkLicense, licenseVerdict, readLicenseCache, refreshLicenseIfStale, resolvePlan, verdictFrom, writeLicenseCache, type LicenseCache } from "../license";
 
 const KEY = "gk_" + "a".repeat(32);
 const day = 24 * 3600_000;
@@ -24,10 +24,15 @@ describe("verdictFrom", () => {
     expect(verdictFrom(KEY, cache({}), at("2026-12-23T13:00:00Z"))).toEqual({ tier: "pro", reason: null, needsCheck: true });
   });
   it("grace holds for 7 days", () => {
-    expect(verdictFrom(KEY, cache({}), new Date(at("2026-12-22T12:00:00Z").getTime() + 7 * day)).tier).toBe("pro");
+    const failing = cache({ failedAt: "2026-12-23T12:00:00.000Z" });
+    expect(verdictFrom(KEY, failing, new Date(at("2026-12-22T12:00:00Z").getTime() + 7 * day)).tier).toBe("pro");
   });
-  it("grace ends with a dated reason", () => {
-    const v = verdictFrom(KEY, cache({}), new Date(at("2026-12-22T12:00:00Z").getTime() + 7 * day + 1));
+  it("grace ends with a dated reason, but only after a real failure", () => {
+    const later = new Date(at("2026-12-22T12:00:00Z").getTime() + 7 * day + 1);
+    // Nothing has tried since the good check: still Pro, and worth a check.
+    expect(verdictFrom(KEY, cache({}), later)).toEqual({ tier: "pro", reason: null, needsCheck: true });
+    // A failed attempt after the good check: the grace clock has run out.
+    const v = verdictFrom(KEY, cache({ failedAt: "2026-12-25T12:00:00.000Z" }), later);
     expect(v).toEqual({ tier: "free", reason: "couldn't reach the GigOS service since 2026-12-22", needsCheck: true });
   });
   it("names the status when the subscription is not active", () => {
@@ -48,8 +53,10 @@ describe("checkLicense", () => {
     expect(readLicenseCache(file)).toEqual(cache({}));
     expect(await checkLicense(KEY, { serviceUrl: "http://svc", fetchImpl: service(401, { ok: false }), now, file })).toMatchObject({ status: "unknown" });
     writeLicenseCache(cache({}), file);
-    expect(await checkLicense(KEY, { serviceUrl: "http://svc", fetchImpl: service(500, {}), now, file })).toBeNull();
-    expect(readLicenseCache(file)).toEqual(cache({}));
+    const later = at("2026-12-23T12:00:00Z");
+    expect(await checkLicense(KEY, { serviceUrl: "http://svc", fetchImpl: service(500, {}), now: later, file })).toBeNull();
+    // A failure keeps the good check and records when the attempt failed.
+    expect(readLicenseCache(file)).toEqual({ ...cache({}), failedAt: "2026-12-23T12:00:00.000Z" });
     writeFileSync(file, "{ nope");
     expect(readLicenseCache(file)).toBeNull();
   });
@@ -65,6 +72,19 @@ describe("licenseVerdict and resolvePlan", () => {
     expect(await licenseVerdict({ key: KEY, serviceUrl: "http://svc", fetchImpl, file, now: at("2026-12-22T12:00:00Z") })).toEqual({ tier: "pro", reason: null });
     expect(seen).toHaveLength(1);
     expect(await licenseVerdict({ key: KEY, serviceUrl: "http://svc", fetchImpl, file, now: at("2026-12-22T13:00:00Z") })).toEqual({ tier: "pro", reason: null });
+    expect(seen).toHaveLength(1);
+  });
+  it("refreshLicenseIfStale checks once when stale and never when fresh or keyless", async () => {
+    const file = tmp();
+    const seen: string[] = [];
+    const fetchImpl = service(200, { ok: true, status: "active", renewsAt: null }, seen);
+    const env = { GIGOS_UNLOCK_URL: "https://x/unlock", GIGOS_SERVICE_URL: "http://svc", GIGOS_KEY: KEY };
+    writeLicenseCache(cache({}), file);
+    await refreshLicenseIfStale(env, { fetchImpl, file, now: at("2026-12-22T13:00:00Z") });
+    expect(seen).toEqual([]);
+    await refreshLicenseIfStale(env, { fetchImpl, file, now: at("2026-12-24T13:00:00Z") });
+    expect(seen).toHaveLength(1);
+    await refreshLicenseIfStale({ ...env, GIGOS_KEY: undefined }, { fetchImpl, file, now: at("2026-12-30T13:00:00Z") });
     expect(seen).toHaveLength(1);
   });
   it("resolvePlan is Pro with no I/O while the switch is off", async () => {

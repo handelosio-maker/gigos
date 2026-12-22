@@ -24,10 +24,12 @@ curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/s
 ```
 
 or, with the repository already cloned, `bash scripts/install.sh`. It installs
-dependencies, creates the database and registers this skill. Then run **Set up**
-(below) so GigOS knows the user's lane, and ask the user for two things that
-setup does not: `name` (signs every proposal) and `profilePath` (the résumé or
-profile file the writer may draw facts from), both in `gigos.profile.json`.
+dependencies, creates the database and registers this skill; it writes no
+profile. Until a lane is saved, every page of the app opens on the lane
+question (`/setup?first=1`), so run **Set up** (below) next. Then ask the user
+for two things that setup does not: `name` (signs every proposal) and
+`profilePath` (the résumé or profile file the writer may draw facts from), both
+in `gigos.profile.json`.
 
 ## Set up (lane → top 10 earners → 3 trends → fit → rates)
 
@@ -52,17 +54,19 @@ trend, a weight or a floor for them.**
    (whole numbers, need not sum to 100) and cut-offs `Strong from 75 · Stretch from 50`.
 4. **Rates.** Hourly floor ($30), fixed floor ($1500), never-want words.
 
-Then save in one command, quoting multi-word values:
+Then save in one command, quoting multi-word values. `--fetch` pulls the first
+10 gigs right after the save, so Discover is not empty on the user's first look:
 
 ```bash
 npm run setup -- --lane shopify --trends "WordPress,Website Design,HTML" \
   --weights skills=50,budget=25,competition=10,engagement=5,platform=10 \
-  --cutoffs 75,50 --floor 30,1500 --off-lane "logo,data entry" --yes
+  --cutoffs 75,50 --floor 30,1500 --off-lane "logo,data entry" --yes --fetch
 ```
 
 Any flag left out keeps the current profile's value (printed as `kept`). Add
 `--add` to append a lane instead of replacing the list; `--refresh-market`
-re-fetches every lane's cached top 10. Saving re-scores the open scouted briefs
+re-fetches every lane's cached top 10. Interactive `npm run setup` asks
+"Fetch your first 10 gigs now?" instead of needing the flag. Saving re-scores the open scouted briefs
 with the new weights and re-bands every gig with the new cut-offs, so Discover,
 the Board and the chips agree at once. The same four steps exist in the app at
 `/setup`; the Market card at the top of Discover shows the lanes and has a
@@ -89,7 +93,7 @@ All from `$GIGOS_HOME`.
 
 | Goal | Command |
 | --- | --- |
-| Set up a lane (see **Set up**) | `npm run setup -- --lane <id> --trends a,b,c … --yes` |
+| Set up a lane (see **Set up**) | `npm run setup -- --lane <id> --trends a,b,c … --yes --fetch` |
 | Add a lane | same, with `--add` |
 | Show the market for a lane | `npm run setup -- --market <id\|other:text> --json` |
 | Refresh every lane's cached market | `npm run setup -- --refresh-market` |
