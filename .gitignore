@@ -20,3 +20,4 @@ gigos.profile.json
 
 # GigOS Pro key check cache (local)
 gigos.license.json
+!.env.example

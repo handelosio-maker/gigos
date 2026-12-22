@@ -42,6 +42,27 @@
       :3314 `/setup` read-only, Market card up, POST profile → 403 · screens re-shot
       (`launch/screens/gigos_07-setup.png` added).
 
+## Done on 22 Dec, later (first run + the Pro plan rules, switch off)
+
+- [x] **First run**: with no lane saved, every page goes to `/setup?first=1` (a welcome
+      header), saving fetches the first gigs and lands on Discover. `npm run setup` asks
+      "Fetch your first 10 gigs now?" (`--fetch` for scripts) and creates the database if
+      it is missing.
+- [x] **Plan rules, behind one switch** (`lib/pro.ts`, `UNLOCK_URL` empty = off, which is
+      how it ships): Free = 1 lane, 10 gigs per lane; Pro = unlimited lanes, 50 per lane.
+      While off, everyone keeps today's behaviour exactly. On: the terminal and the API
+      refuse a second lane without a key (402), Setup grows a Key step, Discover and the
+      Market card carry one gate line. `GIGOS_UNLOCK_URL` flips it for a trial.
+- [x] **Key slot**: `npm run setup -- --key gk_…` and Setup → Key write `GIGOS_KEY` into
+      `.env.local`, check it against the license service (24 h cache, 7-day grace), and
+      fall back to Free with a plain reason. No key → no network call, ever.
+- [x] Post 2 carries one line: "A paid tier for more lanes is coming; the free skill stays
+      free and local."
+- [ ] **Phase 2** (after the launch): the license service, Stripe, the legal pages, the
+      switch — `docs/superpowers/plans/2026-12-22-gigos-first-run-pro.md`, Tasks 7–13.
+      Task 7 lists what only you can provide (domain, Stripe with Tax, Postgres, operator
+      details).
+
 ## Blocked on you (nothing here is published or sent)
 
 - [ ] **Claude CLI login expired.** Run `claude` in a terminal and sign in before

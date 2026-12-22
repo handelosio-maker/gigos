@@ -56,7 +56,7 @@ So I built GigOS the other way round. It's a skill, not a service.
 
 A skill means: a folder on your machine, a SQLite file, and a short instructions file your AI reads. You type "find me gigs" or "write a proposal for the Shopify brief" in Claude Code, and it knows what to do because the skill tells it how.
 
-No account. No server of mine. No API key. The model that writes your proposals is the subscription you already pay for, or a local model if you run one. Change one line in a config file and it switches.
+No account. No server of mine. No API key. The model that writes your proposals is the subscription you already pay for, or a local model if you run one. Change one line in a config file and it switches. A paid tier for more lanes is coming; the free skill stays free and local.
 
 The part people miss: this also means it bends to your domain. GigOS has no idea whether you're a developer, a designer or a translator. It reads gigos.profile.json. Mine has 20 keywords and a $1,500 floor. Yours will be different, and nothing else changes.
 

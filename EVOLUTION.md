@@ -240,3 +240,25 @@ first checkpoint each phase.
     the database in full. **Rule: a config file the app reads on every request is read
     through a safe reader that returns defaults plus the error, and the page that
     edits it can always overwrite it.**
+
+## 2026-12-22 — First run and the Pro plan rules (Phase 1)
+
+32. **A synchronous spawn starved the test's own server.** The CLI test served a
+    Freelancer double from the vitest process and ran the CLI with `spawnSync`; the
+    child's request hung 15 s because the parent's event loop was blocked. Switched those
+    tests to an async spawn. **Rule: a test that serves an HTTP double in-process never
+    blocks its own event loop while the subject runs.**
+
+33. **A URL flag lost between steps.** The wizard derived `first` from the search params,
+    and step navigation rebuilt the query without it, so the first-run save never fetched.
+    Found in the browser walk, not by a test. **Rule: when a page's mode lives in the URL,
+    every in-page navigation carries it, and the walk-through covers the whole flow, not
+    the first screen.**
+
+34. **A four-spawn test tripped vitest's 5 s default under the full suite.** Green alone,
+    red in the suite. **Rule: a test file that spawns processes sets its own timeout.**
+
+35. **The relocated env file was written but never read.** Tests pointed the key writer at
+    `GIGOS_ENV_FILE`; the next CLI run loaded `.env.local` from the cwd and saw no key.
+    **Rule: an override that moves a file applies to every reader and writer of it, and the
+    test round-trips through a fresh process.**
