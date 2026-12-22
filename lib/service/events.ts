@@ -38,7 +38,9 @@ async function mirror(id: string, fromEvent: { status: string | null; renewsAt: 
 export async function applyEvent(event: StripeEventLike, store: KeysStore, gateway: StripeGateway): Promise<Applied> {
   const object = event.data.object;
   switch (event.type) {
-    case "checkout.session.completed": {
+    // A delayed payment method (SEPA debit) completes the session unpaid and pays later: the second event issues the key.
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded": {
       const sessionId = idOf(object.id);
       const info = sessionId ? await gateway.retrieveCheckoutSession(sessionId) : null;
       if (!info) return { handled: true, action: "ignored" };

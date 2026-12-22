@@ -55,6 +55,12 @@ describe("the Stripe flow", () => {
     await applyEvent(ev("checkout.session.completed", { id: "cs_1" }), store, gw);
     expect(gw.metadata.sub_1).toBeUndefined();
   });
+  it("a delayed payment method issues the key when async_payment_succeeded arrives", async () => {
+    const store = new MemoryKeysStore(), gw = new FakeStripeGateway();
+    gw.sessions.set("cs_1", info);
+    expect(await applyEvent(ev("checkout.session.async_payment_succeeded", { id: "cs_1" }), store, gw)).toEqual({ handled: true, action: "issued" });
+    expect(await store.bySubscription("sub_1")).not.toBeNull();
+  });
   it("late checkout after cancel stays canceled", async () => {
     const store = new MemoryKeysStore(), gw = new FakeStripeGateway();
     gw.sessions.set("cs_1", { ...info, subscriptionStatus: "canceled" });
