@@ -17,3 +17,6 @@ pitches-demo/
 
 # your own lane (copy gigos.profile.example.json)
 gigos.profile.json
+
+# GigOS Pro key check cache (local)
+gigos.license.json
