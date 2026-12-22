@@ -8,6 +8,7 @@ import { readProfile } from "@/lib/profile";
 import { buildAffinityProfile } from "@/lib/reco/profile";
 import { scoreScoutJob, type Recommendation } from "@/lib/reco/score";
 import { JobBoard } from "@/components/job-board";
+import { MarketCard, type LaneCard } from "@/components/market-card";
 
 type Tab = "new" | "dismissed" | "promoted";
 
@@ -21,6 +22,17 @@ export default async function DiscoverPage({
 }) {
   const { tab: rawTab } = await searchParams;
   const tab: Tab = rawTab === "dismissed" || rawTab === "promoted" ? rawTab : "new";
+  const profile = readProfile();
+  const laneCards: LaneCard[] = profile.lanes.map((l) => {
+    const rates = (l.market?.top ?? []).map((p) => p.rate).filter((r): r is number => r != null);
+    return {
+      id: l.id,
+      label: l.label,
+      trends: l.trends,
+      rateRange: rates.length ? { min: Math.min(...rates), max: Math.max(...rates) } : null,
+      fetchedAt: l.market?.fetchedAt ?? null,
+    };
+  });
 
   const [jobs, counts] = await Promise.all([
     getScoutJobs(tab),
@@ -40,7 +52,6 @@ export default async function DiscoverPage({
   let reco: Record<string, Recommendation> | undefined;
   if (tab === "new" && jobs.length > 0) {
     const apps = await getAllApplications();
-    const profile = readProfile();
     const buckets = gigBucketsFor(profile);
     const affinity = buildAffinityProfile(apps, buckets);
     if (affinity.sampleSize >= MIN_PROFILE_SAMPLE) {
@@ -69,6 +80,8 @@ export default async function DiscoverPage({
             : "Gigs your scout surfaced, ranked by fit. Open one, read why it matches, and bid in a click."}
         </p>
       </header>
+
+      <MarketCard lanes={laneCards} />
 
       <JobBoard jobs={jobs} tab={tab} counts={counts} reco={reco} />
     </div>
