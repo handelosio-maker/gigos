@@ -287,3 +287,34 @@ first checkpoint each phase.
     attempts and the grace clock runs only after one; pages kick off a background
     re-check when the cache is stale. **Rule: an "unreachable" judgement needs a recorded
     attempt; a read path that never attempts must not pass that judgement.**
+
+## 2026-12-22 — GigOS Pro service, final review of the code tasks
+
+40. **Webhook state copied from event snapshots.** Stripe guarantees neither order nor
+    single delivery; a retried "active" update after a cancellation would have revived a
+    key for good, and "paused" mapped to the terminal state. Now `canceled` is terminal in
+    the store, `paused` is `past_due`, and subscription events mirror the live
+    subscription when Stripe can be asked. **Rule: a webhook never writes a status it
+    only read from the event; terminal states are enforced in the store, not the
+    handler.**
+
+41. **"Not found" and "failed" were the same null.** Every Stripe lookup error became
+    "no session", the webhook answered 200 "ignored", and a paid order would have gone
+    quiet with no retry. Only `resource_missing` is null now; everything else throws
+    and the route answers 500. **Rule: a lookup returns null for one named condition
+    and throws for the rest; the caller's 200 must mean "done", never "gave up".**
+
+42. **Any checkout on the Stripe account would have issued a key.** The account may sell
+    other things; sessions now carry `metadata.product = gigos_pro` and retrieval
+    requires it. **Rule: a webhook that spans an account filters for its own product
+    before it acts.**
+
+43. **A file-extension exemption let app routes through under the service role.**
+    `/api/pitch/1/proposal.pdf` matched the "static file" regex and reached a route
+    that opens the SQLite client. Only root-level files and `/_next/` are exempt now.
+    **Rule: an allow-list of paths beats a pattern that guesses what a file is.**
+
+44. **The invoice event's shape changed under the code.** Stripe moved
+    `invoice.subscription` to `invoice.parent.subscription_details.subscription` in
+    2025; the handler and its test used the old shape and passed. **Rule: when an SDK is
+    pinned, write the webhook test from the installed types, not from memory.**

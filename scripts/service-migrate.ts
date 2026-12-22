@@ -14,7 +14,7 @@ async function main(): Promise<void> {
     console.error("SERVICE_DATABASE_URL is not set.");
     process.exit(1);
   }
-  const sql = postgres(url, { max: 1 });
+  const sql = postgres(url, { max: 1, prepare: false });
   try {
     await migrate(drizzle(sql), { migrationsFolder: path.join(process.cwd(), "drizzle-service") });
     console.log("Service migrations up to date.");

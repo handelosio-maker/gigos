@@ -6,7 +6,7 @@ import { issueForSession } from "@/lib/service/checkout";
 import { stripeGateway } from "@/lib/service/gateway";
 import { keysStore } from "@/lib/service/store";
 
-export const metadata = { title: `Your ${PLAN_NAME} key · GigOS` };
+export const metadata = { title: `Your ${PLAN_NAME} key · GigOS`, robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 
 /** After checkout: issue the key if the webhook has not yet, and show it once. */
 export default async function UnlockSuccessPage({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
@@ -39,7 +39,7 @@ export default async function UnlockSuccessPage({ searchParams }: { searchParams
       </header>
       {key ? (
         <>
-          <p className="text-[13.5px] text-ink-2">Copy it now; this page shows it once. You can come back with the same link to see it again.</p>
+          <p className="text-[13.5px] text-ink-2">Copy it now. This link shows it again if you need it; nobody else should have the link.</p>
           <code data-key className="block select-all rounded-xl border border-hairline bg-card px-4 py-3 font-mono text-[15px]">
             {key}
           </code>
@@ -50,7 +50,7 @@ export default async function UnlockSuccessPage({ searchParams }: { searchParams
               <code className="rounded bg-black/[0.04] px-1.5 py-0.5 font-mono text-[12.5px]">npm run setup -- --key {key}</code>
             </p>
             <p>
-              Or in the app: Setup → Key, paste it, Save. GigOS checks it once a day and never sends anything else here.
+              Or in the app: Setup → Key, paste it, Save. GigOS checks it about once a day and never sends anything else here.
             </p>
           </div>
         </>

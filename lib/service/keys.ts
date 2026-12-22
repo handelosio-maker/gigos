@@ -1,6 +1,9 @@
 /**
  * The keys the license service sells and checks, behind one interface so the
  * handlers are tested against an in-memory store and run against Postgres.
+ *
+ * `canceled` is terminal: Stripe delivers events in no guaranteed order, so a
+ * late "active" must never revive a key once its subscription ended.
  */
 
 import { newKey } from "./key-format";
@@ -35,10 +38,13 @@ export interface KeysStore {
   bySubscription(subscriptionId: string): Promise<LicenseKey | null>;
   /** Idempotent: an existing row for the subscription is returned unchanged. */
   issue(input: IssueInput, key?: string): Promise<LicenseKey>;
+  /** Mirrors a status; a canceled row stays canceled whatever arrives later. */
   setStatus(subscriptionId: string, status: KeyStatus, renewsAt?: Date | null): Promise<LicenseKey | null>;
+  /** Deletes rows canceled before `before` (the privacy page's retention). Returns how many. */
+  purgeCanceledBefore(before: Date): Promise<number>;
 }
 
-/** Stripe's subscription statuses collapse onto the three the service keeps. */
+/** Stripe's subscription statuses collapse onto the three the service keeps. Only ended subscriptions are "canceled". */
 export function stripeStatusToKeyStatus(status: string): KeyStatus {
   switch (status) {
     case "trialing":
@@ -47,6 +53,7 @@ export function stripeStatusToKeyStatus(status: string): KeyStatus {
     case "past_due":
     case "unpaid":
     case "incomplete":
+    case "paused":
       return "past_due";
     default:
       return "canceled";
@@ -95,9 +102,17 @@ export class MemoryKeysStore implements KeysStore {
   async setStatus(subscriptionId: string, status: KeyStatus, renewsAt?: Date | null): Promise<LicenseKey | null> {
     const row = await this.bySubscription(subscriptionId);
     if (!row) return null;
+    if (row.status === "canceled") return row;
     row.status = status;
     if (renewsAt !== undefined) row.renewsAt = renewsAt;
     row.updatedAt = new Date();
     return row;
+  }
+
+  async purgeCanceledBefore(before: Date): Promise<number> {
+    const keep = this.rows.filter((r) => !(r.status === "canceled" && r.updatedAt < before));
+    const removed = this.rows.length - keep.length;
+    this.rows = keep;
+    return removed;
   }
 }

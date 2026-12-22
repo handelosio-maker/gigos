@@ -20,9 +20,10 @@ describe("the Stripe flow", () => {
     const store = new MemoryKeysStore(), gw = new FakeStripeGateway();
     gw.sessions.set("cs_1", info);
     expect(await applyEvent(ev("checkout.session.completed", { id: "cs_1" }), store, gw)).toEqual({ handled: true, action: "issued" });
-    await applyEvent(ev("checkout.session.completed", { id: "cs_1" }), store, gw);
-    expect(await store.bySubscription("sub_1")).not.toBeNull();
-    expect(gw.sessions.size).toBe(1);
+    const first = (await store.bySubscription("sub_1"))!.key;
+    expect(await applyEvent(ev("checkout.session.completed", { id: "cs_1" }), store, gw)).toEqual({ handled: true, action: "issued" });
+    expect((await store.bySubscription("sub_1"))!.key).toBe(first);
+    expect(await store.byKey(first)).not.toBeNull();
   });
   it("mirrors status changes and payment failures", async () => {
     const store = new MemoryKeysStore(), gw = new FakeStripeGateway();
@@ -34,6 +35,25 @@ describe("the Stripe flow", () => {
     expect((await store.bySubscription("sub_1"))?.renewsAt?.toISOString()).toBe("2027-01-15T08:00:00.000Z");
     expect((await applyEvent(ev("customer.subscription.deleted", { id: "sub_1" }), store, gw)).action).toBe("canceled");
     expect(await applyEvent(ev("charge.refunded", {}), store, gw)).toEqual({ handled: false, action: "ignored" });
+  });
+  it("a failed metadata write never hides an issued key", async () => {
+    const store = new MemoryKeysStore(), gw = new FakeStripeGateway();
+    gw.failMetadata = true;
+    const k = await issueForSession(info, store, gw);
+    expect(k.key).toMatch(/^gk_/);
+    expect(await store.byKey(k.key)).not.toBeNull();
+  });
+  it("a Stripe lookup failure is not swallowed: the webhook must answer 500 so Stripe retries", async () => {
+    const store = new MemoryKeysStore(), gw = new FakeStripeGateway();
+    gw.failRetrieve = new Error("rate limited");
+    await expect(applyEvent(ev("checkout.session.completed", { id: "cs_1" }), store, gw)).rejects.toThrow("rate limited");
+    expect(await store.bySubscription("sub_1")).toBeNull();
+  });
+  it("a cancelled subscription does not get its metadata rewritten on replay", async () => {
+    const store = new MemoryKeysStore(), gw = new FakeStripeGateway();
+    gw.sessions.set("cs_1", { ...info, subscriptionStatus: "canceled" });
+    await applyEvent(ev("checkout.session.completed", { id: "cs_1" }), store, gw);
+    expect(gw.metadata.sub_1).toBeUndefined();
   });
   it("late checkout after cancel stays canceled", async () => {
     const store = new MemoryKeysStore(), gw = new FakeStripeGateway();

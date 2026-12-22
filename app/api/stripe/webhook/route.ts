@@ -8,14 +8,18 @@ import { keysStore } from "@/lib/service/store";
 export async function POST(request: Request) {
   if (!isService()) return notInThisRole();
   const gateway = stripeGateway();
-  if (!gateway) return NextResponse.json({ ok: false, error: "Stripe is not configured." }, { status: 503 });
+  if (!gateway || !process.env.STRIPE_WEBHOOK_SECRET) {
+    console.error("[gigos service] webhook: Stripe or STRIPE_WEBHOOK_SECRET is not configured");
+    return NextResponse.json({ ok: false, error: "Webhook is not configured." }, { status: 503 });
+  }
   const rawBody = await request.text();
   const signature = request.headers.get("stripe-signature") ?? "";
   let event;
   try {
     event = gateway.constructEvent(rawBody, signature);
   } catch (err) {
-    return NextResponse.json({ ok: false, error: `Bad signature: ${err instanceof Error ? err.message : String(err)}` }, { status: 400 });
+    console.error("[gigos service] webhook signature:", err instanceof Error ? err.message : err);
+    return NextResponse.json({ ok: false, error: "Bad signature." }, { status: 400 });
   }
   try {
     const result = await applyEvent(event, keysStore(), gateway);

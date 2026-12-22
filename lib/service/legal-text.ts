@@ -103,7 +103,7 @@ Stripe processes your payment data. Card details never reach the operator.
 
 The app runs on your computer. It fetches gigs from Freelancer.com directly. The operator's service never handles gig data.
 
-To check whether a key is active, the app sends the key to the service, at most once a day. It sends nothing else. As with any internet request, your IP address reaches the server, and the hosting provider may log it.
+To check whether a key is active, the app sends the key to the service about once a day (more often only while a check keeps failing and it retries). It sends nothing else. As with any internet request, your IP address reaches the server, and the hosting provider may log it.
 
 ## 4. Purposes and legal bases (GDPR)
 
@@ -116,7 +116,7 @@ You need to give the checkout data to buy a subscription.
 
 ## 5. Recipients
 
-- Stripe (Stripe Payments Europe, Ltd., Ireland): payment, invoicing and tax. Stripe also uses some data for its own purposes, under its own privacy policy.
+- Stripe (Stripe Payments Europe, Ltd., Ireland): payment, invoicing and tax. Your license key is also stored on your Stripe subscription, so the operator can find it for you. Stripe also uses some data for its own purposes, under its own privacy policy.
 - Vercel: hosting (processor), in an EU region where configured.
 - A managed Postgres database provider (processor).
 

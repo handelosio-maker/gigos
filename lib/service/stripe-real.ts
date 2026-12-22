@@ -2,11 +2,23 @@
  * The Stripe SDK behind the gateway interface (the only file that imports
  * `stripe`). Needs STRIPE_SECRET_KEY and STRIPE_PRICE_ID; the webhook also
  * needs STRIPE_WEBHOOK_SECRET.
+ *
+ * Only a missing object is "not found" (null). Every other Stripe failure
+ * (network, rate limit, a key without the right permission) is thrown, so the
+ * webhook answers 500 and Stripe retries instead of a paid order going quiet.
  */
 
 import Stripe from "stripe";
 import { PLAN_NAME, type Env } from "../pro";
-import type { CheckoutInfo, PriceInfo, StripeEventLike, StripeGateway } from "./stripe";
+import { currentPeriodEnd, type CheckoutInfo, type PriceInfo, type StripeEventLike, type StripeGateway, type SubscriptionInfo } from "./stripe";
+
+export { currentPeriodEnd };
+
+/** Marks GigOS Pro checkouts, so a Stripe account that sells other things never hands out keys for them. */
+export const PRODUCT_TAG = "gigos_pro";
+
+const isMissing = (err: unknown): boolean =>
+  err instanceof Stripe.errors.StripeInvalidRequestError && err.code === "resource_missing";
 
 export function realStripe(env: Env = process.env): StripeGateway | null {
   const secret = env.STRIPE_SECRET_KEY;
@@ -39,6 +51,8 @@ export function realStripe(env: Env = process.env): StripeGateway | null {
         // Needs the Terms of Service URL set under Stripe → Settings → Public details.
         consent_collection: { terms_of_service: "required" },
         allow_promotion_codes: true,
+        metadata: { product: PRODUCT_TAG },
+        subscription_data: { metadata: { product: PRODUCT_TAG } },
         success_url: successUrl,
         cancel_url: cancelUrl,
       });
@@ -50,10 +64,12 @@ export function realStripe(env: Env = process.env): StripeGateway | null {
       let session: Stripe.Checkout.Session;
       try {
         session = await stripe.checkout.sessions.retrieve(id, { expand: ["subscription", "customer"] });
-      } catch {
-        return null;
+      } catch (err) {
+        if (isMissing(err)) return null;
+        throw err;
       }
-      if (session.payment_status !== "paid" && session.status !== "complete") return null;
+      if (session.metadata?.product !== PRODUCT_TAG) return null;
+      if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") return null;
       const sub = session.subscription as Stripe.Subscription | null;
       const customer = session.customer;
       const customerId = typeof customer === "string" ? customer : customer?.id;
@@ -63,13 +79,24 @@ export function realStripe(env: Env = process.env): StripeGateway | null {
       return {
         sessionId: session.id,
         email: details?.email ?? "",
-        company: details?.name ?? null,
+        company: details?.business_name ?? details?.name ?? null,
         vatId: details?.tax_ids?.[0]?.value ?? null,
         customerId,
         subscriptionId: sub.id,
         subscriptionStatus: sub.status,
         renewsAt: periodEnd ? new Date(periodEnd * 1000) : null,
       };
+    },
+
+    async retrieveSubscription(id: string): Promise<SubscriptionInfo | null> {
+      try {
+        const sub = await stripe.subscriptions.retrieve(id);
+        const periodEnd = currentPeriodEnd(sub);
+        return { status: sub.status, renewsAt: periodEnd ? new Date(periodEnd * 1000) : null };
+      } catch (err) {
+        if (isMissing(err)) return null;
+        throw err;
+      }
     },
 
     constructEvent(rawBody: string, signature: string): StripeEventLike {
@@ -81,12 +108,4 @@ export function realStripe(env: Env = process.env): StripeGateway | null {
       await stripe.subscriptions.update(subscriptionId, { metadata: { gigos_key: key } });
     },
   };
-}
-
-/** Newer API versions keep the period on the items; older ones on the subscription. */
-export function currentPeriodEnd(sub: unknown): number | null {
-  const s = sub as { current_period_end?: unknown; items?: { data?: { current_period_end?: unknown }[] } };
-  const top = typeof s.current_period_end === "number" ? s.current_period_end : null;
-  const item = s.items?.data?.[0]?.current_period_end;
-  return top ?? (typeof item === "number" ? item : null);
 }

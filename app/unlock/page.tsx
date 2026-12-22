@@ -11,8 +11,9 @@ const money = (p: PriceInfo) =>
   new Intl.NumberFormat("en", { style: "currency", currency: p.currency.toUpperCase() }).format(p.amount / 100);
 
 /** The checkout page: what the key buys, the price from Stripe, one button. Business use only. */
-export default async function UnlockPage() {
+export default async function UnlockPage(props: { searchParams?: Promise<{ error?: string }> } = {}) {
   if (!isService()) notFound();
+  const { error } = (await props.searchParams) ?? {};
   const gateway = stripeGateway();
   let price: PriceInfo | null = null;
   if (gateway) {
@@ -39,6 +40,11 @@ export default async function UnlockPage() {
         <li>· The same local app. Your weights, floors, briefs and proposals never leave your machine; the key is checked once a day.</li>
       </ul>
 
+      {error === "checkout" && (
+        <p data-checkout-error className="rounded-xl border border-[#C2410C]/40 bg-[#C2410C]/10 px-4 py-3 text-[13.5px] text-ink-2">
+          Checkout could not be started. Nothing was charged. Try again in a moment; if it keeps failing, the operator has been notified by the logs.
+        </p>
+      )}
       {price ? (
         <form method="post" action="/api/stripe/checkout" className="flex flex-wrap items-center gap-4">
           <button

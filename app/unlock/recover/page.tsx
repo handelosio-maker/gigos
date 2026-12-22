@@ -5,7 +5,7 @@ import { isService } from "@/lib/role";
 import { stripeGateway } from "@/lib/service/gateway";
 import { keysStore } from "@/lib/service/store";
 
-export const metadata = { title: `Recover your ${PLAN_NAME} key · GigOS` };
+export const metadata = { title: `Recover your ${PLAN_NAME} key · GigOS`, robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 
 /** Re-shows a key for a known checkout session; otherwise points at the Stripe receipt. */
 export default async function UnlockRecoverPage({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
@@ -20,6 +20,7 @@ export default async function UnlockRecoverPage({ searchParams }: { searchParams
       const info = await gateway.retrieveCheckoutSession(sessionId);
       const row = info ? await keysStore().bySubscription(info.subscriptionId) : null;
       if (row) key = row.key;
+      else if (info) note = "That checkout is paid but has no key yet: open its success page (/unlock/success with the same session_id) and the key is issued there.";
       else note = "We couldn't find a key for that checkout.";
     } catch (err) {
       console.error("[gigos service] recover:", err instanceof Error ? err.message : err);

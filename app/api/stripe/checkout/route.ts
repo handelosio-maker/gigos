@@ -6,9 +6,9 @@ import { siteUrl, stripeGateway } from "@/lib/service/gateway";
 export async function POST(request: Request) {
   if (!isService()) return notInThisRole();
   const gateway = stripeGateway();
-  if (!gateway) return NextResponse.json({ ok: false, error: "Checkout is not available right now." }, { status: 503 });
+  const site = siteUrl(request);
+  if (!gateway) return NextResponse.redirect(`${site}/unlock?error=checkout`, 303);
   try {
-    const site = siteUrl(request);
     const { url } = await gateway.createCheckoutSession({
       successUrl: `${site}/unlock/success?session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${site}/unlock`,
@@ -16,6 +16,6 @@ export async function POST(request: Request) {
     return NextResponse.redirect(url, 303);
   } catch (err) {
     console.error("[gigos service] checkout:", err instanceof Error ? err.message : err);
-    return NextResponse.json({ ok: false, error: "Checkout is not available right now." }, { status: 503 });
+    return NextResponse.redirect(`${site}/unlock?error=checkout`, 303);
   }
 }

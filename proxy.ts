@@ -18,8 +18,10 @@ import { isService, serviceRedirect } from "@/lib/role";
  */
 export function proxy(request: NextRequest) {
   // The service role serves only its own pages and routes; nothing of the app is reachable.
-  const toService = serviceRedirect(request.nextUrl.pathname, isService());
-  if (toService) return NextResponse.redirect(new URL(toService, request.url));
+  if (isService()) {
+    const toService = serviceRedirect(request.nextUrl.pathname, true);
+    return toService ? NextResponse.redirect(new URL(toService, request.url)) : NextResponse.next();
+  }
 
   const denied = basicAuthGate(request);
   if (denied) return denied;

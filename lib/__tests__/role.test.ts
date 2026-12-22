@@ -14,6 +14,10 @@ describe("service role", () => {
     expect(serviceRedirect("/unlock/success", true)).toBeNull();
     expect(serviceRedirect("/favicon.ico", true)).toBeNull();
     expect(serviceRedirect("/_next/static/x.js", true)).toBeNull();
+    expect(serviceRedirect("/robots.txt", true)).toBeNull();
+    expect(serviceRedirect("/api/pitch/1/proposal.pdf", true)).toBe("/unlock");
+    expect(serviceRedirect("/a/x.y", true)).toBe("/unlock");
+    expect(serviceRedirect("/api/scout-brief/x.y", true)).toBe("/unlock");
     expect(serviceRedirect("/triage", false)).toBeNull();
   });
 });

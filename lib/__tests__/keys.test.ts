@@ -13,6 +13,8 @@ describe("keys", () => {
     expect(["trialing", "active"].map(stripeStatusToKeyStatus)).toEqual(["active", "active"]);
     expect(["past_due", "unpaid", "incomplete"].map(stripeStatusToKeyStatus)).toEqual(["past_due", "past_due", "past_due"]);
     expect(["canceled", "incomplete_expired", "weird"].map(stripeStatusToKeyStatus)).toEqual(["canceled", "canceled", "canceled"]);
+    // paused is not the end of a subscription: it must not become the terminal state
+    expect(stripeStatusToKeyStatus("paused")).toBe("past_due");
   });
   it("issue is idempotent per subscription and setStatus mirrors", async () => {
     const store = new MemoryKeysStore();
@@ -25,5 +27,25 @@ describe("keys", () => {
     const c = await store.setStatus("sub_1", "canceled");
     expect(c?.status).toBe("canceled");
     expect(await store.setStatus("sub_9", "active")).toBeNull();
+  });
+  it("canceled is terminal: a late active or past_due never revives a key", async () => {
+    const store = new MemoryKeysStore();
+    await store.issue({ email: "a@b.c", stripeCustomerId: "cus_1", stripeSubscriptionId: "sub_1" });
+    await store.setStatus("sub_1", "canceled");
+    expect((await store.setStatus("sub_1", "active"))?.status).toBe("canceled");
+    expect((await store.setStatus("sub_1", "past_due"))?.status).toBe("canceled");
+  });
+  it("purgeCanceledBefore removes only long-canceled rows", async () => {
+    const store = new MemoryKeysStore();
+    const old = await store.issue({ email: "a@b.c", stripeCustomerId: "cus_1", stripeSubscriptionId: "sub_old" });
+    const recent = await store.issue({ email: "b@b.c", stripeCustomerId: "cus_2", stripeSubscriptionId: "sub_recent" });
+    const live = await store.issue({ email: "c@b.c", stripeCustomerId: "cus_3", stripeSubscriptionId: "sub_live" });
+    await store.setStatus("sub_old", "canceled");
+    await store.setStatus("sub_recent", "canceled");
+    (await store.bySubscription("sub_old"))!.updatedAt = new Date("2026-01-01T00:00:00Z");
+    expect(await store.purgeCanceledBefore(new Date("2026-06-01T00:00:00Z"))).toBe(1);
+    expect(await store.byKey(old.key)).toBeNull();
+    expect(await store.byKey(recent.key)).not.toBeNull();
+    expect(await store.byKey(live.key)).not.toBeNull();
   });
 });

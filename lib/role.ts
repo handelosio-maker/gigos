@@ -13,7 +13,8 @@ export function isService(env: Env = process.env): boolean {
 }
 
 const SERVICE_PREFIXES = ["/unlock", "/legal", "/api/license/", "/api/stripe/"];
-const FILE_RE = /\.[a-z0-9]+$/i;
+/** A file at the site root (favicon.ico, robots.txt), not a dotted segment deeper in the app. */
+const ROOT_FILE_RE = /^\/[^/]+\.[a-z0-9]+$/i;
 
 export function serviceRoute(pathname: string): boolean {
   return SERVICE_PREFIXES.some((p) => pathname.startsWith(p));
@@ -22,7 +23,7 @@ export function serviceRoute(pathname: string): boolean {
 /** Under the service role, every path that is not the service's own goes to /unlock. */
 export function serviceRedirect(pathname: string, service: boolean): string | null {
   if (!service) return null;
-  if (serviceRoute(pathname) || pathname.startsWith("/_next/") || FILE_RE.test(pathname)) return null;
+  if (serviceRoute(pathname) || pathname.startsWith("/_next/") || ROOT_FILE_RE.test(pathname)) return null;
   return "/unlock";
 }
 
