@@ -22,6 +22,26 @@
 - [x] Video script and 3 LinkedIn posts drafted (this folder).
 - [x] Gate: `tsc` 0 · vitest 131/131 · demo server up on :3314 · live pull 49→10.
 
+## Done on 22 Dec (Setup & Market, same branch)
+
+- [x] **Setup, two doors**: `npm run setup` (no server; every answer also a flag,
+      so the skill never picks for you) and `/setup` in the app. Lane (12 + Other)
+      → top 10 earners on Freelancer.com + the skills they share → pick 3 trends →
+      weights `skills 50 · budget 25 · competition 10 · engagement 5 · platform 10`
+      and cut-offs `75 / 50` → rates. Writes `gigos.profile.json` v2 (lanes); a v1
+      file keeps working until then.
+- [x] **One weight set, one band rule**: the live-gig scorer and Discover's re-sort
+      read the profile's weights; every chip, filter and the Board read its cut-offs;
+      saving re-bands gigs and re-scores open briefs. Start-of-word keyword matching
+      (`ai` no longer hits "email").
+- [x] **Lanes replace the hard-coded gig buckets** in reco and Insights; the fetch
+      keeps 10 per lane; a **Market card** on Discover with "Fetch live gigs".
+- [x] Demo runs on `scripts/demo.profile.json` (Shopify lane, recorded market) with
+      `/setup` read-only; never reads or writes your profile.
+- [x] Gate: `tsc` 0 · vitest 163/163 · live setup + fetch on a throwaway DB · demo
+      :3314 `/setup` read-only, Market card up, POST profile → 403 · screens re-shot
+      (`launch/screens/gigos_07-setup.png` added).
+
 ## Blocked on you (nothing here is published or sent)
 
 - [ ] **Claude CLI login expired.** Run `claude` in a terminal and sign in before
@@ -36,8 +56,13 @@
       HTML in your own `gigos.profile.json` before the next live proposal run.
 - [ ] Fill the `<brackets>` in the posts with real numbers. Post 3 needs an
       actual timed Ollama run; Ollama is not installed on this Mac today.
-- [ ] Record the video from `launch/DEMO-VIDEO-SCRIPT.md`. Never show :3313.
-- [ ] Merge `launch/linkedin-prep` into `main` once you've looked at the screens.
+- [ ] Record the video from `launch/DEMO-VIDEO-SCRIPT.md` (0:35 now shows
+      `npm run setup -- --market shopify`). Never show :3313.
+- [ ] Merge `launch/linkedin-prep` into `main` once you've looked at the screens
+      (the first merge happened on 21 Dec; the Setup & Market commits are not on
+      `main` yet).
+- [ ] Run `npm run setup` once on your real GigOS so your profile becomes v2 with
+      your lane and trends (today it is still the v1 file, upgraded in memory).
 
 ## Not for this launch (parked)
 

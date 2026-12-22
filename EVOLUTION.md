@@ -187,3 +187,25 @@ first checkpoint each phase.
     The gate then ran `npm run setup -- --cutoffs 90,80 --yes` against demo.db: 12 gigs
     re-banded, 8 strong → 0. **Rule: a gate exercises the path a user takes (save), not
     an env swap that skips its side effects; and a stored value needs its own check.**
+
+## 2026-12-22 — Setup & Market, Phase C (the app door)
+
+25. **A pure helper lived next to `node:fs`.** The Setup wizard (a client component)
+    needed `laneFromPick`/`upsertLane`, which sat in `lib/profile.ts` beside
+    `readFileSync`; a client bundle cannot resolve `node:fs`. Split the shape and the
+    pure helpers into `lib/profile-shape.ts`, re-exported from `lib/profile.ts`.
+    **Rule: keep types and pure helpers in a module with no Node imports from the
+    start; file I/O gets its own module that re-exports them.**
+
+26. **A route file exported a constant.** `app/api/setup/market/route.ts` exported
+    its offline message; Next's route type check accepts only handler exports and
+    would have failed `next build`. Caught by review before the build.
+    **Rule: a `route.ts` exports handlers only; shared copy lives in `lib/`.**
+
+27. **Verifying the app door would have re-banded the real database.** `npm run dev`
+    with only `GIGOS_PROFILE` swapped still points `applyProfileToDb` at `gigos.db`;
+    a valid save from the browser walk-through would have rewritten real bands.
+    Phase C verification ran with `DATABASE_URL` on a seeded throwaway copy and
+    checksums of `gigos.db` and `gigos.profile.json` before and after.
+    **Rule: a verification server gets every writable target (DB, profile,
+    artifact dir) redirected, and the gate checks the real files' hashes.**

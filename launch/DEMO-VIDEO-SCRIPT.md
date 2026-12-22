@@ -37,12 +37,19 @@ LM Studio instead, it uses that. Nothing leaves your laptop."**
 ## 0:35 — Your lane (terminal)
 
 ```
-cat gigos.profile.json
+npm run setup -- --market shopify
 ```
 
-**"This file is the whole targeting. I bid on Next.js, Shopify and dashboards,
-so those are my keywords with a weight each. A copywriter deletes mine and types
-hers. There's a floor: nothing under $30 an hour or $1,500 fixed gets a proposal."**
+The table prints: 10 names, their hourly rate, rating, jobs done, country, and
+under it "Skills they share: 1 Website Design (7)  2 WordPress (7)  3 HTML (6) …".
+
+**"Setup asks four things. Your lane — twelve to pick from, or type your own.
+Then it pulls the top ten earners in that lane from Freelancer's public
+directory and counts the skills they share. You pick three of those trends,
+and from then on that's what it fetches and scores for. Then what counts as a
+fit for you — the weights and the Strong and Stretch cut-offs — and your floor:
+nothing under $30 an hour or $1,500 fixed gets a proposal. A copywriter picks
+her lane and gets her own market. Nobody on that list is ever contacted."**
 
 ## 1:00 — Find (switch to Chrome tab 1, the portal)
 
@@ -118,7 +125,7 @@ Stop recording.
 
 - Never open `http://localhost:3313`. That is your real pipeline with real
   client names. Only :3314 (demo.db) and :3315 (portal) are on camera.
-- Don't show `.env.local`. `cat gigos.profile.json` is fine; it has no secrets.
+- Don't show `.env.local`. `npm run setup -- --market shopify` and `gigos.profile.json` are fine; they hold no secrets.
 - If the live Freelancer pull is empty (offline), Discover still shows the 4
   seeded briefs; skip the "posted today" line.
 - Three cuts are allowed: after the install, before the real app, before the close.

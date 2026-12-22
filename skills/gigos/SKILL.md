@@ -1,6 +1,6 @@
 ---
 name: gigos
-description: GigOS — a freelance-gig command center that runs as a skill, not an app. Use when the user wants to find gigs that fit their lane, score briefs, draft and grade a one-page proposal, log a client reply, see what is overdue, or review their freelance pipeline. Everything runs locally on their machine with the LLM they already have (Claude Code, Ollama, or any OpenAI-compatible server). Triggers include "find me gigs", "score this brief", "write a proposal for", "what should I chase today", "mark <client> as won/paid", "open gigos".
+description: GigOS — a freelance-gig command center that runs as a skill, not an app. Use when the user wants to set up GigOS for their freelancing lane, see the top earners in a lane and what they share, add a lane, find gigs that fit, score briefs, draft and grade a one-page proposal, log a client reply, see what is overdue, or review their freelance pipeline. Everything runs locally on their machine with the LLM they already have (Claude Code, Ollama, or any OpenAI-compatible server). Triggers include "set up gigos", "add a lane", "show me the market for X", "find me gigs", "score this brief", "write a proposal for", "what should I chase today", "mark <client> as won/paid", "open gigos".
 ---
 
 # GigOS: run your freelance pipeline from the terminal
@@ -24,19 +24,53 @@ curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/s
 ```
 
 or, with the repository already cloned, `bash scripts/install.sh`. It installs
-dependencies, creates the database, copies `gigos.profile.example.json` to
-`gigos.profile.json`, and prints what to edit. Then ask the user three things
-and write them into `gigos.profile.json`:
+dependencies, creates the database and registers this skill. Then run **Set up**
+(below) so GigOS knows the user's lane, and ask the user for two things that
+setup does not: `name` (signs every proposal) and `profilePath` (the résumé or
+profile file the writer may draw facts from), both in `gigos.profile.json`.
 
-0. **Who they are**: `name` (signs every proposal) and `profilePath`, the résumé
-   or profile file the writer may draw facts from. Nothing else is ever claimed.
-1. **What they bid on**: 8–20 keywords with a weight each (`"skills"`), e.g. a
-   copywriter gets `"landing page copy": 14, "email sequence": 12, "brand voice": 10`.
-2. **What they never want** (`"offLane"`), e.g. a designer lists `"wordpress plugin"`.
-3. **Their floor**: `budgetFloor.hourlyUsd` and `budgetFloor.fixedUsd`.
+## Set up (lane → top 10 earners → 3 trends → fit → rates)
 
-The profile is the whole "domain targeting". Change the profile, and Discover,
-scoring and the proposal writer follow.
+On "set up gigos", "add a lane" or "show me the market for X", drive
+`npm run setup` with flags. It never needs the dev server. You ask the user in
+chat, one step at a time, and pass their answers; **you never choose a lane, a
+trend, a weight or a floor for them.**
+
+1. **Lane.** Show the list and ask which is theirs:
+   `web-dev` Web development · `shopify` Shopify / e-commerce · `wordpress` WordPress ·
+   `mobile` Mobile apps · `ai-automation` AI & automation · `data` Data & analytics ·
+   `design` Design & branding · `ui-ux` UI/UX · `copywriting` Copywriting & content ·
+   `video` Video & animation · `marketing` Marketing & SEO · `translation` Translation ·
+   or `other:<what they type>` (e.g. `other:Video Editing`).
+2. **Market.** Run `npm run setup -- --market <lane> --json` and read the user the
+   top 10 (name, rate, rating, jobs, country, profile link) and the shared-skill
+   list with its counts. Say plainly that it is a count of skills shared by those
+   10, not advice. Ask them to pick exactly 3 trends (from the list, or typed).
+   If it exits 2, Freelancer.com was unreachable: ask for 3 trends by hand.
+3. **Fit.** Offer the defaults and ask what to change: weights
+   `skills 50 · budget 25 · competition 10 · engagement 5 · platform 10`
+   (whole numbers, need not sum to 100) and cut-offs `Strong from 75 · Stretch from 50`.
+4. **Rates.** Hourly floor ($30), fixed floor ($1500), never-want words.
+
+Then save in one command, quoting multi-word values:
+
+```bash
+npm run setup -- --lane shopify --trends "WordPress,Website Design,HTML" \
+  --weights skills=50,budget=25,competition=10,engagement=5,platform=10 \
+  --cutoffs 75,50 --floor 30,1500 --off-lane "logo,data entry" --yes
+```
+
+Any flag left out keeps the current profile's value (printed as `kept`). Add
+`--add` to append a lane instead of replacing the list; `--refresh-market`
+re-fetches every lane's cached top 10. Saving re-scores the open scouted briefs
+with the new weights and re-bands every gig with the new cut-offs, so Discover,
+the Board and the chips agree at once. The same four steps exist in the app at
+`/setup`; the Market card at the top of Discover shows the lanes and has a
+"Fetch live gigs" button.
+
+`gigos.profile.json` is the whole domain targeting: each lane's 3 trends become
+the queries the gig fetch runs (10 kept per lane) and the keywords scoring
+looks for; the lanes replace the gig-type buckets in Insights. It is gitignored.
 
 ## Choosing the brain
 
@@ -55,9 +89,13 @@ All from `$GIGOS_HOME`.
 
 | Goal | Command |
 | --- | --- |
-| Pull today's live briefs that fit the profile into Discover | `npx tsx scripts/fetch-live-gigs.ts --real` |
+| Set up a lane (see **Set up**) | `npm run setup -- --lane <id> --trends a,b,c … --yes` |
+| Add a lane | same, with `--add` |
+| Show the market for a lane | `npm run setup -- --market <id\|other:text> --json` |
+| Refresh every lane's cached market | `npm run setup -- --refresh-market` |
+| Pull today's live briefs for every lane into Discover | `npx tsx scripts/fetch-live-gigs.ts --real` |
 | Open the dashboard | `npm run dev` → http://localhost:3313 |
-| Try it on fictional data (never touches the real DB) | `npm run demo` → http://localhost:3314 |
+| Try it on fictional data (never touches the real DB or profile) | `npm run demo` → http://localhost:3314 |
 | Draft + grade a proposal for a gig | `curl -s -X POST localhost:3313/api/pitch/generate -H 'content-type: application/json' -d '{"gigId":"<id>"}'` |
 | Draft a proposal from a pasted brief (no gig yet) | same route with `{"manual":{"client":"…","gigTitle":"…","brief":"…"}}` |
 | What is overdue right now | GET `localhost:3313/api/command` or open `/command` |
@@ -65,24 +103,30 @@ All from `$GIGOS_HOME`.
 | Move a gig | PATCH `localhost:3313/api/gigs/<id>` with `{"status":"won"}`; the engine stamps `wonAt` etc. |
 
 The dev server must be running for the `/api/*` calls. Start it in the
-background if it is not (`lsof -ti :3313` tells you).
+background if it is not (`lsof -ti :3313` tells you). `npm run setup` and the
+fetch script need no server.
 
 ## Rules you keep for the user
 
 - **Nothing is sent on their behalf.** GigOS drafts; the user sends from the
-  platform. Never post a proposal, email or message anywhere.
+  platform. Never post a proposal, email or message anywhere — and never contact
+  the top earners the market lists.
+- **The user picks.** Lane, trends, weights, cut-offs and floors come from the
+  user's answers, never from you. Offer the defaults; do not fill them in.
 - **Facts only.** An unknown budget stays null. A claim you cannot verify from
   the brief or the profile does not go into a proposal.
 - **Inbox suggestions are proposals, not actions.** A Gmail-derived status change
   waits in `/inbox-sync` until the user accepts it.
-- **Demo data never mixes with real data.** `npm run demo` uses `demo.db` on
-  :3314; the real pipeline is `gigos.db` on :3313.
+- **Demo data never mixes with real data.** `npm run demo` uses `demo.db` and
+  `scripts/demo.profile.json` on :3314; the real pipeline is `gigos.db` and
+  `gigos.profile.json` on :3313.
 - Proposals land in `pitches/<gigId>/proposal.{html,pdf}`. Open the PDF for the
   user rather than pasting the whole thing into chat.
 
 ## A typical morning
 
-1. `npx tsx scripts/fetch-live-gigs.ts --real` — report how many fit.
+1. `npx tsx scripts/fetch-live-gigs.ts --real` — report the per-lane line
+   ("Shopify / e-commerce: 36 fetched, 10 kept, 10 new").
 2. Open `/triage`, or query `scout_gigs where status='new' order by score desc
    limit 5`, and read the top five back with their fit reason.
 3. For the one the user picks: promote it, generate the proposal, report the

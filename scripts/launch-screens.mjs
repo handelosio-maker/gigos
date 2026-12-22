@@ -17,6 +17,7 @@ const shots = [
   ["04-studio", "http://localhost:3314/studio"],
   ["05-insights", "http://localhost:3314/analytics"],
   ["06-inbox", "http://localhost:3314/inbox-sync"],
+  ["07-setup", "http://localhost:3314/setup?step=market"],
   ["portal-1-find", "http://localhost:3315/?step=find"],
   ["portal-2-proposal", "http://localhost:3315/?step=proposal"],
   ["portal-3-track", "http://localhost:3315/?step=track"],

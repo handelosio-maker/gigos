@@ -15,19 +15,42 @@ and the LLM is whichever one you already run.
 curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/scripts/install.sh | bash
 ```
 
-It clones (or updates) `~/gigos`, installs dependencies, creates the database,
-writes `gigos.profile.json` from the example, and registers the `gigos` skill
-with Claude Code (`~/.claude/skills/gigos`). From then on, in any folder:
-"find me gigs", "write a proposal for the Shopify brief", "what should I chase
-today". The skill's instructions are in `skills/gigos/SKILL.md`.
+It clones (or updates) `~/gigos`, installs dependencies, creates the database
+and registers the `gigos` skill with Claude Code (`~/.claude/skills/gigos`).
+Then `npm run setup` asks the four questions below. From then on, in any
+folder: "set up gigos", "find me gigs", "write a proposal for the Shopify
+brief", "what should I chase today". The skill's instructions are in
+`skills/gigos/SKILL.md`.
 
-## Your lane
+## Your lanes
 
-`gigos.profile.json` is the whole domain targeting: the keywords you bid on
-(with a weight each), the words you never want, the search queries, and your
-budget floor. A copywriter, a designer and a data engineer each get their own
-Discover feed by editing that one file. It is gitignored; the example is
-`gigos.profile.example.json`.
+Setup is four questions, the same in the terminal (`npm run setup`, no server
+needed) and in the app (`/setup`):
+
+1. **Your lane** — pick from 12 (Web development, Shopify / e-commerce,
+   WordPress, Mobile apps, AI & automation, Data & analytics, Design &
+   branding, UI/UX, Copywriting & content, Video & animation, Marketing & SEO,
+   Translation) or type your own.
+2. **The market** — GigOS pulls the lane's top 10 earners from Freelancer.com's
+   public directory (3+ completed jobs, ranked by earnings score; name, rate,
+   rating, jobs, country, profile link) and counts the skills they share. You
+   pick 3 of those **trends**; they become the queries Discover fetches and the
+   keywords scoring looks for. A count, not advice — nobody is contacted.
+3. **What counts as a fit** — five weights, `skills 50 · budget 25 ·
+   competition 10 · engagement 5 · platform 10` (whole numbers, any total), and
+   the two cut-offs, `Strong from 75 · Stretch from 50`. Saving re-scores the
+   open briefs and re-bands every gig, so Discover, the Board and the chips
+   agree at once.
+4. **Your rates** — hourly and fixed floors, and the words you never want.
+
+Add more lanes with `npm run setup -- --add` (or "add a lane" in the app); the
+fetch keeps 10 gigs per lane, and Insights groups by your lanes. Every answer
+is also a flag (`--lane shopify --trends "WordPress,Website Design,HTML"
+--cutoffs 75,50 --floor 30,1500 --yes`), which is how the skill runs it for you
+without ever picking for you. `npm run setup -- --market copywriting` shows a
+lane's market without saving. The result is `gigos.profile.json` (gitignored;
+`GIGOS_PROFILE` points elsewhere; the example is `gigos.profile.example.json`).
+A v1 profile keeps working until setup rewrites it.
 
 ## Choose your AI
 
@@ -64,7 +87,8 @@ Port 3313 is Gigos. Job Scout owns 3312 — both can run side by side.
 | `npm run db:seed` | Seed sample data |
 | `npm run db:refresh` | Apply the latest real-data sweep (idempotent) |
 | `npm run db:studio` | Drizzle Studio |
-| `npm run demo` | Fictional demo on :3314 (`demo.db`, live Freelancer briefs); never touches `gigos.db` |
+| `npm run demo` | Fictional demo on :3314 (`demo.db`, `scripts/demo.profile.json`, live Freelancer briefs); never touches `gigos.db` or your profile |
+| `npm run setup` | The four setup questions in the terminal; `-- --market <lane>` shows a lane's top 10 without saving |
 
 ## The pipeline
 
