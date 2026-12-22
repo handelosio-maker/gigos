@@ -23,11 +23,20 @@ export interface LaneCard {
   fetchedAt: string | null;
 }
 
+/** Set when the Pro switch is on and this machine is on the free plan. */
+export interface LaneGate {
+  line: string;
+  unlockUrl: string;
+  /** How many of the lanes the free plan fetches (the first ones). */
+  allowed: number;
+  perLane: number;
+}
+
 type FetchResponse = { ok: true; result: LiveGigsResult } | { ok: false; error: string };
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
-export function MarketCard({ lanes }: { lanes: LaneCard[] }) {
+export function MarketCard({ lanes, gate = null }: { lanes: LaneCard[]; gate?: LaneGate | null }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -66,17 +75,22 @@ export function MarketCard({ lanes }: { lanes: LaneCard[] }) {
             to pick what you bid on.
           </p>
         ) : (
-          lanes.map((l) => (
-            <p key={l.id} data-lane={l.id} className="text-ink-2">
-              <span className="font-semibold text-foreground">{l.label}</span>
-              <span className="text-ink-3"> · </span>
-              {l.trends.length ? l.trends.join(", ") : "no trends picked"}
-              <span className="text-ink-3"> · </span>
-              {l.rateRange ? `top-earner rate $${l.rateRange.min}–${l.rateRange.max}/h` : "rate unknown"}
-              <span className="text-ink-3"> · </span>
-              {l.fetchedAt ? `market fetched ${fmtDate(l.fetchedAt)}` : "market not fetched"}
-            </p>
-          ))
+          lanes.map((l, i) => {
+            const waiting = !!gate && i >= gate.allowed;
+            return (
+              <p key={l.id} data-lane={l.id} {...(waiting ? { "data-lane-waiting": "" } : {})} className={waiting ? "text-ink-3" : "text-ink-2"}>
+                <span className={waiting ? "font-semibold" : "font-semibold text-foreground"}>{l.label}</span>
+                <span className="text-ink-3"> · </span>
+                {l.trends.length ? l.trends.join(", ") : "no trends picked"}
+                <span className="text-ink-3"> · </span>
+                {l.rateRange ? `top-earner rate $${l.rateRange.min}–${l.rateRange.max}/h` : "rate unknown"}
+                <span className="text-ink-3"> · </span>
+                {l.fetchedAt ? `market fetched ${fmtDate(l.fetchedAt)}` : "market not fetched"}
+                {gate && !waiting && <span className="text-ink-3"> · free: {gate.perLane} per lane</span>}
+                {waiting && <span> · waiting for a key</span>}
+              </p>
+            );
+          })
         )}
         {lanes.length > 0 && (
           <p className="text-[12px] text-ink-3">
@@ -87,6 +101,15 @@ export function MarketCard({ lanes }: { lanes: LaneCard[] }) {
             <Link href="/setup?step=lane&add=1" className="underline underline-offset-2 hover:text-foreground">
               add a lane
             </Link>
+            {gate && (
+              <>
+                <span> · </span>
+                <span data-gate-line>{gate.line}</span>{" "}
+                <a data-unlock href={gate.unlockUrl} target="_blank" rel="noreferrer" className="font-medium text-foreground underline underline-offset-2">
+                  Unlock
+                </a>
+              </>
+            )}
           </p>
         )}
       </div>

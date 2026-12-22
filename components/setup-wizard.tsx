@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fetchJson } from "@/lib/fetch-json";
 import { FIT_WEIGHT_KEYS, FIT_WEIGHT_LABELS, validateFit, type FitSettings, type FitWeightKey } from "@/lib/fit";
+import type { KeySlotState } from "@/lib/key-slot";
+import { GATE_LINE, PLAN_NAME } from "@/lib/pro";
 import { laneDef, otherLane, type LaneDef } from "@/lib/lanes";
 import type { LiveGigsResult } from "@/lib/live-gigs";
 import { laneFromPick, upsertLane, type Lane, type MarketSnapshot, type ProfileV2 } from "@/lib/profile-shape";
@@ -21,18 +23,21 @@ import { cn } from "@/lib/utils";
  * terminal door; every input is disabled in the demo.
  */
 
-type Step = "lane" | "market" | "fit" | "rates";
-const STEPS: { key: Step; n: number; label: string }[] = [
+type Step = "lane" | "market" | "fit" | "rates" | "key";
+const FOUR_STEPS: { key: Step; n: number; label: string }[] = [
   { key: "lane", n: 1, label: "Lane" },
   { key: "market", n: 2, label: "Market" },
   { key: "fit", n: 3, label: "Fit" },
   { key: "rates", n: 4, label: "Rates" },
 ];
+/** The Key step exists only once there is somewhere to buy a key. */
+const KEY_STEP = { key: "key" as Step, n: 5, label: "Key" };
 const OTHER = "other";
 
 type MarketResponse = { ok: true; snapshot: MarketSnapshot; cached: boolean } | { ok: false; error: string };
 type SaveResponse = { ok: true; rebanded: number; rescored: number } | { ok: false; error: string };
 type FetchResponse = { ok: true; result: LiveGigsResult } | { ok: false; error: string };
+type KeyResponse = ({ ok: true } & KeySlotState) | { ok: false; error: string };
 
 const distinct = (xs: string[]) => [...new Map(xs.map((t) => [t.trim().toLowerCase(), t.trim()])).values()].filter(Boolean);
 const money = (rate: number | null) => (rate == null ? "—" : `$${rate}/h`);
@@ -44,6 +49,7 @@ export function SetupWizard({
   demo,
   profileError = null,
   first = false,
+  keySlot: initialKeySlot,
 }: {
   initial: ProfileV2;
   lanes: LaneDef[];
@@ -52,12 +58,20 @@ export function SetupWizard({
   profileError?: string | null;
   /** First run: after saving, fetch the first gigs so Discover is not empty. */
   first?: boolean;
+  /** The plan in force and the key's last known state. */
+  keySlot: KeySlotState;
 }) {
   const router = useRouter();
   const params = useSearchParams();
+  const [keySlot, setKeySlot] = useState<KeySlotState>(initialKeySlot);
+  const STEPS = keySlot.live ? [...FOUR_STEPS, KEY_STEP] : FOUR_STEPS;
   const stepParam = params.get("step");
   const step: Step = STEPS.some((s) => s.key === stepParam) ? (stepParam as Step) : "lane";
   const add = params.get("add") === "1";
+  /** The gate is up: the tier is live and this machine is on the free plan. */
+  const gated = keySlot.live && keySlot.tier === "free";
+  const [keyInput, setKeyInput] = useState("");
+  const [keyBusy, setKeyBusy] = useState(false);
 
   // Preselect the current lane when changing it (not when adding one).
   const current: Lane | undefined = add ? undefined : initial.lanes[0];
@@ -221,7 +235,53 @@ export function SetupWizard({
     market: trends.length === 3,
     fit: !!fit.value,
     rates: floorOk,
+    key: true,
   };
+
+  const checkKey = async () => {
+    setKeyBusy(true);
+    try {
+      const r = await fetchJson<KeyResponse>("/api/setup/key?check=1");
+      if (!r.ok) throw new Error(r.error);
+      setKeySlot(r);
+      toast.message(r.tier === "pro" ? `${PLAN_NAME} active${r.renewsAt ? ` until ${fmtDate(r.renewsAt)}` : ""}` : `Free · ${r.reason ?? "no key"}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't check the key.");
+    } finally {
+      setKeyBusy(false);
+    }
+  };
+  const submitKey = async (key: string) => {
+    setKeyBusy(true);
+    try {
+      const r = await fetchJson<KeyResponse>("/api/setup/key", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key }),
+      });
+      if (!r.ok) throw new Error(r.error);
+      setKeySlot(r);
+      setKeyInput("");
+      if (!key) toast.success("Key removed");
+      else if (r.tier === "pro") toast.success(`Key saved · ${PLAN_NAME} active${r.renewsAt ? ` until ${fmtDate(r.renewsAt)}` : ""}`);
+      else if (r.reason === "key not checked yet") toast.message("Key saved · couldn't reach the GigOS service; it will be checked at the next fetch.");
+      else toast.error(`Key saved · not accepted: ${r.reason}`);
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't save the key.");
+    } finally {
+      setKeyBusy(false);
+    }
+  };
+
+  const gateLine = (
+    <span data-gate-line>
+      {GATE_LINE}{" "}
+      <a data-unlock href={keySlot.unlockUrl} target="_blank" rel="noreferrer" className="font-medium text-foreground underline underline-offset-2">
+        Unlock
+      </a>
+    </span>
+  );
 
   return (
     <section data-step={step} className="space-y-5">
@@ -272,13 +332,25 @@ export function SetupWizard({
                     {" "}
                     Saving replaces your current {initial.lanes.length === 1 ? "lane" : "lanes"} (
                     {initial.lanes.map((l) => l.label).join(", ")}).{" "}
-                    <Link href="/setup?step=lane&add=1" className="underline underline-offset-2">
-                      Add a lane instead
-                    </Link>
+                    {gated ? (
+                      <span aria-disabled="true" data-add-disabled className="text-ink-3 line-through">
+                        Add a lane instead
+                      </span>
+                    ) : (
+                      <Link href="/setup?step=lane&add=1" className="underline underline-offset-2">
+                        Add a lane instead
+                      </Link>
+                    )}
                     .
                   </>
                 )}
                 {add && initial.lanes.length > 0 && <> This lane is added to {initial.lanes.map((l) => l.label).join(", ")}.</>}
+                {gated && initial.lanes.length > 0 && (
+                  <>
+                    <br />
+                    {gateLine}
+                  </>
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -572,6 +644,64 @@ export function SetupWizard({
                 </Button>
                 <Button data-action="save" onClick={save} disabled={!def || trends.length !== 3 || !fit.value || !floorOk || demo}>
                   {saving ? "Saving…" : add ? "Add this lane" : "Save"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {step === "key" && keySlot.live && (
+          <Card>
+            <CardHeader>
+              <CardTitle>5 · Your {PLAN_NAME} key</CardTitle>
+              <CardDescription>
+                {keySlot.tier === "pro" ? (
+                  <>
+                    {PLAN_NAME} active{keySlot.renewsAt ? ` until ${fmtDate(keySlot.renewsAt)}` : ""}: every lane, up to 50 gigs a lane.
+                  </>
+                ) : (
+                  <>
+                    Free: 1 lane, 10 gigs per lane.{keySlot.hasKey && keySlot.reason ? ` Your key: ${keySlot.reason}.` : ""} {gateLine}
+                  </>
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid max-w-[640px] gap-2 sm:grid-cols-[1fr_auto_auto]">
+                <Input
+                  name="gigos-key"
+                  placeholder={keySlot.hasKey ? "A key is saved in .env.local — paste a new one to replace it" : "gk_…"}
+                  value={keyInput}
+                  onChange={(e) => setKeyInput(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <Button type="button" variant="outline" data-action="check-key" onClick={checkKey} disabled={keyBusy || !keySlot.hasKey}>
+                  Check
+                </Button>
+                <Button type="button" data-action="save-key" onClick={() => submitKey(keyInput)} disabled={keyBusy || !keyInput.trim()}>
+                  {keyBusy ? "Working…" : "Save key"}
+                </Button>
+              </div>
+              <p className="text-[12.5px] text-ink-3">
+                The key is written to <code className="font-mono text-[12px]">.env.local</code> on this machine and checked with the
+                GigOS service once a day. Your lanes, weights and gigs stay here.
+                {keySlot.hasKey && (
+                  <>
+                    {" "}
+                    <button type="button" data-action="remove-key" className="underline underline-offset-2 hover:text-foreground" onClick={() => submitKey("")} disabled={keyBusy}>
+                      Remove the key
+                    </button>
+                    .
+                  </>
+                )}
+              </p>
+              <div className="flex justify-between">
+                <Button variant="ghost" onClick={() => go("rates")}>
+                  Back
+                </Button>
+                <Button variant="ghost" onClick={() => router.push("/triage")}>
+                  Back to Discover
                 </Button>
               </div>
             </CardContent>

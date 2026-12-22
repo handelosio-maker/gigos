@@ -8,7 +8,10 @@ import { readProfileSafe } from "@/lib/profile";
 import { buildAffinityProfile } from "@/lib/reco/profile";
 import { scoreScoutJob, type Recommendation } from "@/lib/reco/score";
 import { JobBoard } from "@/components/job-board";
-import { MarketCard, type LaneCard } from "@/components/market-card";
+import { MarketCard, type LaneCard, type LaneGate } from "@/components/market-card";
+import { resolvePlanOffline } from "@/lib/license";
+import { lanesAllowed } from "@/lib/plan";
+import { GATE_LINE, proLive, unlockUrl } from "@/lib/pro";
 
 type Tab = "new" | "dismissed" | "promoted";
 
@@ -33,6 +36,12 @@ export default async function DiscoverPage({
       fetchedAt: l.market?.fetchedAt ?? null,
     };
   });
+  // The gate is up only once the Pro switch is on and this machine is on the free plan (cache only, no service call).
+  const { plan } = resolvePlanOffline();
+  const gate: LaneGate | null =
+    proLive() && plan.tier === "free"
+      ? { line: GATE_LINE, unlockUrl: unlockUrl(), allowed: lanesAllowed(plan, profile.lanes.length), perLane: plan.perLane }
+      : null;
 
   const [jobs, counts] = await Promise.all([
     getScoutJobs(tab),
@@ -81,9 +90,18 @@ export default async function DiscoverPage({
         </p>
       </header>
 
-      <MarketCard lanes={laneCards} />
+      <MarketCard lanes={laneCards} gate={gate} />
 
       <JobBoard jobs={jobs} tab={tab} counts={counts} reco={reco} />
+
+      {gate && (
+        <p data-gate className="mt-4 text-center text-[12.5px] text-ink-3">
+          {gate.line}{" "}
+          <a data-unlock href={gate.unlockUrl} target="_blank" rel="noreferrer" className="font-medium text-foreground underline underline-offset-2">
+            Unlock
+          </a>
+        </p>
+      )}
     </div>
   );
 }

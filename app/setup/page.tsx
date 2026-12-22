@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { SetupWizard } from "@/components/setup-wizard";
+import { keySlotState } from "@/lib/key-slot";
 import { LANES } from "@/lib/lanes";
 import { readProfileSafe } from "@/lib/profile";
 
@@ -13,6 +14,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const isFirst = first === "1";
   const { profile, error } = readProfileSafe();
   const demo = process.env.GIGOS_DEMO === "1";
+  const keySlot = await keySlotState(process.env, { check: "never" });
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-6 md:px-6 md:py-8">
@@ -34,7 +36,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       </header>
 
       <Suspense fallback={null}>
-        <SetupWizard initial={profile} lanes={LANES} demo={demo} profileError={error} first={isFirst} />
+        <SetupWizard initial={profile} lanes={LANES} demo={demo} profileError={error} first={isFirst} keySlot={keySlot} />
       </Suspense>
     </div>
   );

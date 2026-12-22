@@ -20,9 +20,10 @@ export interface KeySlotState {
   unlockUrl: string;
 }
 
+/** `check`: "never" for page renders, "stale" (default) re-checks only a stale cache, "force" always asks. */
 export async function keySlotState(
   env: Env = process.env,
-  opts: { fetchImpl?: typeof fetch; now?: Date; force?: boolean; file?: string } = {},
+  opts: { fetchImpl?: typeof fetch; now?: Date; force?: boolean; check?: "never" | "stale" | "force"; file?: string } = {},
 ): Promise<KeySlotState> {
   const key = env.GIGOS_KEY;
   if (!proLive(env)) {
@@ -33,7 +34,9 @@ export async function keySlotState(
   let cache = readLicenseCache(file);
   let verdict = verdictFrom(key, cache, now);
   const base = serviceUrl(env);
-  if (key && base && KEY_RE.test(key) && (opts.force || verdict.needsCheck)) {
+  const mode = opts.force ? "force" : (opts.check ?? "stale");
+  const shouldCheck = mode === "force" || (mode === "stale" && verdict.needsCheck);
+  if (key && base && KEY_RE.test(key) && shouldCheck) {
     const fresh = await checkLicense(key, { serviceUrl: base, fetchImpl: opts.fetchImpl, now, file });
     if (fresh) {
       cache = fresh;

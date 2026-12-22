@@ -124,6 +124,13 @@ export async function licenseVerdict(opts: {
   return { tier: verdict.tier, reason: verdict.reason };
 }
 
+/** The plan from the cache alone, for page renders: never calls the service. */
+export function resolvePlanOffline(env: Env = process.env, opts: { now?: Date; file?: string } = {}): PlanInForce {
+  if (!proLive(env)) return planFor(false, null);
+  const v = verdictFrom(env.GIGOS_KEY, readLicenseCache(opts.file ?? licenseFile(env)), opts.now ?? new Date());
+  return planFor(true, { tier: v.tier, reason: v.reason });
+}
+
 /** The plan in force on this machine. No I/O at all while the switch is off. */
 export async function resolvePlan(
   env: Env = process.env,
