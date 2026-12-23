@@ -20,7 +20,7 @@ folder is missing, run the installer first (see Install).
 ## Install (once)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/handelosio-maker/gigos/main/scripts/install.sh | bash
 ```
 
 or, with the repository already cloned, `bash scripts/install.sh`. It installs

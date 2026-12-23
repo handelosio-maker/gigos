@@ -20,7 +20,7 @@ Say the **bold** lines; the rest is what to do.
 Type, don't paste:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/handelosio-maker/gigos/main/scripts/install.sh | bash
 ```
 
 While it runs:

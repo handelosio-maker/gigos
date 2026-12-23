@@ -19,7 +19,7 @@ Legend: **[you]** only you can do it · **[me]** say the word and I do it ·
 The posts tell people to run
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/handelosio-maker/gigos/main/scripts/install.sh | bash
 ```
 
 Today that URL points at a private repo whose `main` lacks everything since 21 Dec.
@@ -27,14 +27,14 @@ Today that URL points at a private repo whose `main` lacks everything since 21 D
 - [x] **A1 [me] Merge `launch/linkedin-prep` into `main`, push.** Fast-forward, no
       conflicts expected (main has had no other commits). Done: `git log main -1`
       shows `5e8af0e`.
-- [ ] **A2 [you] Flip the repo to public.** GitHub → Settings → Danger zone → Change
+- [ ] **A2 [you] Flip the repo to public.** (23 Dec: the repo was transferred to `handelosio-maker`; accept the transfer, then this step happens at https://github.com/handelosio-maker/gigos/settings.) GitHub → Settings → Danger zone → Change
       visibility. Before you click: the repo has no `.env*` file tracked (checked:
       only `.env.example`), no real profile, no databases. Done: the curl above
       returns the script.
 - [x] **A3 [together] Dry-run the install on a throwaway HOME** (done 23 Dec from the local clone: fresh HOME, clone, install, db created, no profile, skill linked, first open → `/setup?first=1`; the public-URL run is a one-liner once A2 is done) so the first stranger
       does not find the bug:
       ```bash
-      HOME=$(mktemp -d) bash -c 'curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/scripts/install.sh | bash'
+      HOME=$(mktemp -d) bash -c 'curl -fsSL https://raw.githubusercontent.com/handelosio-maker/gigos/main/scripts/install.sh | bash'
       ```
       Done: it ends with the "run `npm run setup`" line, no profile copied, no error.
 

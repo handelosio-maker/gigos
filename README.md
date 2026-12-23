@@ -12,7 +12,7 @@ and the LLM is whichever one you already run.
 ## Install as a skill (one command)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Pranav-Patil-Solutions/gigos/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/handelosio-maker/gigos/main/scripts/install.sh | bash
 ```
 
 It clones (or updates) `~/gigos`, installs dependencies, creates the database
