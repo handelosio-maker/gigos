@@ -40,7 +40,7 @@ Today that URL points at a private repo whose `main` lacks everything since 21 D
 
 ## Stage B: your machine, your profile (one evening)
 
-- [ ] **B1 [you] Sign in to the Claude CLI again.** Run `claude` in a terminal; the
+- [x] **B1 [you] Sign in to the Claude CLI again.** (done 23 Dec) Run `claude` in a terminal; the
       login expired. Done: `claude -p "say ok"` prints ok.
 - [ ] **B2 [you] Run the first-run flow on your real install.** In your GigOS folder:
       ```bash
