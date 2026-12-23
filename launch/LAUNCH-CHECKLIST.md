@@ -68,7 +68,7 @@
 - [ ] **Claude CLI login expired.** Run `claude` in a terminal and sign in before
       you record, or the live proposal step fails on camera. Demo-mode Studio
       works without it.
-- [x] Repo: github.com/handelosio-maker/gigos (transferred there from Pranav-Patil-Solutions on 23 Dec; private, branch
+- [x] Repo: github.com/handelosio-maker/gigos (transferred there from Pranav-Patil-Solutions on 23 Dec, public since 23 Dec; branch
       `launch/linkedin-prep` pushed). Placeholders replaced. Still to do: merge to
       `main` (the install URL points at `main`) and flip the repo to public before
       the first post.
