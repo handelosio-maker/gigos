@@ -22,7 +22,7 @@ elif [ -d "$GIGOS_HOME/.git" ]; then
   git -C "$GIGOS_HOME" pull --ff-only
 else
   say "Cloning into $GIGOS_HOME"
-  git clone --depth 1 "$REPO" "$GIGOS_HOME"
+  git clone --depth 1 --branch "${GIGOS_BRANCH:-main}" "$REPO" "$GIGOS_HOME"
 fi
 cd "$GIGOS_HOME"
 
