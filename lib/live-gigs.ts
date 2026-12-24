@@ -14,7 +14,7 @@ import type { Client } from "@libsql/client";
 import { budgetFlagFor, scoreBrief } from "./fit";
 import { freelancerApi } from "./freelancer";
 import { LAUNCH, lanesAllowed, type Plan, type PlanTier } from "./plan";
-import { mergedSkills, type ProfileV2 } from "./profile";
+import { laneQueries, mergedSkills, type ProfileV2 } from "./profile";
 
 export interface LaneFetchResult {
   laneId: string;
@@ -102,7 +102,7 @@ export async function fetchLiveGigs(opts: {
   for (const lane of profile.lanes.slice(0, allowed)) {
     const projects: Project[] = [];
     const seen = new Set<number>();
-    for (const q of lane.queries) {
+    for (const q of laneQueries(lane)) {
       let got: Project[];
       try {
         got = await fetchQuery(q, fetchImpl, limit);

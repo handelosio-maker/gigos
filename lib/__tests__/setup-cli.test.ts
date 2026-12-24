@@ -34,6 +34,16 @@ function fresh() {
   return { dir, env: { GIGOS_PROFILE: `${dir}/profile.json`, DATABASE_URL: `file:${dir}/demo.db` } };
 }
 
+describe("npm run setup (questions)", () => {
+  it("answers two lanes at once with how to add the second one, and saves nothing yet", () => {
+    const { env } = fresh();
+    const r = spawnSync("npx", ["tsx", "scripts/setup.ts"], { encoding: "utf8", input: "1,2\n", env: { ...process.env, GIGOS_MARKET_FIXTURE: FIXTURE, ...isolated(env) } });
+    expect(r.stdout).toContain("One lane at a time");
+    expect(r.stdout).toContain("add another lane at the end");
+    expect(existsSync(env.GIGOS_PROFILE)).toBe(false);
+  });
+});
+
 describe("npm run setup (non-interactive)", () => {
   it("writes a v2 profile with the picked trends and the market snapshot", () => {
     const { dir, env } = fresh();

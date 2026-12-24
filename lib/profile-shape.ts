@@ -37,7 +37,7 @@ export interface Lane {
   query: string;
   /** The 3 shared skills the user picked, as the market listed them. */
   trends: string[];
-  /** What the gig fetch asks for: the trends, lowercased. */
+  /** The trends, lowercased. The gig fetch asks for these plus `query` (`laneQueries`). */
   queries: string[];
   /** Keyword weights for scoring: each trend 14, the lane's own query 10. */
   skills: Record<string, number>;
@@ -193,6 +193,16 @@ export function laneFromPick(def: LaneDef, trends: string[], now: Date = new Dat
     skills,
     pickedAt: now.toISOString(),
   };
+}
+
+/**
+ * What the gig fetch asks for: the lane's own word first, then the picked
+ * trends. The trend list never offers the lane's word (it is what every earner
+ * shares), so without it a Shopify lane would search only general web skills.
+ * Read at fetch time, so profiles saved before this rule get it too.
+ */
+export function laneQueries(lane: Lane): string[] {
+  return [...new Set([lane.query, ...lane.queries].map((q) => q.toLowerCase().trim()).filter(Boolean))];
 }
 
 /** Replace the lane with the same id, else append. Returns a new profile. */

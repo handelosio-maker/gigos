@@ -34,7 +34,8 @@ needed) and in the app (`/setup`):
 2. **The market** — GigOS pulls the lane's top 10 earners from Freelancer.com's
    public directory (3+ completed jobs, ranked by earnings score; name, rate,
    rating, jobs, country, profile link) and counts the skills they share. You
-   pick 3 of those **trends**; they become the queries Discover fetches and the
+   pick 3 of those **trends**; together with the lane's own word (`shopify`,
+   `wordpress`, …) they become the queries Discover fetches and the
    keywords scoring looks for. A count, not advice — nobody is contacted.
 3. **What counts as a fit** — five weights, `skills 50 · budget 25 ·
    competition 10 · engagement 5 · platform 10` (whole numbers, any total), and

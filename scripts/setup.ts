@@ -250,7 +250,12 @@ async function askLane(rl: Interface): Promise<LaneDef> {
     }
     const byId = resolveLane(answer.toLowerCase());
     if (byId) return byId;
-    console.log(`     Pick a number 1–${LANES.length + 1}.`);
+    const several = (splitList(answer) ?? []).length > 1;
+    console.log(
+      several
+        ? "     One lane at a time: pick your main one now. Setup asks if you want to add another lane at the end."
+        : `     Pick a number 1–${LANES.length + 1}.`,
+    );
   }
 }
 

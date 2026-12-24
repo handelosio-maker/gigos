@@ -318,3 +318,17 @@ first checkpoint each phase.
     `invoice.subscription` to `invoice.parent.subscription_details.subscription` in
     2025; the handler and its test used the old shape and passed. **Rule: when an SDK is
     pinned, write the webhook test from the installed types, not from memory.**
+
+## 2026-12-24 — Pranav's own first run of setup
+
+45. **A lane never searched its own word.** The trend list leaves the lane's word out on
+    purpose (every earner has it), and the fetch asked only for the three picks, so a
+    Shopify lane with three listed skills kept 3 or 4 gigs and none were about Shopify.
+    Every test passed because each one picked trends that already contained the word.
+    The fetch now always asks for the lane's word first. **Rule: check a search feature
+    against live data with the choices a new user would really make, and count how many
+    results are about the thing they chose.**
+
+46. **"1,2" at the lane question got "Pick a number 1–13".** Setup takes one lane at a time
+    and offers the next at the end, but never said so. **Rule: when an answer is
+    reasonable but arrives too early, the reply says where it belongs.**

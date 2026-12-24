@@ -72,7 +72,7 @@ the Board and the chips agree at once. The same four steps exist in the app at
 `/setup`; the Market card at the top of Discover shows the lanes and has a
 "Fetch live gigs" button.
 
-`gigos.profile.json` is the whole domain targeting: each lane's 3 trends become
+`gigos.profile.json` is the whole domain targeting: each lane's own word plus its 3 trends become
 the queries the gig fetch runs (10 kept per lane) and the keywords scoring
 looks for; the lanes replace the gig-type buckets in Insights. It is gitignored.
 
